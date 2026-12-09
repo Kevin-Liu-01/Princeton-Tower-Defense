@@ -52,6 +52,6 @@
 ## Contact
 
 - Website: https://princetontd.vercel.app
-- Author Portfolio: https://www.kevin-liu.tech
+- Author Portfolio: https://www.kevinliu.studio
 - GitHub: https://github.com/Kevin-Liu-01
 - Source: https://github.com/Kevin-Liu-01/Princeton-Tower-Defense

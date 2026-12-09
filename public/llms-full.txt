@@ -4,7 +4,7 @@
 
 Play at: https://princetontd.vercel.app
 Source code: https://github.com/Kevin-Liu-01/Princeton-Tower-Defense
-Author: Kevin Liu (https://www.kevin-liu.tech)
+Author: Kevin Liu (https://www.kevinliu.studio)
 
 ---
 
@@ -201,7 +201,7 @@ Stars are earned by completing levels. Each level awards up to 3 stars based on 
 
 - Game: https://princetontd.vercel.app
 - Author: Kevin Liu
-- Portfolio: https://www.kevin-liu.tech
+- Portfolio: https://www.kevinliu.studio
 - GitHub: https://github.com/Kevin-Liu-01
 - Source Repository: https://github.com/Kevin-Liu-01/Princeton-Tower-Defense
 - Twitter/X: https://x.com/kevskgs

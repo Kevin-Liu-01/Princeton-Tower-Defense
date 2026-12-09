@@ -31,9 +31,9 @@ const GALLERY = [
 
 const SOCIAL_LINKS = [
   {
-    href: "https://www.kevin-liu.tech/",
+    href: "https://www.kevinliu.studio",
     label: "Portfolio",
-    sub: "kevin-liu.tech",
+    sub: "kevinliu.studio",
     icon: (
       <svg
         viewBox="0 0 24 24"
@@ -61,7 +61,7 @@ const SOCIAL_LINKS = [
     ),
   },
   {
-    href: "https://www.linkedin.com/in/kevin-liu-princeton/",
+    href: "https://www.linkedin.com/in/kevin-liu-princeton",
     label: "LinkedIn",
     sub: "kevin-liu-princeton",
     icon: (
@@ -245,7 +245,7 @@ export const CreditsModal: React.FC<CreditsModalProps> = ({ onClose }) => {
                   />
                   <div className="min-w-0 flex-1">
                     <div className="font-bold text-amber-200 text-lg tracking-wide">
-                      Kevin Liu
+                      <a href="https://www.kevinliu.studio">Kevin Liu</a>
                     </div>
                     <div className="text-xs text-amber-200/45 mt-0.5">
                       Princeton University &apos;28 &middot; B.S.E. Computer

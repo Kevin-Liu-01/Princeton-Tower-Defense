@@ -18,9 +18,9 @@ const GALLERY = [
 
 const SOCIAL_LINKS = [
   {
-    href: "https://www.kevin-liu.tech/",
+    href: "https://www.kevinliu.studio",
     label: "Portfolio",
-    sub: "kevin-liu.tech",
+    sub: "kevinliu.studio",
     icon: (
       <svg
         viewBox="0 0 24 24"
@@ -48,7 +48,7 @@ const SOCIAL_LINKS = [
     ),
   },
   {
-    href: "https://www.linkedin.com/in/kevin-liu-princeton/",
+    href: "https://www.linkedin.com/in/kevin-liu-princeton",
     label: "LinkedIn",
     sub: "kevin-liu-princeton",
     icon: (
@@ -265,7 +265,7 @@ export function LandingCreditsModal({ onClose }: { onClose: () => void }) {
                     className="font-bold text-lg tracking-wide"
                     style={{ color: `rgba(${T.accentRgb},0.95)` }}
                   >
-                    Kevin Liu
+                    <a href="https://www.kevinliu.studio">Kevin Liu</a>
                   </div>
                   <div
                     className="text-xs mt-0.5"

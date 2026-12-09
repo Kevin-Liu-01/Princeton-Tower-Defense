@@ -16,7 +16,8 @@ import {
   AUTHOR_SAME_AS,
 } from "./constants";
 
-const PERSON_ID = `${SITE_URL}/#author`;
+// The Person on www.kevinliu.studio has this @id, so search engines read one author across Kevin's sites.
+const PERSON_ID = `${AUTHOR_URL}/#kevin`;
 const ORGANIZATION_ID = `${SITE_URL}/#organization`;
 const WEBSITE_ID = `${SITE_URL}/#website`;
 const GAME_ID = `${SITE_URL}/#game`;
@@ -68,6 +69,8 @@ function getWebSiteSchema() {
     description: SITE_DESCRIPTION,
     inLanguage: "en-US",
     name: SITE_NAME,
+    author: { "@id": PERSON_ID },
+    creator: { "@id": PERSON_ID },
     publisher: { "@id": PERSON_ID },
     url: SITE_URL,
   };

@@ -4,11 +4,11 @@ export const SITE_AUTHOR = "Kevin Liu";
 export const GITHUB_URL =
   "https://github.com/Kevin-Liu-01/Princeton-Tower-Defense";
 
-export const AUTHOR_URL = "https://www.kevin-liu.tech/";
+export const AUTHOR_URL = "https://www.kevinliu.studio";
 export const AUTHOR_GITHUB = "https://github.com/Kevin-Liu-01";
 export const AUTHOR_TWITTER = "https://x.com/kevskgs";
 export const AUTHOR_LINKEDIN =
-  "https://www.linkedin.com/in/kevin-liu-princeton/";
+  "https://www.linkedin.com/in/kevin-liu-princeton";
 export const AUTHOR_DEVPOST = "https://devpost.com/Kevin-Liu-01";
 export const AUTHOR_EMAIL = "k.bowen.liu@gmail.com";
 
