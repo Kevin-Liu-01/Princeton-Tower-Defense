@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Blocked Git Commands
 
-NEVER run the following git commands:
+Do not run these git commands:
 
 - `git checkout` — can silently discard uncommitted changes
 - `git restore` — can silently discard uncommitted changes

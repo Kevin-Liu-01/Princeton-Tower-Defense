@@ -1,22 +1,18 @@
 ---
-description: Use ripgrep (rg) instead of grep for all search operations
+description: Search text with ripgrep (rg) rather than grep in terminal commands, scripts and agent tools.
 alwaysApply: true
 ---
 
-# Use ripgrep Instead of grep
+# ripgrep over grep
 
-NEVER use `grep` in shell commands. Always use `rg` (ripgrep) instead.
+Search text with `rg`, or with the editor's ripgrep-backed search tool rather than
+shelling out. `rg` skips `.gitignore`d paths, hidden files and binary files by
+default, which keeps searches fast and their output readable. New scripts use `rg`
+too.
 
-- `rg` is faster, respects `.gitignore` by default, and provides better output formatting.
-- All `grep` flags have `rg` equivalents — prefer the native `rg` flags.
+Two limits on Kevin's Mac:
 
-Common translations:
-
-| grep | rg |
-|------|-----|
-| `grep -r "pattern" .` | `rg "pattern"` |
-| `grep -rn "pattern"` | `rg -n "pattern"` |
-| `grep -rl "pattern"` | `rg -l "pattern"` |
-| `grep -i "pattern"` | `rg -i "pattern"` |
-| `grep -E "regex"` | `rg "regex"` (ERE by default) |
-| `grep --include="*.ts"` | `rg -t ts` or `rg -g "*.ts"` |
+- The shell's `grep` there is ugrep, so a script that needs grep itself calls
+  `/usr/bin/grep`.
+- Search many literals with `rg -F -f <file>` (or `git grep -I -F -f <file>`), never
+  one large regex alternation: one such search reached 166 GB of memory in 55 s.

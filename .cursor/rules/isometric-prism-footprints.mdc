@@ -7,7 +7,7 @@ alwaysApply: false
 
 # Isometric Prism Footprints Must Be Square
 
-When calling `drawIsometricPrism(ctx, x, y, width, depth, height, ...)` for **structural elements** (foundations, platforms, pedestals, altars, tower bases, building bases), the `width` and `depth` parameters **MUST be equal** (square footprint).
+When calling `drawIsometricPrism(ctx, x, y, width, depth, height, ...)` for **structural elements** (foundations, platforms, pedestals, altars, tower bases, building bases), the `width` and `depth` parameters **must be equal** (square footprint).
 
 ## Why
 
@@ -17,7 +17,7 @@ Only a **square footprint** (`width === depth`) guarantees the correct 2:1 isome
 
 ## Allowed Exceptions
 
-Rectangular footprints (`width ≠ depth`) are acceptable ONLY for elements that are **intentionally non-square by design**:
+Rectangular footprints (`width ≠ depth`) are acceptable only for elements that are **intentionally non-square by design**:
 
 - Walls and fences (long and thin)
 - Sign boards and plaques (wide and shallow)

@@ -28,11 +28,7 @@ alwaysApply: true
 - Name custom hooks after what they return, not what they do internally.
 - Self-closing components: `<Foo />` not `<Foo></Foo>`.
 
-## Hard Limits
+## Size Limits
 
-| Limit | Value |
-|---|---|
-| Function length | 70 lines |
-| File length | 500 lines (excluding tests) |
-| Nesting depth | 3 levels |
-| Argument count | 5 |
+- New functions stay under 70 lines. Do not grow a file that is already over 500 lines (tests excluded); many are, and no lint rule enforces the limit.
+- Nest at most 3 levels deep and take at most 5 arguments.

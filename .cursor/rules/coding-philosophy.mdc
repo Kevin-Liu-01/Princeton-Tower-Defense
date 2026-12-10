@@ -9,9 +9,8 @@ alwaysApply: true
 
 ## Before Writing Code
 
-1. Understand the full scope. Read the files. Trace the call graph.
-2. Find the minimal fix. The best change is the smallest one that solves the problem completely.
-3. Ask: does this need to exist? Every line you write is a line someone debugs at 3 AM.
+1. Find the minimal fix. The best change is the smallest one that solves the problem completely.
+2. Ask: does this need to exist? Every line you write is a line someone debugs at 3 AM.
 
 ## While Writing Code
 
