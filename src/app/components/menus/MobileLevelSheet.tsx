@@ -16,6 +16,7 @@ import Image from "next/image";
 import React, { memo, useMemo } from "react";
 
 import { LEVEL_DATA } from "../../constants";
+import { getWaveCount } from "../../constants/waves";
 import type { LevelStats } from "../../hooks/useLocalStorage";
 import { RegionIcon } from "../../sprites";
 import type { LevelStars } from "../../types";
@@ -31,11 +32,7 @@ import {
 import { MobileBottomSheet } from "./MobileBottomSheet";
 import { ShareLevelButton } from "./shared/ShareLevelButton";
 import { REGION_CHALLENGE_BADGE_STYLES } from "./shared/worldMapRegions";
-import {
-  WORLD_LEVELS,
-  DEV_LEVEL_IDS,
-  getWaveCount,
-} from "./world-map/worldMapData";
+import { WORLD_LEVELS, DEV_LEVEL_IDS } from "./world-map/worldMapData";
 import type { LevelNode } from "./world-map/worldMapData";
 
 interface LevelInfo {

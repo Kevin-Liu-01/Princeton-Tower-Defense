@@ -3468,3 +3468,6 @@ const AUTHORED_LEVEL_WAVES: Record<string, WaveGroup[][]> = {
 export const LEVEL_WAVES = prepareLevelWaves(AUTHORED_LEVEL_WAVES);
 
 export const WAVES: WaveGroup[][] = LEVEL_WAVES.poe;
+
+export const getWaveCount = (levelId: string): number =>
+  LEVEL_WAVES[levelId]?.length ?? 0;

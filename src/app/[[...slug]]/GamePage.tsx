@@ -3,7 +3,9 @@
 import dynamic from "next/dynamic";
 import { useState, useCallback } from "react";
 
-import { LandingPage } from "../components/landing/LandingPage";
+const LandingPage = dynamic(() =>
+  import("../components/landing/LandingPage").then((mod) => mod.LandingPage)
+);
 
 const preloadGame = () => import("./GameRuntime");
 const GameRuntime = dynamic(preloadGame, {

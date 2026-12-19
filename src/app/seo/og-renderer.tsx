@@ -34,14 +34,19 @@ export async function getBaseUrl(): Promise<string> {
   return SITE_URL;
 }
 
-export async function getOGFonts(baseUrl: string) {
+async function loadFont(url: string) {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`OG font unavailable: ${response.status}`);
+  }
+  return response.arrayBuffer();
+}
+
+async function loadFonts(baseUrl: string) {
+  const prefix = baseUrl + "/fonts/bc-novatica-cyr/BCNovaticaCyr-";
   const [bold, regular] = await Promise.all([
-    fetch(`${baseUrl}/fonts/bc-novatica-cyr/BCNovaticaCyr-Bold.ttf`).then((r) =>
-      r.arrayBuffer()
-    ),
-    fetch(`${baseUrl}/fonts/bc-novatica-cyr/BCNovaticaCyr-Regular.ttf`).then(
-      (r) => r.arrayBuffer()
-    ),
+    loadFont(prefix + "Bold.ttf"),
+    loadFont(prefix + "Regular.ttf"),
   ]);
   return [
     {
@@ -57,6 +62,24 @@ export async function getOGFonts(baseUrl: string) {
       weight: 400 as const,
     },
   ];
+}
+
+// One origin per warm worker. Concurrent requests share the same two reads.
+let fontCache:
+  | { origin: string; fonts: ReturnType<typeof loadFonts> }
+  | undefined;
+export function getOGFonts(origin: string) {
+  if (fontCache?.origin === origin) {
+    return fontCache.fonts;
+  }
+  const fonts = loadFonts(origin).catch((error) => {
+    if (fontCache?.fonts === fonts) {
+      fontCache = undefined;
+    }
+    throw error;
+  });
+  fontCache = { origin, fonts };
+  return fonts;
 }
 
 const W = 1200;

@@ -25,6 +25,7 @@ import React, {
 } from "react";
 
 import { LEVEL_DATA } from "../../constants";
+import { getWaveCount } from "../../constants/waves";
 import type {
   CustomLevelDefinition,
   CustomLevelDraftInput,
@@ -67,7 +68,6 @@ import { drawWorldMapCanvas } from "./world-map/worldMapCanvasRenderer";
 import {
   WORLD_LEVELS,
   MAP_WIDTH,
-  getWaveCount,
   DEV_LEVELS,
   DEV_LEVEL_IDS,
 } from "./world-map/worldMapData";

@@ -1,5 +1,3 @@
-import { LEVEL_WAVES } from "../../../constants";
-
 export interface LevelNode {
   id: string;
   name: string;
@@ -403,8 +401,3 @@ export const CONNECTION_OVERRIDES: Record<string, { flip?: boolean }> = {
 };
 
 export const MAP_WIDTH = 1800;
-
-export const getWaveCount = (levelId: string): number => {
-  const waves = LEVEL_WAVES[levelId];
-  return waves ? waves.length : 0;
-};
