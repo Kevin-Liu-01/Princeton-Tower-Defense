@@ -179,3 +179,65 @@ test("cached tower envelopes contain full-size upgrade artwork including roofs a
     }
   }
 });
+
+test("busy tower cache tracks pan, new attacks, and large aim changes", () => {
+  const original = global.document;
+  global.document = { createElement: () => createCanvas(1, 1) };
+  const ctx = createCanvas(400, 400).getContext("2d");
+  try {
+    for (const type of ["arch", "lab", "cannon"]) {
+      const tower = {
+        type,
+        id: "busy-" + type,
+        pos: { x: 0, y: 0 },
+        lastAttack: 20,
+        rotation: 0,
+      };
+      let draws = 0;
+      const draw = (y) => {
+        drawCachedTowerSprite(
+          ctx,
+          200,
+          y,
+          type,
+          4,
+          "A",
+          tower.rotation,
+          1,
+          1,
+          (_ctx, _x, cy) => {
+            draws++;
+            if (type === "arch") {
+              tower._portalScreenY = cy - 23;
+            }
+            if (type === "lab") {
+              tower._orbScreenY = cy - 105;
+            }
+          },
+          "5A",
+          tower
+        );
+      };
+      draw(230);
+      draw(260);
+      assert.equal(draws, 1);
+      if (type === "arch") {
+        assert.equal(tower._portalScreenY, 237);
+      }
+      if (type === "lab") {
+        assert.equal(tower._orbScreenY, 155);
+      }
+      tower.lastAttack++;
+      draw(260);
+      assert.equal(draws, 2);
+      if (type === "cannon") {
+        tower.rotation = 1;
+        draw(260);
+        assert.equal(draws, 3);
+      }
+    }
+  } finally {
+    clearTowerSpriteCache();
+    global.document = original;
+  }
+});

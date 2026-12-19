@@ -2222,7 +2222,7 @@ export function drawScarabEnemy(
   const mandibleSpread = isAttacking
     ? attackPhase < 0.42
       ? (attackPhase / 0.42) * size * 0.055
-      : (1 - (attackPhase - 0.42) / 0.58) ** 1.85 * size * 0.055
+      : (Math.max(0, 1 - attackPhase) / 0.58) ** 1.85 * size * 0.055
     : 0;
   const wingFlareExtra = isAttacking ? attackPhase * size * 0.09 : 0;
 

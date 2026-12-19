@@ -1,4 +1,9 @@
-import { getEffectiveShadowBlur, interceptShadows } from "../performance";
+import {
+  getScenePressure,
+  getEffectiveShadowBlur,
+  interceptShadows,
+} from "../performance";
+import { clearHealthBars } from "./healthBar";
 
 interface CachedSprite {
   canvas: HTMLCanvasElement;
@@ -9,17 +14,34 @@ interface CachedSprite {
 }
 
 const cache = new Map<string, CachedSprite>();
+// Preserve extra room for soft shadows and the widest animated boss poses.
+export function enemySpritePadding(type: string, size: number): number {
+  if (
+    getEffectiveShadowBlur(1) > 0 ||
+    type === "doom_herald" ||
+    type === "will_o_wisp" ||
+    type === "plaguebearer" ||
+    type === "death_knight" ||
+    type === "senior"
+  ) {
+    return Math.ceil(size * 4);
+  }
+  return Math.ceil(size * 2.75 + 2);
+}
+
 const MAX_ENTRIES = 96;
 const MAX_PIXELS = 4 * 1024 * 1024; // 16 MiB of RGBA backing stores.
 const ANIMATION_FPS = 30;
 let cachedPixels = 0;
 
 /**
- * Share idle body artwork across enemies, keeping movement, facing, shadows,
- * health bars, damage feedback and attack animations outside the cache.
+ * Share matching body poses. World movement, facing, shadows, attack effects,
+ * health bars and hit feedback are composited separately.
  * Each visual variant owns one reusable bitmap, not a history of time slices.
  */
-export function drawCachedEnemySprite(
+// Defenders and enemies compete for the same bounded allocation. The
+// namespace on defender keys prevents collisions with hostile unit types.
+export function drawCachedUnitBody(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -33,20 +55,27 @@ export function drawCachedEnemySprite(
     cx: number,
     cy: number,
     spriteTime: number
-  ) => void
+  ) => void,
+  pose = 0,
+  pulseScale = 1
 ): void {
   // Match the destination's backing resolution, including Retina canvases.
   const transform = ctx.getTransform();
   const resolution = Math.min(
     2,
-    Math.max(1, Math.hypot(transform.a, transform.b))
+    Math.max(
+      1,
+      Math.round((Math.hypot(transform.a, transform.b) / pulseScale) * 1000) /
+        1000
+    )
   );
-  const key = `${type}:${size}:${zoom}:${region}:${resolution}:${getEffectiveShadowBlur(1)}`;
-  const frame = Math.floor(time * ANIMATION_FPS);
+  const key = `${type}:${pose}:${size}:${zoom}:${region}:${resolution}:${getEffectiveShadowBlur(1)}`;
+  const fps = getScenePressure().skipDecorativeEffects ? 12 : ANIMATION_FPS;
+  const frame = Math.floor(time * fps);
   let sprite = cache.get(key);
 
   if (!sprite) {
-    const padding = Math.ceil(size * 4);
+    const padding = enemySpritePadding(type, size);
     const side = Math.ceil(padding * 2 * resolution);
     const pixels = side * side;
     if (pixels > MAX_PIXELS || side <= 0) {
@@ -59,6 +88,12 @@ export function drawCachedEnemySprite(
         break;
       }
       const [oldestKey, oldest] = oldestEntry;
+      // A busy frame can exceed the budget. Never churn the entire cache
+      // to make room for a one-off attack or a zoomed-in boss.
+      if (oldest.frame === frame) {
+        drawSprite(ctx, x, y, time);
+        return;
+      }
       cachedPixels -= oldest.pixels;
       oldest.canvas.width = 1;
       oldest.canvas.height = 1;
@@ -89,12 +124,7 @@ export function drawCachedEnemySprite(
       sprite.canvas.height / resolution
     );
     sprite.context.save();
-    drawSprite(
-      sprite.context,
-      sprite.padding,
-      sprite.padding,
-      frame / ANIMATION_FPS
-    );
+    drawSprite(sprite.context, sprite.padding, sprite.padding, frame / fps);
     sprite.context.restore();
     sprite.frame = frame;
   }
@@ -107,11 +137,14 @@ export function drawCachedEnemySprite(
   );
 }
 
+export const drawCachedEnemySprite = drawCachedUnitBody;
+
 export function clearEnemySpriteCache(): void {
   for (const sprite of cache.values()) {
     sprite.canvas.width = 1;
     sprite.canvas.height = 1;
   }
+  clearHealthBars();
   cache.clear();
   cachedPixels = 0;
 }

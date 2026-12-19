@@ -440,8 +440,11 @@ export function renderEffect(
           cameraZoom
         );
         const intensity = Math.max(0, effect.intensity || 1);
-        const lowDetail = false;
-        const minimalDetail = false;
+        const pressure = getScenePressure();
+        const lowDetail =
+          pressure.skipDecorativeEffects || effectDensityHint > 45;
+        const minimalDetail =
+          pressure.skipNonEssentialParticles && effectDensityHint > 50;
 
         const BOLT_PALETTES: Record<
           LightningColorScheme,

@@ -9,6 +9,7 @@ const {
   getPrioritizedEnemiesInRange,
 } = require("../src/app/game/targeting.ts");
 const {
+  enemySpritePadding,
   drawCachedEnemySprite,
   clearEnemySpriteCache,
 } = require("../src/app/rendering/enemies/enemySpriteCache.ts");
@@ -20,6 +21,7 @@ const {
 const {
   drawEnemySprite,
 } = require("../src/app/rendering/enemies/renderEnemy.ts");
+const { drawHealthBar } = require("../src/app/rendering/enemies/healthBar.ts");
 const { ENEMY_DATA } = require("../src/app/constants/enemies.ts");
 const predicate = (e) => e.pathIndex % 2 === 0;
 
@@ -170,21 +172,23 @@ test("all enemy body artwork fits inside the shared sprite bounds", () => {
   refreshShadowCache();
   for (const [type, data] of Object.entries(ENEMY_DATA)) {
     ctx.clearRect(0, 0, 1024, 1024);
-    drawEnemySprite(
-      ctx,
-      512,
-      512,
-      data.size,
-      type,
-      data.color,
-      0,
-      1,
-      data.flying,
-      1,
-      0,
-      "grassland"
-    );
-    const padding = Math.ceil(data.size * 4);
+    for (const phase of [0, 0.5, 1]) {
+      drawEnemySprite(
+        ctx,
+        512,
+        512,
+        data.size,
+        type,
+        data.color,
+        0,
+        1,
+        data.flying,
+        1,
+        phase,
+        "grassland"
+      );
+    }
+    const padding = enemySpritePadding(type, data.size);
     const strips = [
       [0, 0, 1024, 512 - padding],
       [0, 512 + padding, 1024, 512 - padding],
@@ -200,5 +204,74 @@ test("all enemy body artwork fits inside the shared sprite bounds", () => {
         assert.ok(pixels[i] <= 2, `${type} artwork exceeds cached bounds`);
       }
     }
+  }
+});
+
+test("armored health bars share only exact full bars and release buffers on exit", () => {
+  const original = global.document;
+  const buffers = [];
+  global.document = {
+    createElement: () => {
+      const canvas = createCanvas(1, 1);
+      buffers.push(canvas);
+      return canvas;
+    },
+  };
+  try {
+    const ctx = createCanvas(100, 40).getContext("2d");
+    const draw = (hp, scale = 1) =>
+      drawHealthBar(ctx, 10, 12, 60, 6, 1, 0.25, hp, scale);
+    draw(1);
+    draw(1);
+    assert.equal(buffers.length, 1);
+    const armor = ctx.getImageData(66, 15, 1, 1).data[0];
+    ctx.clearRect(0, 0, 100, 40);
+    draw(0.2);
+    assert.ok(ctx.getImageData(66, 15, 1, 1).data[0] < armor);
+    assert.equal(buffers.length, 1);
+    draw(1, 2);
+    assert.equal(buffers.length, 2);
+    clearEnemySpriteCache();
+    assert.ok(buffers.every((c) => c.width === 1 && c.height === 1));
+  } finally {
+    global.document = original;
+  }
+});
+
+test("attack poses reuse artwork independent of the live pulse and never replace idle frames", () => {
+  const original = global.document;
+  global.document = { createElement: () => createCanvas(1, 1) };
+  try {
+    const ctx = createCanvas(100, 100).getContext("2d");
+    let draws = 0;
+    const recordDraw = () => {
+      draws++;
+    };
+    for (const [pose, pulse] of [
+      [0, 1],
+      [3, 1.05],
+      [3, 1.12],
+      [4, 1.1],
+      [0, 1],
+    ]) {
+      ctx.setTransform(pulse, 0, 0, pulse, 0, 0);
+      drawCachedEnemySprite(
+        ctx,
+        40,
+        40,
+        "frosh",
+        12,
+        1,
+        10,
+        "grassland",
+        recordDraw,
+        pose,
+        pulse
+      );
+    }
+    assert.equal(draws, 3);
+  } finally {
+    clearEnemySpriteCache();
+    global.document = original;
   }
 });

@@ -16,6 +16,7 @@ import {
   worldToScreenRounded,
   isoTileDiamondHalfH,
 } from "../../utils";
+import { getScenePressure } from "../performance";
 import { renderArchTower } from "./arch";
 import { drawStar, renderCannonTower } from "./cannon";
 import { drawCapstoneModel } from "./capstoneModels";
@@ -374,7 +375,13 @@ export function renderTower(
     );
   };
 
-  if (canCacheTowerSprite(tower, frameNowMs)) {
+  const busy =
+    getScenePressure().skipDecorativeEffects &&
+    !tower.showSpawnMarkers &&
+    !(tower.spawnEffect && tower.spawnEffect > 0) &&
+    !isSelected &&
+    !tower.selected;
+  if (busy || canCacheTowerSprite(tower, frameNowMs)) {
     const cacheTime = !gameSettings.animation.towerAnimations ? 0 : time;
     drawCachedTowerSprite(
       ctx,
@@ -387,7 +394,8 @@ export function renderTower(
       zoom,
       cacheTime,
       drawTowerBody,
-      `${tower.capstone ?? false}:${tower.mortarAutoAim !== false}`
+      `${tower.capstone ?? false}:${tower.mortarAutoAim !== false}`,
+      busy ? tower : undefined
     );
   } else {
     drawTowerBody(ctx, screenPos.x, screenPos.y);

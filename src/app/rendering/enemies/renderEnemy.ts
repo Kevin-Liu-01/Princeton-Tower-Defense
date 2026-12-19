@@ -16,10 +16,11 @@ import {
 } from "../../utils";
 import { renderInspectIndicator } from "../effects/inspectIndicator";
 import type { InspectRenderPass } from "../effects/inspectIndicator";
-import { getPerformanceSettings } from "../performance";
+import { getScenePressure, getPerformanceSettings } from "../performance";
 import { renderEnemyAttackEffect } from "./attackEffects";
 import { hasEnemyAura, renderEnemyAura } from "./enemyAuras";
 import { drawCachedEnemySprite } from "./enemySpriteCache";
+import { drawHealthBar } from "./healthBar";
 import {
   getEnemyAttackEffectFacingScale,
   getEnemySpriteFacingScale,
@@ -273,10 +274,9 @@ export function renderEnemy(
   frameNowMs: number,
   region: MapTheme,
   cameraOffset?: Position,
-  cameraZoom?: number
+  cameraZoom?: number,
+  worldPos = getEnemyPosition(enemy, enemy.pathKey || selectedMap)
 ) {
-  const pathKey = enemy.pathKey || selectedMap;
-  const worldPos = getEnemyPosition(enemy, pathKey);
   const screenPos = worldToScreenRounded(
     worldPos,
     canvasWidth,
@@ -322,7 +322,6 @@ export function renderEnemy(
   );
   ctx.fill();
 
-  const flashProfile = getEnemyFlashProfile(enemy.type, eData.category);
   const damageFlashIntensity =
     enemy.damageFlash > 0 ? Math.min(1, enemy.damageFlash / 260) : 0;
 
@@ -334,7 +333,9 @@ export function renderEnemy(
   );
   const timeSinceAttack = now - lastAttackTime;
   const attackPhase =
-    timeSinceAttack < attackDuration ? 1 - timeSinceAttack / attackDuration : 0;
+    timeSinceAttack < attackDuration
+      ? 1 - Math.max(0, timeSinceAttack) / attackDuration
+      : 0;
 
   const attackScalePulse =
     attackPhase > 0 ? 1 + Math.sin(attackPhase * Math.PI) * 0.12 : 1;
@@ -370,7 +371,28 @@ export function renderEnemy(
     renderEnemyAura(ctx, enemyCategory, screenPos.x, drawY, size, now, zoom);
   }
 
-  if (attackPhase === 0 && damageFlashIntensity === 0) {
+  // Body poses match the 30 Hz sprite cadence across the 450 ms swing.
+  // Keep the live impact pulse out of the bitmap resolution and cache key.
+  const busy = getScenePressure().skipDecorativeEffects;
+  const pose = busy
+    ? Math.ceil(attackPhase * 7) * 2
+    : Math.ceil(attackPhase * 14);
+  if (!busy && damageFlashIntensity > 0) {
+    drawEnemySprite(
+      ctx,
+      screenPos.x,
+      drawY,
+      size,
+      enemy.type,
+      eData.color,
+      damageFlashIntensity,
+      time,
+      isFlying,
+      zoom,
+      attackPhase,
+      region
+    );
+  } else {
     drawCachedEnemySprite(
       ctx,
       screenPos.x,
@@ -392,29 +414,17 @@ export function renderEnemy(
           spriteTime,
           isFlying,
           zoom,
-          0,
+          pose / 14,
           region
         );
-      }
-    );
-  } else {
-    drawEnemySprite(
-      ctx,
-      screenPos.x,
-      drawY,
-      size,
-      enemy.type,
-      eData.color,
-      damageFlashIntensity,
-      time,
-      isFlying,
-      zoom,
-      attackPhase,
-      region
+      },
+      pose,
+      attackScalePulse * hurtScalePulse
     );
   }
 
   if (damageFlashIntensity > 0) {
+    const flashProfile = getEnemyFlashProfile(enemy.type, eData.category);
     const hurtAlpha = damageFlashIntensity * 0.24;
     ctx.save();
     ctx.globalCompositeOperation = "screen";
@@ -544,7 +554,22 @@ export function renderEnemy(
   }
 
   // Frozen effect
-  if (enemy.frozen) {
+  if (busy && enemy.frozen) {
+    ctx.fillStyle = "rgba(138,220,255,0.38)";
+    ctx.strokeStyle = "#bcf6ff";
+    ctx.lineWidth = zoom;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI * i) / 3;
+      ctx.lineTo(
+        screenPos.x + Math.sin(a) * size * 0.78,
+        drawY + Math.cos(a) * size
+      );
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (enemy.frozen) {
     const shellPulse = 0.25 + Math.sin(time * 2) * 0.08;
     ctx.fillStyle = `rgba(180, 230, 255, ${shellPulse})`;
     ctx.beginPath();
@@ -633,7 +658,30 @@ export function renderEnemy(
   }
 
   // Burning effect
-  if (enemy.burning) {
+  if (busy && enemy.burning) {
+    ctx.strokeStyle = "#ff8328";
+    ctx.lineWidth = zoom * 2;
+    ctx.beginPath();
+    ctx.ellipse(
+      screenPos.x,
+      drawY,
+      size * 0.55,
+      size * 0.31,
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.stroke();
+    ctx.fillStyle = "#ffc143";
+    for (let i = -1; i <= 1; i++) {
+      ctx.fillRect(
+        screenPos.x + i * size * 0.4,
+        drawY - (0.2 + 0.18 * Math.sin(time * 9 + i)) * size,
+        2 * zoom,
+        5 * zoom
+      );
+    }
+  } else if (enemy.burning) {
     // Fire ring at base
     const ringPulse = 0.35 + Math.sin(time * 8) * 0.15;
     ctx.strokeStyle = `rgba(255, 120, 20, ${ringPulse})`;
@@ -749,109 +797,146 @@ export function renderEnemy(
 
     const pulseAlpha = 0.8 + Math.sin(time * 4) * 0.2;
 
-    // Radial aura glow
-    const auraGrad = ctx.createRadialGradient(
-      screenPos.x,
-      drawY,
-      0,
-      screenPos.x,
-      drawY,
-      size * 0.9
-    );
-    auraGrad.addColorStop(0, `rgba(${sc.aura}, ${0.3 * slowIntensity})`);
-    auraGrad.addColorStop(1, `rgba(${sc.aura}, 0)`);
-    ctx.fillStyle = auraGrad;
-    ctx.beginPath();
-    ctx.ellipse(
-      screenPos.x,
-      drawY,
-      size * 0.9,
-      size * 0.9 * ISO_Y_RATIO,
-      0,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-
-    // Inner pulsing ring
-    const innerPulse = size * (0.48 + Math.sin(time * 3) * 0.04);
-    ctx.strokeStyle = `rgba(${sc.inner}, ${0.9 * slowIntensity})`;
-    ctx.lineWidth = 2 * zoom;
-    ctx.beginPath();
-    ctx.ellipse(
-      screenPos.x,
-      drawY,
-      innerPulse,
-      innerPulse * ISO_Y_RATIO,
-      0,
-      0,
-      Math.PI * 2
-    );
-    ctx.stroke();
-
-    // Animated outer ring (rotating dashed stroke)
-    ctx.save();
-    ctx.translate(screenPos.x, drawY);
-    ctx.rotate(time * 0.8);
-    ctx.strokeStyle = `rgba(${sc.ring}, ${0.85 * slowIntensity * pulseAlpha})`;
-    ctx.lineWidth = 2.5 * zoom;
-    ctx.setLineDash([8 * zoom, 4 * zoom]);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, size * 0.8, size * 0.8 * ISO_Y_RATIO, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
-
-    // Orbiting rune diamonds
-    const runeCount = 6;
-    for (let i = 0; i < runeCount; i++) {
-      const runeAngle = time * 0.8 + (i / runeCount) * Math.PI * 2;
-      const rx = screenPos.x + Math.cos(runeAngle) * size * 0.78;
-      const ry = drawY + Math.sin(runeAngle) * size * 0.78 * ISO_Y_RATIO;
-      const runeSize = 4.5 * zoom;
-      const runeGlow = 0.85 + Math.sin(time * 5 + i * 1.1) * 0.15;
-
-      ctx.fillStyle = `rgba(${sc.rune}, ${runeGlow * slowIntensity})`;
+    if (busy) {
+      ctx.strokeStyle = `rgba(${sc.ring}, ${slowIntensity * pulseAlpha})`;
+      ctx.lineWidth = 2 * zoom;
       ctx.beginPath();
-      ctx.moveTo(rx, ry - runeSize);
-      ctx.lineTo(rx + runeSize * 0.7, ry);
-      ctx.lineTo(rx, ry + runeSize);
-      ctx.lineTo(rx - runeSize * 0.7, ry);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.strokeStyle = `rgba(${sc.runeOutline}, ${0.75 * slowIntensity})`;
-      ctx.lineWidth = 1 * zoom;
+      ctx.ellipse(
+        screenPos.x,
+        drawY,
+        size * 0.7,
+        size * 0.7 * ISO_Y_RATIO,
+        0,
+        0,
+        Math.PI * 2
+      );
       ctx.stroke();
-    }
-
-    // Floating mist particles with trails
-    for (let i = 0; i < 6; i++) {
-      const pAngle = time * 2.2 + i * 1.05;
-      const pDist = size * (0.35 + Math.sin(time * 1.8 + i) * 0.15);
-      const px = screenPos.x + Math.cos(pAngle) * pDist;
-      const py = drawY + Math.sin(pAngle) * pDist * 0.5 - size * 0.1;
-      const pAlpha =
-        (0.7 + Math.sin(time * 4 + i * 1.5) * 0.25) * slowIntensity;
-
-      // Particle glow
-      const pGrad = ctx.createRadialGradient(px, py, 0, px, py, 4 * zoom);
-      pGrad.addColorStop(0, `rgba(${sc.particle}, ${pAlpha * 0.5})`);
-      pGrad.addColorStop(1, `rgba(${sc.particle}, 0)`);
-      ctx.fillStyle = pGrad;
+    } else {
+      // Radial aura glow
+      const auraGrad = ctx.createRadialGradient(
+        screenPos.x,
+        drawY,
+        0,
+        screenPos.x,
+        drawY,
+        size * 0.9
+      );
+      auraGrad.addColorStop(0, `rgba(${sc.aura}, ${0.3 * slowIntensity})`);
+      auraGrad.addColorStop(1, `rgba(${sc.aura}, 0)`);
+      ctx.fillStyle = auraGrad;
       ctx.beginPath();
-      ctx.arc(px, py, 4 * zoom, 0, Math.PI * 2);
+      ctx.ellipse(
+        screenPos.x,
+        drawY,
+        size * 0.9,
+        size * 0.9 * ISO_Y_RATIO,
+        0,
+        0,
+        Math.PI * 2
+      );
       ctx.fill();
 
-      ctx.fillStyle = `rgba(${sc.particle}, ${pAlpha})`;
+      // Inner pulsing ring
+      const innerPulse = size * (0.48 + Math.sin(time * 3) * 0.04);
+      ctx.strokeStyle = `rgba(${sc.inner}, ${0.9 * slowIntensity})`;
+      ctx.lineWidth = 2 * zoom;
       ctx.beginPath();
-      ctx.arc(px, py, 2.5 * zoom, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.ellipse(
+        screenPos.x,
+        drawY,
+        innerPulse,
+        innerPulse * ISO_Y_RATIO,
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.stroke();
+
+      // Animated outer ring (rotating dashed stroke)
+      ctx.save();
+      ctx.translate(screenPos.x, drawY);
+      ctx.rotate(time * 0.8);
+      ctx.strokeStyle = `rgba(${sc.ring}, ${0.85 * slowIntensity * pulseAlpha})`;
+      ctx.lineWidth = 2.5 * zoom;
+      ctx.setLineDash([8 * zoom, 4 * zoom]);
+      ctx.beginPath();
+      ctx.ellipse(
+        0,
+        0,
+        size * 0.8,
+        size * 0.8 * ISO_Y_RATIO,
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Orbiting rune diamonds
+      const runeCount = 6;
+      for (let i = 0; i < runeCount; i++) {
+        const runeAngle = time * 0.8 + (i / runeCount) * Math.PI * 2;
+        const rx = screenPos.x + Math.cos(runeAngle) * size * 0.78;
+        const ry = drawY + Math.sin(runeAngle) * size * 0.78 * ISO_Y_RATIO;
+        const runeSize = 4.5 * zoom;
+        const runeGlow = 0.85 + Math.sin(time * 5 + i * 1.1) * 0.15;
+
+        ctx.fillStyle = `rgba(${sc.rune}, ${runeGlow * slowIntensity})`;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry - runeSize);
+        ctx.lineTo(rx + runeSize * 0.7, ry);
+        ctx.lineTo(rx, ry + runeSize);
+        ctx.lineTo(rx - runeSize * 0.7, ry);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(${sc.runeOutline}, ${0.75 * slowIntensity})`;
+        ctx.lineWidth = 1 * zoom;
+        ctx.stroke();
+      }
+
+      // Floating mist particles with trails
+      for (let i = 0; i < 6; i++) {
+        const pAngle = time * 2.2 + i * 1.05;
+        const pDist = size * (0.35 + Math.sin(time * 1.8 + i) * 0.15);
+        const px = screenPos.x + Math.cos(pAngle) * pDist;
+        const py = drawY + Math.sin(pAngle) * pDist * 0.5 - size * 0.1;
+        const pAlpha =
+          (0.7 + Math.sin(time * 4 + i * 1.5) * 0.25) * slowIntensity;
+
+        // Particle glow
+        const pGrad = ctx.createRadialGradient(px, py, 0, px, py, 4 * zoom);
+        pGrad.addColorStop(0, `rgba(${sc.particle}, ${pAlpha * 0.5})`);
+        pGrad.addColorStop(1, `rgba(${sc.particle}, 0)`);
+        ctx.fillStyle = pGrad;
+        ctx.beginPath();
+        ctx.arc(px, py, 4 * zoom, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(${sc.particle}, ${pAlpha})`;
+        ctx.beginPath();
+        ctx.arc(px, py, 2.5 * zoom, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
-
   // Stunned effect
-  if (now < enemy.stunUntil && !enemy.frozen) {
+  if (busy && now < enemy.stunUntil && !enemy.frozen) {
+    ctx.fillStyle = "#ffec65";
+    for (let i = 0; i < 3; i++) {
+      const angle = time * 4 + i * 2.094;
+      ctx.beginPath();
+      ctx.arc(
+        screenPos.x + Math.cos(angle) * size * 0.51,
+        drawY - size * 0.75 + Math.sin(angle) * size * 0.2,
+        2.4 * zoom,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+    }
+  } else if (now < enemy.stunUntil && !enemy.frozen) {
     const stunRemaining = (enemy.stunUntil - now) / 1000;
     const stunPulse = 0.7 + Math.sin(time * 6) * 0.3;
 
@@ -1217,156 +1302,17 @@ export function renderEnemy(
     const barHeight = 6 * zoom;
     const barY = drawY - size * barHeightMul;
     const barX = screenPos.x - barWidth / 2;
-    const cornerRadius = 3 * zoom;
-    const armor = eData.armor || 0;
-
-    ctx.fillStyle = "rgba(10, 10, 15, 0.98)";
-    ctx.beginPath();
-    ctx.roundRect(
-      barX - 2,
-      barY - 2,
-      barWidth + 4,
-      barHeight + 4,
-      cornerRadius + 1
+    drawHealthBar(
+      ctx,
+      barX,
+      barY,
+      barWidth,
+      barHeight,
+      zoom,
+      eData.armor || 0,
+      enemy.hp / enemy.maxHp,
+      dpr
     );
-    ctx.fill();
-
-    ctx.fillStyle = "rgba(15, 15, 20, 0.95)";
-    ctx.beginPath();
-    ctx.roundRect(
-      barX - 1,
-      barY - 1,
-      barWidth + 2,
-      barHeight + 2,
-      cornerRadius
-    );
-    ctx.fill();
-
-    ctx.fillStyle = "#1f1f23";
-    ctx.beginPath();
-    ctx.roundRect(barX, barY, barWidth, barHeight, cornerRadius - 1);
-    ctx.fill();
-
-    const hpPercent = enemy.hp / enemy.maxHp;
-    const healthThreshold = 1 - armor;
-    const redHealthPercent = Math.min(hpPercent, healthThreshold);
-    const redWidth = barWidth * redHealthPercent;
-    const armorPercent = Math.max(0, hpPercent - healthThreshold);
-    const whiteWidth = barWidth * armorPercent;
-
-    if (redWidth > 0) {
-      const hpGradient = ctx.createLinearGradient(
-        barX,
-        barY,
-        barX,
-        barY + barHeight
-      );
-      if (hpPercent > 0.5) {
-        hpGradient.addColorStop(0, "#f87171");
-        hpGradient.addColorStop(0.5, "#ef4444");
-        hpGradient.addColorStop(1, "#dc2626");
-      } else if (hpPercent > 0.25) {
-        hpGradient.addColorStop(0, "#f87171");
-        hpGradient.addColorStop(0.5, "#dc2626");
-        hpGradient.addColorStop(1, "#b91c1c");
-      } else {
-        hpGradient.addColorStop(0, "#dc2626");
-        hpGradient.addColorStop(0.5, "#b91c1c");
-        hpGradient.addColorStop(1, "#991b1b");
-      }
-      ctx.fillStyle = hpGradient;
-      ctx.beginPath();
-      const leftRadius = cornerRadius - 1;
-      const rightRadius =
-        whiteWidth > 0 ? 0 : hpPercent > 0.95 ? cornerRadius - 1 : 0;
-      ctx.roundRect(barX, barY, redWidth, barHeight, [
-        leftRadius,
-        rightRadius,
-        rightRadius,
-        leftRadius,
-      ]);
-      ctx.fill();
-
-      const shineGrad = ctx.createLinearGradient(
-        barX,
-        barY,
-        barX,
-        barY + barHeight * 0.4
-      );
-      shineGrad.addColorStop(0, "rgba(255, 255, 255, 0.25)");
-      shineGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
-      ctx.fillStyle = shineGrad;
-      ctx.beginPath();
-      ctx.roundRect(barX, barY, redWidth, barHeight * 0.4, [
-        leftRadius,
-        0,
-        0,
-        0,
-      ]);
-      ctx.fill();
-    }
-
-    if (whiteWidth > 0) {
-      const armorStartX = barX + redWidth;
-      const armorGrad = ctx.createLinearGradient(
-        armorStartX,
-        barY,
-        armorStartX,
-        barY + barHeight
-      );
-      armorGrad.addColorStop(0, "#f5f5f4");
-      armorGrad.addColorStop(0.3, "#e7e5e4");
-      armorGrad.addColorStop(0.5, "#d6d3d1");
-      armorGrad.addColorStop(0.7, "#a8a29e");
-      armorGrad.addColorStop(1, "#78716c");
-      ctx.fillStyle = armorGrad;
-      ctx.beginPath();
-      const rightRadius = hpPercent > 0.95 ? cornerRadius - 1 : 0;
-      ctx.roundRect(armorStartX, barY, whiteWidth, barHeight, [
-        0,
-        rightRadius,
-        rightRadius,
-        0,
-      ]);
-      ctx.fill();
-
-      const armorShine = ctx.createLinearGradient(
-        armorStartX,
-        barY,
-        armorStartX,
-        barY + barHeight * 0.4
-      );
-      armorShine.addColorStop(0, "rgba(255, 255, 255, 0.6)");
-      armorShine.addColorStop(1, "rgba(255, 255, 255, 0.1)");
-      ctx.fillStyle = armorShine;
-      ctx.beginPath();
-      ctx.roundRect(armorStartX, barY, whiteWidth, barHeight * 0.4, [
-        0,
-        rightRadius,
-        0,
-        0,
-      ]);
-      ctx.fill();
-
-      ctx.strokeStyle = "rgba(0, 0, 0, 0.3)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(armorStartX, barY);
-      ctx.lineTo(armorStartX, barY + barHeight);
-      ctx.stroke();
-    }
-
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.roundRect(
-      barX - 1,
-      barY - 1,
-      barWidth + 2,
-      barHeight + 2,
-      cornerRadius
-    );
-    ctx.stroke();
   }
 
   ctx.restore();

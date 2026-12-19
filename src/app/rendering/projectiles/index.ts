@@ -5,7 +5,7 @@ import {
 } from "../../constants/isometric";
 import type { Projectile, Position } from "../../types";
 import { worldToScreen } from "../../utils";
-import { getPerformanceSettings } from "../performance";
+import { getScenePressure, getPerformanceSettings } from "../performance";
 
 // ============================================================================
 // PROJECTILE RENDERING - Optimized and visually polished
@@ -1681,8 +1681,9 @@ export function renderProjectile(
   const zoom = cameraZoom || 1;
   const t = proj.progress;
   const time = _cachedTime || Date.now() / 1000;
-  const lowDetail = false;
-  const minimalDetail = false;
+  const lowDetail =
+    getScenePressure().skipDecorativeEffects || projectileDensityHint > 28;
+  const minimalDetail = lowDetail && projectileDensityHint > 60;
 
   // Calculate position on ground plane, then apply height as screen-Y offset
   const currentX = proj.from.x + (proj.to.x - proj.from.x) * t;

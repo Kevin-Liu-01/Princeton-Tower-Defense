@@ -2,6 +2,7 @@ import {
   TILE_SIZE,
   GRID_WIDTH,
   GRID_HEIGHT,
+  ENEMY_DATA,
   TOWER_DATA,
   HERO_DATA,
   MAP_PATHS,
@@ -1831,10 +1832,12 @@ export function renderScene(params: RenderSceneParams): void {
   const maxVisibleWorldX = Math.max(...worldCorners.map((p) => p.x));
   const minVisibleWorldY = Math.min(...worldCorners.map((p) => p.y));
   const maxVisibleWorldY = Math.max(...worldCorners.map((p) => p.y));
-  const enemyCullMargin = 220;
   const projectileCullMargin = 180;
   const effectCullMargin = 240;
-  const enemyById = new Map(enemies.map((enemy) => [enemy.id, enemy]));
+  const enemyById = new Map<string, Enemy>();
+  for (const enemy of enemies) {
+    enemyById.set(enemy.id, enemy);
+  }
   const enemyWorldPosById = new Map<string, Position>();
   const getEnemyWorldPos = (enemy: Enemy): Position => {
     const cached = enemyWorldPosById.get(enemy.id);
@@ -2416,6 +2419,22 @@ export function renderScene(params: RenderSceneParams): void {
   }
   towers.forEach((tower) => {
     const worldPos = gridToWorld(tower.pos);
+    // Targeted towers can draw beams or update portal anchors beyond their bodies.
+    if (
+      tower.type !== "arch" &&
+      tower.type !== "lab" &&
+      tower.type !== "cannon"
+    ) {
+      const p = toScreen(worldPos);
+      if (
+        p.x < -140 * cameraZoom ||
+        p.x > width + 140 * cameraZoom ||
+        p.y < -100 * cameraZoom ||
+        p.y > height + 260 * cameraZoom
+      ) {
+        return;
+      }
+    }
     renderables.push({
       data: tower,
       isoY: (worldPos.x + worldPos.y) * ISO_Y_FACTOR,
@@ -2458,11 +2477,14 @@ export function renderScene(params: RenderSceneParams): void {
   }
   enemies.forEach((enemy) => {
     const worldPos = getEnemyWorldPos(enemy);
+    const p = toScreen(worldPos);
+    const data = ENEMY_DATA[enemy.type];
+    const margin = (data.size * 4 + 40) * cameraZoom;
     if (
-      worldPos.x < minVisibleWorldX - enemyCullMargin ||
-      worldPos.x > maxVisibleWorldX + enemyCullMargin ||
-      worldPos.y < minVisibleWorldY - enemyCullMargin ||
-      worldPos.y > maxVisibleWorldY + enemyCullMargin
+      p.x < -margin ||
+      p.x > width + margin ||
+      p.y < -margin ||
+      p.y > height + margin + (data.flying ? 55 : 10) * cameraZoom
     ) {
       return;
     }
@@ -2492,6 +2514,16 @@ export function renderScene(params: RenderSceneParams): void {
     });
   }
   troops.forEach((troop) => {
+    const p = toScreen(troop.pos);
+    const margin = 160 * cameraZoom;
+    if (
+      p.x < -margin ||
+      p.x > width + margin ||
+      p.y < -margin ||
+      p.y > height + margin
+    ) {
+      return;
+    }
     renderables.push({
       data: troop,
       isoY: (troop.pos.x + troop.pos.y) * ISO_Y_FACTOR,
@@ -3541,7 +3573,8 @@ export function renderScene(params: RenderSceneParams): void {
           frameEpochMs,
           mapTheme,
           cameraOffset,
-          cameraZoom
+          cameraZoom,
+          getEnemyWorldPos(r.data as Enemy)
         );
         break;
       }

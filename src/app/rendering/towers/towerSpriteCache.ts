@@ -9,6 +9,11 @@ interface CachedTowerSprite {
   canvas: HTMLCanvasElement;
   context: CanvasRenderingContext2D;
   frame: number;
+  portalOffset?: number;
+  orbOffset?: number;
+  lastAttack?: number;
+  lastRotation?: number;
+  lastUse?: number;
   cx: number;
   cy: number;
   width: number;
@@ -50,7 +55,8 @@ export function drawCachedTowerSprite(
   zoom: number,
   time: number,
   drawTower: (offCtx: CanvasRenderingContext2D, cx: number, cy: number) => void,
-  visualVariant = ""
+  visualVariant = "",
+  activeTower?: Tower
 ): void {
   const transform = ctx.getTransform();
   const resolution = Math.min(
@@ -61,8 +67,20 @@ export function drawCachedTowerSprite(
       Math.hypot(transform.c, transform.d)
     )
   );
-  const key = `${type}:${level}:${upgrade ?? ""}:${rotation}:${zoom}:${resolution}:${getEffectiveShadowBlur(1)}:${getScenePressure().skipDecorativeEffects}:${visualVariant}`;
-  const frame = Math.floor(time * ANIMATION_FPS);
+  // One slot per active gun, not one bitmap for each aim angle. Sample
+  // recoil on the opening frame and spread idle animation across frames.
+  const identity = activeTower ? activeTower.id : rotation;
+  const key = `${type}:${level}:${upgrade ?? ""}:${identity}:${zoom}:${resolution}:${getEffectiveShadowBlur(1)}:${getScenePressure().skipDecorativeEffects}:${visualVariant}`;
+  const slice = Math.floor(time * 60);
+  const frame = activeTower
+    ? Math.floor(
+        time *
+          (activeTower.type === "cannon" || activeTower.type === "mortar"
+            ? 12
+            : 7) +
+          ((activeTower.pos.x * 0.37 + activeTower.pos.y * 0.71) % 1)
+      )
+    : Math.floor(time * ANIMATION_FPS);
   let sprite = cache.get(key);
   if (!sprite) {
     // Includes tall spires, wide upgrade models, smoke and ground effects.
@@ -81,6 +99,10 @@ export function drawCachedTowerSprite(
       const oldest = cache.entries().next().value;
       if (!oldest) {
         break;
+      }
+      if (activeTower && oldest[1].lastUse === slice) {
+        drawTower(ctx, x, y);
+        return;
       }
       releaseSprite(oldest[1]);
       cache.delete(oldest[0]);
@@ -107,14 +129,41 @@ export function drawCachedTowerSprite(
     };
     cachedPixels += pixels;
   }
+  sprite.lastUse = slice;
   cache.delete(key);
   cache.set(key, sprite);
-  if (sprite.frame !== frame) {
+  const aimed = activeTower && (type === "cannon" || type === "mortar");
+  const changedAim =
+    aimed && Math.abs((sprite.lastRotation ?? 0) - rotation) > 0.12;
+  if (
+    sprite.frame !== frame ||
+    sprite.lastAttack !== activeTower?.lastAttack ||
+    changedAim
+  ) {
+    sprite.lastRotation = rotation;
     sprite.context.clearRect(0, 0, sprite.width, sprite.height);
     sprite.context.save();
     drawTower(sprite.context, sprite.cx, sprite.cy);
     sprite.context.restore();
     sprite.frame = frame;
+    if (activeTower) {
+      sprite.lastAttack = activeTower.lastAttack;
+      if (activeTower._portalScreenY !== undefined) {
+        sprite.portalOffset = activeTower._portalScreenY - sprite.cy;
+      }
+      if (activeTower._orbScreenY !== undefined) {
+        sprite.orbOffset = activeTower._orbScreenY - sprite.cy;
+      }
+    }
+  }
+  // Beam renderers must see this frame's camera space even on cache hits.
+  if (activeTower) {
+    if (sprite.portalOffset !== undefined) {
+      activeTower._portalScreenY = y + sprite.portalOffset;
+    }
+    if (sprite.orbOffset !== undefined) {
+      activeTower._orbScreenY = y + sprite.orbOffset;
+    }
   }
   ctx.drawImage(
     sprite.canvas,

@@ -2,6 +2,7 @@ import { TROOP_DATA, ISO_Y_RATIO } from "../../constants";
 import type { MapTheme } from "../../constants/maps";
 import type { Troop, Position, TroopOwnerType } from "../../types";
 import { worldToScreen, worldToScreenRounded } from "../../utils";
+import { drawCachedUnitBody } from "../enemies/enemySpriteCache";
 import { getPerformanceSettings, getScenePressure } from "../performance";
 import { drawArmoredTroop } from "./armored";
 import { drawCampusGolemTroop } from "./campusGolem";
@@ -211,24 +212,54 @@ export function renderTroop(
   ctx.translate(screenPos.x, screenPos.y - size / 2);
   ctx.scale(effectiveFacingRight ? attackScale : -attackScale, attackScale);
 
-  drawTroopSprite(
-    ctx,
-    0,
-    0,
-    size,
-    troopType,
-    tData.color,
-    time,
-    zoom,
-    attackPhase,
-    localTargetPos,
-    troop.ownerType,
-    troop.visualTier,
-    mapTheme,
-    troop.id,
-    troop.knightVariant,
-    troop.moving
-  );
+  const paintBody = (
+    target: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    frameTime: number
+  ) => {
+    drawTroopSprite(
+      target,
+      x,
+      y,
+      size,
+      troopType,
+      tData.color,
+      frameTime,
+      zoom,
+      attackPhase,
+      localTargetPos,
+      troop.ownerType,
+      troop.visualTier,
+      mapTheme,
+      troop.id,
+      troop.knightVariant,
+      troop.moving
+    );
+  };
+  // Never freeze weapon direction or an active swing in shared artwork.
+  if (
+    lowDetail &&
+    !attackPhase &&
+    !localTargetPos &&
+    (troopType === "campus_golem" ||
+      troopType === "centaur" ||
+      troopType === "cavalry")
+  ) {
+    drawCachedUnitBody(
+      ctx,
+      0,
+      0,
+      `defender:${troopType}:${troop.moving ?? false}`,
+      size * 1.6,
+      zoom,
+      time,
+      mapTheme ?? "grassland",
+      paintBody
+    );
+  } else {
+    paintBody(ctx, 0, 0, time);
+  }
 
   ctx.restore();
 
