@@ -35,7 +35,11 @@ import type {
   DecorationHeightTag,
   MapDecoration,
 } from "../types";
-import { getSmoothedTangent, getCornerLaneCompression } from "./pathLaneUtils";
+import {
+  getPathMetrics,
+  getSmoothedTangent,
+  getCornerLaneCompression,
+} from "./pathLaneUtils";
 
 // Enemy lane model: lanes are normalized to [-1, 1] and projected onto path
 // perpendiculars in world-space.
@@ -291,8 +295,9 @@ export function getEnemyPosition(
   const currentIndex = Math.min(enemy.pathIndex, path.length - 1);
   const nextIndex = Math.min(currentIndex + 1, path.length - 1);
 
-  const current = gridToWorldPath(path[currentIndex]);
-  const next = gridToWorldPath(path[nextIndex]);
+  const { points } = getPathMetrics(path);
+  const current = points[currentIndex];
+  const next = points[nextIndex];
 
   const baseX = current.x + (next.x - current.x) * enemy.progress;
   const baseY = current.y + (next.y - current.y) * enemy.progress;
@@ -1532,10 +1537,8 @@ export function getPathSegmentLength(
     return TILE_SIZE;
   }
 
-  const p1 = gridToWorldPath(path[pathIndex]);
-  const p2 = gridToWorldPath(path[pathIndex + 1]);
   const scale = MAP_PATH_SPEED_SCALES[mapKey] ?? 1;
-  return distance(p1, p2) * scale;
+  return getPathMetrics(path).lengths[pathIndex] * scale;
 }
 
 /**
@@ -1555,18 +1558,8 @@ export function getEnemyRemainingDistance(
 
   const idx = Math.min(enemy.pathIndex, path.length - 2);
 
-  const cur = gridToWorldPath(path[idx]);
-  const nxt = gridToWorldPath(path[idx + 1]);
-  let remaining = (1 - enemy.progress) * distance(cur, nxt);
-
-  for (let i = idx + 1; i < path.length - 1; i++) {
-    remaining += distance(
-      gridToWorldPath(path[i]),
-      gridToWorldPath(path[i + 1])
-    );
-  }
-
-  return remaining;
+  const { lengths, remaining } = getPathMetrics(path);
+  return (1 - enemy.progress) * lengths[idx] + remaining[idx + 1];
 }
 
 // Clamp utility

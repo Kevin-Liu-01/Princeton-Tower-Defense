@@ -1,0 +1,170 @@
+const assert = require("node:assert/strict");
+const { test } = require("node:test");
+require("./register-typescript.cjs");
+const { getOGFonts } = require("../src/app/seo/og-renderer.tsx");
+const { createBattleStore } = require("../src/app/game/battleStore.ts");
+const { TowerBuffs } = require("../src/app/game/towerBuffs.ts");
+const {
+  MAP_PATHS,
+  MAP_PATH_SPEED_SCALES,
+  TILE_SIZE,
+} = require("../src/app/constants/index.ts");
+const {
+  getEnemyRemainingDistance,
+  getPathSegmentLength,
+  getEnemyPosition,
+} = require("../src/app/utils/index.ts");
+const { getSmoothedTangent } = require("../src/app/utils/pathLaneUtils.ts");
+
+test("ticks are synchronous and coherent; input and critical hero changes bypass HUD pacing", () => {
+  const store = createBattleStore();
+  let calls = 0;
+  const snapshots = [];
+  const unsubscribe = store.subscribe(() =>
+    snapshots.push(store.getSnapshot())
+  );
+  store.effects.addItem({ id: "smoke" });
+  store.projectiles.addItem({ id: "missile" });
+  assert.equal(snapshots.length, 0);
+  store.tick(0, () => {
+    store.enemies.addItem({ id: "one", hp: 10 });
+    store.enemies.set((prev) => {
+      calls++;
+      store.effects.addItem({ id: "flash" });
+      return prev.map((e) => ({ ...e, hp: e.hp - 2 }));
+    });
+    store.towers.addItem({ id: "tower" });
+    assert.equal(snapshots.length, 0);
+  });
+  assert.equal(calls, 1);
+  assert.equal(snapshots.length, 1);
+  assert.equal(snapshots[0].enemies[0].hp, 8);
+  assert.equal(snapshots[0].towers.length, 1);
+  store.tick(16, () => store.enemies.clearItems());
+  assert.equal(store.enemies.current.length, 0);
+  assert.equal(store.getSnapshot(), snapshots[0]);
+  store.tick(50, () => {});
+  assert.equal(store.getSnapshot().enemies.length, 0);
+  store.towers.removeById("tower");
+  assert.equal(store.getSnapshot().towers.length, 0);
+  store.tick(51, () => store.hero.set({ id: "tiger", hp: 10 }));
+  assert.equal(store.getSnapshot().hero.hp, 10);
+  store.tick(52, () => store.troops.addItem({ id: "guard" }));
+  store.flush();
+  assert.equal(store.getSnapshot().troops.length, 1);
+  unsubscribe();
+  assert.equal(createBattleStore().effects.current.length, 0);
+});
+
+test("buff cache survives firing but invalidates on placement, capstone, branch, expiry and map changes", () => {
+  const graph = new TowerBuffs();
+  const pos = { x: 1, y: 1 };
+  const club = { id: "bank", type: "club", level: 4, upgrade: "A", pos };
+  const base = { id: "target", type: "arch", level: 1, pos: { x: 2, y: 1 } };
+  const [target] = graph.apply([base, club], [], 1);
+  assert.equal(target.rangeBoost, 1.15);
+  const fired = [{ ...target, lastAttack: 2 }, club];
+  assert.equal(graph.apply(fired, [], 2), fired);
+  const final = { ...club, capstone: true };
+  const [buffed] = graph.apply([target, final], [], 3);
+  assert.equal(buffed.rangeBoost, 1.2);
+  const [knights] = graph.apply([buffed, { ...final, upgrade: "B" }], [], 4);
+  assert.equal(knights.damageBoost, 1.24);
+  assert.equal(knights.rangeBoost, 1);
+  const [moved] = graph.apply(
+    [{ ...knights, pos: { x: 12, y: 1 } }, final],
+    [],
+    5
+  );
+  assert.equal(moved.isBuffed, false);
+  const special = [
+    { type: "chrono_relay", pos },
+    { type: "beacon", pos },
+  ];
+  const [active] = graph.apply([{ ...target, boostEnd: 10 }], special, 6);
+  assert.equal(active.rangeBoost, 1.5);
+  assert.equal(active.attackSpeedBoost, 1.25);
+  const [expired] = graph.apply([active], special, 10);
+  assert.equal(expired.rangeBoost, 1.2);
+  assert.equal(expired.damageBoost, 1);
+  const [fresh] = graph.apply([expired], [], 11);
+  assert.equal(fresh.isBuffed, false);
+});
+
+test("path metrics preserve raw and scaled distances and follow replaced custom routes", () => {
+  for (const [key, path] of Object.entries(MAP_PATHS)) {
+    let remaining = 0;
+    for (let i = path.length - 2; i >= 0; i--) {
+      const len =
+        TILE_SIZE *
+        Math.hypot(path[i + 1].x - path[i].x, path[i + 1].y - path[i].y);
+      const enemy = { pathIndex: i, progress: 0.35, pathKey: key };
+      assert.ok(
+        Math.abs(
+          getPathSegmentLength(i, key) - len * (MAP_PATH_SPEED_SCALES[key] ?? 1)
+        ) < 1e-7
+      );
+      assert.ok(
+        Math.abs(
+          getEnemyRemainingDistance(enemy, "poe") - (remaining + len * 0.65)
+        ) < 1e-7
+      );
+      remaining += len;
+    }
+  }
+  const id = "__test_path";
+  try {
+    const e = { pathIndex: 0, progress: 0.5 };
+    MAP_PATHS[id] = [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+    ];
+    assert.equal(getSmoothedTangent(id, 0, 0.5).x, 1);
+    MAP_PATHS[id] = [
+      { x: 0, y: 0 },
+      { x: 0, y: 2 },
+    ];
+    assert.equal(getSmoothedTangent(id, 0, 0.5).y, 1);
+    assert.equal(getEnemyPosition(e, id).y, TILE_SIZE);
+    assert.equal(getEnemyRemainingDistance(e, id), TILE_SIZE);
+  } finally {
+    delete MAP_PATHS[id];
+  }
+});
+
+test("OG font requests share in-flight work, retry failures and stay origin-specific", async () => {
+  const original = global.fetch;
+  let calls = 0;
+  global.fetch = () => {
+    calls++;
+    return Promise.resolve(
+      new Response("data", { status: calls === 1 ? 503 : 200 })
+    );
+  };
+  try {
+    await assert.rejects(getOGFonts("https://example.test"), /503/);
+    const fonts = getOGFonts("https://example.test");
+    assert.equal(fonts, getOGFonts("https://example.test"));
+    const loaded = await fonts;
+    assert.equal(loaded.length, 2);
+    assert.equal(calls, 4);
+    await getOGFonts("https://other.test");
+    assert.equal(calls, 6);
+  } finally {
+    global.fetch = original;
+  }
+});
+
+test("a dying troop can spawn a Hex Ward ghost in the same collection", () => {
+  const store = createBattleStore();
+  store.troops.addItem({ id: "fallen" });
+  store.troops.set((prev) => {
+    store.troops.addItems([{ id: "ghost" }]);
+    store.troops.addItem({ id: "reinforcement" });
+    return prev.filter((t) => t.id !== "fallen");
+  });
+  assert.deepEqual(
+    store.getSnapshot().troops.map((t) => t.id),
+    ["ghost", "reinforcement"]
+  );
+});

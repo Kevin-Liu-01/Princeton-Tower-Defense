@@ -42,21 +42,16 @@ export interface HeroAbilityParams {
 }
 
 function triggerTigerRoar(p: HeroAbilityParams): void {
-  const { hero, enemies, selectedMap, setEnemies, setEffects, addParticles } =
-    p;
+  const { hero, selectedMap, setEnemies, setEffects, addParticles } = p;
   const roarRadius = 180;
-  const nearbyEnemies = enemies.filter(
-    (e) => distance(hero.pos, getEnemyPosWithPath(e, selectedMap)) < roarRadius
+  const stunUntil = Date.now() + 3000;
+  setEnemies((prev) =>
+    prev.map((enemy) =>
+      distance(hero.pos, getEnemyPosWithPath(enemy, selectedMap)) < roarRadius
+        ? { ...enemy, slowEffect: 0.5, stunUntil }
+        : enemy
+    )
   );
-  nearbyEnemies.forEach((e) => {
-    setEnemies((prev) =>
-      prev.map((enemy) =>
-        enemy.id === e.id
-          ? { ...enemy, slowEffect: 0.5, stunUntil: Date.now() + 3000 }
-          : enemy
-      )
-    );
-  });
   setEffects((ef) => [
     ...ef,
     {
@@ -74,7 +69,6 @@ function triggerTigerRoar(p: HeroAbilityParams): void {
 function triggerTenorHighNote(p: HeroAbilityParams): void {
   const {
     hero,
-    enemies,
     selectedMap,
     setEnemies,
     setTroops,
@@ -86,17 +80,14 @@ function triggerTenorHighNote(p: HeroAbilityParams): void {
   const healRadius = 200;
   const healAmount = 75;
 
-  const nearbyEnemies = enemies.filter(
-    (e) => distance(hero.pos, getEnemyPosWithPath(e, selectedMap)) < noteRadius
-  );
   setEnemies((prev) =>
     prev
       .map((e) => {
-        const isTarget = nearbyEnemies.find((ne) => ne.id === e.id);
-        if (isTarget) {
+        const pos = getEnemyPosWithPath(e, selectedMap);
+        if (distance(hero.pos, pos) < noteRadius) {
           const newHp = e.hp - getEnemyDamageTaken(e, 80);
           if (newHp <= 0) {
-            onEnemyKill(e, getEnemyPosWithPath(e, selectedMap), 8, "sonic");
+            onEnemyKill(e, pos, 8, "sonic");
             return null;
           }
           return {

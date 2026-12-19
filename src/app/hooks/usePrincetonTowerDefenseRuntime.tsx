@@ -1,6 +1,7 @@
 "use client";
 import React, {
   useState,
+  useSyncExternalStore,
   useEffect,
   useRef,
   useCallback,
@@ -38,6 +39,7 @@ import {
   STORAGE_KEY_SELECTED_SPELLS,
   STORAGE_KEY_SPELL_AUTOAIM,
 } from "../constants/storage";
+import { createBattleStore } from "../game/battleStore";
 import {
   DEFAULT_CAMERA_OFFSET,
   DEFAULT_CAMERA_ZOOM,
@@ -51,13 +53,8 @@ import { getWaveStartBubblesScreenData as computeWaveStartBubbles } from "../ren
 // Types
 import type {
   Position,
-  Tower,
   Enemy,
-  Hero,
   Troop,
-  Spell,
-  Projectile,
-  Effect,
   Particle,
   TowerType,
   HeroType,
@@ -176,7 +173,6 @@ import {
 import { computeWavePreviewByPath } from "./runtime/wavePreview";
 import type { WaveStartConfirmState } from "./runtime/waveStartBubbles";
 import { useCustomLevels } from "./useCustomLevels";
-import { useEntityCollection } from "./useEntityCollection";
 import { useGameEventLog } from "./useGameEventLog";
 import { usePreloadGate, useBattleLoadingGate } from "./useImagePreloader";
 // Hooks
@@ -339,46 +335,52 @@ export function usePrincetonTowerDefenseRuntime() {
   const [hoveredWaveBubblePathKey, setHoveredWaveBubblePathKey] = useState<
     string | null
   >(null);
-  // Game entities
+  const [gameSpeed, setGameSpeed] = useState(1);
+  const [battle] = useState(createBattleStore);
+  const { towers, enemies, troops, hero, spells } = useSyncExternalStore(
+    battle.subscribe,
+    battle.getSnapshot,
+    battle.getSnapshot
+  );
   const {
-    items: towers,
-    setItems: setTowers,
+    set: setTowers,
     addItem: addTowerEntity,
     clearItems: clearTowers,
     removeById: removeTowerEntity,
-  } = useEntityCollection<Tower>([]);
+  } = battle.towers;
   const {
-    items: enemies,
-    setItems: setEnemies,
+    set: setEnemies,
     addItem: addEnemyEntity,
     clearItems: clearEnemies,
-  } = useEntityCollection<Enemy>([]);
-  const [hero, setHero] = useState<Hero | null>(null);
+  } = battle.enemies;
   const {
-    items: troops,
-    setItems: setTroops,
+    set: setTroops,
     addItem: addTroopEntity,
     addItems: addTroopEntities,
     clearItems: clearTroops,
     removeWhere: removeTroopsWhere,
-  } = useEntityCollection<Troop>([]);
-  const [spells, setSpells] = useState<Spell[]>([]);
-  useEffect(() => {
-    syncReinforcementTroops(spellUpgradeLevels.reinforcements, setTroops);
-  }, [spellUpgradeLevels.reinforcements, setTroops]);
+  } = battle.troops;
+  const { set: setHero } = battle.hero;
+  const { set: setSpells } = battle.spells;
   const {
-    items: projectiles,
-    setItems: setProjectiles,
+    set: setProjectiles,
     addItems: addProjectileEntities,
     clearItems: clearProjectiles,
-  } = useEntityCollection<Projectile>([]);
+  } = battle.projectiles;
   const {
-    items: effects,
-    setItems: setEffects,
+    set: setEffects,
     addItem: addEffectEntity,
     addItems: addEffectEntities,
     clearItems: clearEffects,
-  } = useEntityCollection<Effect>([]);
+  } = battle.effects;
+  useEffect(() => {
+    syncReinforcementTroops(spellUpgradeLevels.reinforcements, setTroops);
+  }, [spellUpgradeLevels.reinforcements, setTroops]);
+  useEffect(() => {
+    if (gameSpeed === 0 || battleOutcome) {
+      battle.flush();
+    }
+  }, [battle, gameSpeed, battleOutcome]);
   // Particles use a ref-based object pool instead of React state to avoid
   // GC pressure and unnecessary re-renders. The pool is a module-level
   // singleton; we just snapshot active particles into a ref each frame.
@@ -443,7 +445,6 @@ export function usePrincetonTowerDefenseRuntime() {
   const executeTargetedSpellRef = useRef<
     (spellType: SpellType, pos: Position) => void
   >(() => {});
-  const [gameSpeed, setGameSpeed] = useState(1);
   const [hoveredSpecialTower, setHoveredSpecialTower] =
     useState<SpecialTower | null>(null);
   const [hoveredLandmark, setHoveredLandmark] =
@@ -611,15 +612,6 @@ export function usePrincetonTowerDefenseRuntime() {
   const cachedBackdropRef = useRef<BackdropCache | null>(null);
   const cachedAmbientLayerRef = useRef<AmbientLayerCache | null>(null);
   devPerfEnabledRef.current = devPerfEnabled;
-  entityCountsRef.current = {
-    effects: effects.length,
-    enemies: enemies.length,
-    particles: getActiveParticleCount(),
-    projectiles: projectiles.length,
-    towers: towers.length,
-    troops: troops.length,
-  };
-
   // Timer system (wave management + pausable timeouts + zoom debounce refs)
   const {
     clearAllTimers,
@@ -637,9 +629,8 @@ export function usePrincetonTowerDefenseRuntime() {
   } = useTimerSystem(gameSpeed);
 
   // Refs for current state values to avoid stale closures in callbacks
-  const towersRef = useRef(towers);
+  const towersRef = battle.towers;
   const pawPointsRef = useRef(pawPoints);
-  towersRef.current = towers;
   pawPointsRef.current = pawPoints;
 
   // Track per-barracks spawn time to prevent double-spawning on restart
@@ -1242,6 +1233,7 @@ export function usePrincetonTowerDefenseRuntime() {
   const updateGame = (deltaTime: number) =>
     updateGameTick(
       {
+        towerBuffs: battle.towerBuffs,
         activeTimeoutsRef,
         activeWaveSpawnPaths,
         addEffectEntities,
@@ -1256,7 +1248,7 @@ export function usePrincetonTowerDefenseRuntime() {
         clearAllTimers,
         currentWave,
         effectsUpdateAccumulator,
-        enemies,
+        enemies: battle.enemies.current,
         enemiesFirstAppearedRef,
         entityCountsRef,
         gameEndHandledRef,
@@ -1269,7 +1261,7 @@ export function usePrincetonTowerDefenseRuntime() {
         getSpecialTowerKey,
         handledEnemyIdsRef,
         handledHexGhostSourceIdsRef,
-        hero,
+        hero: battle.hero.current,
         isFreeplay,
         killHero,
         lastBarracksSpawnRef,
@@ -1314,8 +1306,8 @@ export function usePrincetonTowerDefenseRuntime() {
         sunforgeAimRef,
         totalPausedTimeRef,
         totalWaves,
-        towers,
-        troops,
+        towers: battle.towers.current,
+        troops: battle.troops.current,
         tutorialBlockingRef,
         unlockLevel,
         unlockedMaps,
@@ -1358,8 +1350,18 @@ export function usePrincetonTowerDefenseRuntime() {
 
   // PERFORMANCE FIX: Keep refs updated with latest callbacks
   // The game loop uses these refs, so the actual identity of render/updateGame doesn't matter.
-  updateGameRef.current = updateGame;
+  updateGameRef.current = (delta) =>
+    battle.tick(performance.now(), () => updateGame(delta));
   renderRef.current = () => {
+    entityCountsRef.current = {
+      effects: battle.effects.current.length,
+      enemies: battle.enemies.current.length,
+      particles: getActiveParticleCount(),
+      projectiles: battle.projectiles.current.length,
+      towers: battle.towers.current.length,
+      troops: battle.troops.current.length,
+    };
+
     const now = performance.now();
     if (
       mousePosRef.current !== mousePos &&
@@ -1386,8 +1388,8 @@ export function usePrincetonTowerDefenseRuntime() {
       currentWave,
       draggingTower,
       draggingUnit,
-      effects,
-      enemies,
+      effects: battle.effects.current,
+      enemies: battle.enemies.current,
       enemiesFirstAppearedRef,
       enemySortOffsetCacheRef,
       entityCountsRef,
@@ -1395,7 +1397,7 @@ export function usePrincetonTowerDefenseRuntime() {
       getRenderDpr,
       getSpecialTowerKey,
       getWaveStartBubblesScreenData,
-      hero,
+      hero: battle.hero.current,
       hoveredInspectEnemy,
       hoveredInspectHero,
       hoveredInspectTroop,
@@ -1416,7 +1418,7 @@ export function usePrincetonTowerDefenseRuntime() {
       pausedAtRef,
       pendingDeathEffectsRef,
       placingTroopRef,
-      projectiles,
+      projectiles: battle.projectiles.current,
       renderFrameIndexRef,
       renderQualityRef,
       repositionPreviewPos,
@@ -1432,8 +1434,8 @@ export function usePrincetonTowerDefenseRuntime() {
       stableZoomRef,
       sunforgeAimRef,
       targetingSpellRef,
-      towers,
-      troops,
+      towers: battle.towers.current,
+      troops: battle.troops.current,
       vaultFlash,
       waveStartConfirm,
     });
@@ -1545,14 +1547,18 @@ export function usePrincetonTowerDefenseRuntime() {
     currentWave,
     draggingTower,
     draggingUnit,
-    enemies,
+    get enemies() {
+      return battle.enemies.current;
+    },
     executeTargetedSpellRef,
     gameEventLogRef,
     gameSpeed,
     getCanvasDimensions,
     getSpecialTowerKey,
     getWaveStartBubblesScreenData,
-    hero,
+    get hero() {
+      return battle.hero.current;
+    },
     inspectorActive,
     isBuildDragging,
     isPanning,
@@ -1621,8 +1627,12 @@ export function usePrincetonTowerDefenseRuntime() {
     spendPawPoints,
     startWave,
     targetingSpell,
-    towers,
-    troops,
+    get towers() {
+      return battle.towers.current;
+    },
+    get troops() {
+      return battle.troops.current;
+    },
     unitDragMoved,
     unitDragStart,
     waveStartConfirm,
@@ -1872,7 +1882,9 @@ export function usePrincetonTowerDefenseRuntime() {
       addParticles,
       addPawPoints,
       canAffordPawPoints,
-      enemies,
+      get enemies() {
+        return battle.enemies.current;
+      },
       executeTargetedSpellRef,
       gameEventLogRef,
       gameSpeed,
@@ -1896,13 +1908,14 @@ export function usePrincetonTowerDefenseRuntime() {
       setTargetingSpell,
       spellAutoAim,
       spellUpgradeLevels,
-      spells,
+      get spells() {
+        return battle.spells.current;
+      },
       spendPawPoints,
       targetingSpell,
     }),
     [
-      spells,
-      enemies,
+      battle,
       selectedMap,
       gameSpeed,
       targetingSpell,
@@ -1956,16 +1969,17 @@ export function usePrincetonTowerDefenseRuntime() {
     );
   }, []);
   const triggerHeroAbility = useCallback(() => {
-    if (!hero) {
+    const activeHero = battle.hero.current;
+    if (!activeHero) {
       return;
     }
     triggerHeroAbilityImpl({
       addParticles,
       addTroopEntities,
       addTroopEntity,
-      enemies,
+      enemies: battle.enemies.current,
       gameSpeed,
-      hero,
+      hero: activeHero,
       onEnemyKill,
       selectedMap,
       setEffects,
@@ -1975,8 +1989,7 @@ export function usePrincetonTowerDefenseRuntime() {
       setTroops,
     });
   }, [
-    hero,
-    enemies,
+    battle,
     selectedMap,
     addParticles,
     gameSpeed,

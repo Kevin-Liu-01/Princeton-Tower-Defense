@@ -10,23 +10,37 @@ const TANGENT_WINDOW_DIST = TILE_SIZE * 1.5;
 const CURVATURE_SAMPLE_DIST = TILE_SIZE * 2;
 const MIN_CORNER_COMPRESSION = 0.3;
 
-const worldPathCache = new Map<string, Vec2[]>();
+interface PathMetrics {
+  points: Vec2[];
+  lengths: Float64Array;
+  remaining: Float64Array;
+}
 
-function getWorldPath(mapKey: string): Vec2[] | null {
-  const cached = worldPathCache.get(mapKey);
+// Custom maps can replace the polyline under the same map ID.
+const metricsByPath = new WeakMap<Vec2[], PathMetrics>();
+
+export function getPathMetrics(path: Vec2[]): PathMetrics {
+  const cached = metricsByPath.get(path);
   if (cached) {
     return cached;
   }
-  const gridPath = MAP_PATHS[mapKey];
-  if (!gridPath || gridPath.length < 2) {
-    return null;
+  const points = path.map((p) => ({ x: p.x * TILE_SIZE, y: p.y * TILE_SIZE }));
+  const lengths = new Float64Array(points.length);
+  const remaining = new Float64Array(points.length);
+  for (let i = points.length - 2; i >= 0; i--) {
+    const dx = points[i + 1].x - points[i].x;
+    const dy = points[i + 1].y - points[i].y;
+    lengths[i] = Math.sqrt(dx * dx + dy * dy);
+    remaining[i] = remaining[i + 1] + lengths[i];
   }
-  const worldPath = gridPath.map((p) => ({
-    x: p.x * TILE_SIZE,
-    y: p.y * TILE_SIZE,
-  }));
-  worldPathCache.set(mapKey, worldPath);
-  return worldPath;
+  const metrics = { points, lengths, remaining };
+  metricsByPath.set(path, metrics);
+  return metrics;
+}
+
+function getWorldPath(mapKey: string): Vec2[] | null {
+  const path = MAP_PATHS[mapKey];
+  return path?.length >= 2 ? getPathMetrics(path).points : null;
 }
 
 function normalize(vx: number, vy: number): Vec2 {

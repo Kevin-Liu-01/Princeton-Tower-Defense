@@ -38,17 +38,6 @@ import {
   DEFAULT_ENEMY_TROOP_ATTACK_SPEED,
   DEFAULT_ENEMY_FLYING_ATTACK_RANGE,
   DEFAULT_PROJECTILE_DAMAGE,
-  SCOTT_RANGE_BUFF,
-  SCOTT_DAMAGE_BUFF,
-  BEACON_RANGE_BUFF,
-  BEACON_BUFF_RANGE,
-  INVESTMENT_BANK_BUFF_RANGE,
-  RECRUITMENT_CENTER_BUFF_RANGE,
-  CHRONO_RELAY_SPEED_BUFF,
-  CHRONO_RELAY_BUFF_RANGE,
-  RANGE_BUFF_CAP,
-  DAMAGE_BUFF_CAP,
-  ATTACK_SPEED_BUFF_CAP,
   STATION_TROOP_RANGE,
   BARRACKS_TROOP_RANGE,
   HERO_SUMMON_RANGE,
@@ -142,6 +131,7 @@ import {
   addOrRefreshDebuff,
   getEnemyDamageTaken,
 } from "../../game/status";
+import type { TowerBuffs } from "../../game/towerBuffs";
 import {
   advanceSummonRespawns,
   getTowerGarrison,
@@ -199,6 +189,7 @@ type BattleOutcome = "victory" | "defeat";
 type SetStateFn<T> = React.Dispatch<React.SetStateAction<T>>;
 
 export interface UpdateGameParams {
+  towerBuffs: TowerBuffs;
   // === State values ===
   gameSpeed: number;
   selectedMap: string;
@@ -540,10 +531,6 @@ export function updateGameTick(
   const timeSinceReset = now - gameResetTimeRef.current;
   const isInResetTransition = timeSinceReset < 100; // 100ms grace period
   const specialTowers = getLevelSpecialTowers(selectedMap);
-  const beacons = specialTowers.filter((tower) => tower.type === "beacon");
-  const chronoRelays = specialTowers.filter(
-    (tower) => tower.type === "chrono_relay"
-  );
   const shrines = specialTowers.filter((tower) => tower.type === "shrine");
   const sentinelNexuses = specialTowers.filter(
     (tower) => tower.type === "sentinel_nexus"
@@ -649,132 +636,7 @@ export function updateGameTick(
   // DYNAMIC BUFF REGISTRATION
   // Compute buffs from all sources: Beacon, Investment Bank, Recruitment Center, F. Scott
   // =========================================================================
-  setTowers((prev) =>
-    prev.map((t) => {
-      if (t.type === "club") {
-        return t;
-      } // Clubs don't receive buffs
-
-      const tWorldPos = gridToWorld(t.pos);
-
-      // Calculate RANGE buffs (multiplicative stacking)
-      let rangeMultiplier = 1;
-
-      // F. Scott's Inspiration buff check (used for both range and damage)
-      const isScottActive = t.boostEnd ? now < t.boostEnd : false;
-
-      // F. Scott's Inspiration range buff (time-limited)
-      if (isScottActive && t.isBuffed) {
-        rangeMultiplier *= SCOTT_RANGE_BUFF;
-      }
-
-      // Beacon range buff
-      for (const beacon of beacons) {
-        const beaconPos = gridToWorld(beacon.pos);
-        if (distance(tWorldPos, beaconPos) < BEACON_BUFF_RANGE) {
-          rangeMultiplier *= BEACON_RANGE_BUFF;
-        }
-      }
-
-      // Investment Bank range buff (from nearby level 4A clubs)
-      prev.forEach((club) => {
-        if (
-          club.type === "club" &&
-          club.level === 4 &&
-          club.upgrade === "A" &&
-          club.id !== t.id
-        ) {
-          const clubPos = gridToWorld(club.pos);
-          const clubStats = calculateTowerStats(
-            club.type,
-            club.level,
-            club.upgrade,
-            1,
-            1,
-            club.capstone
-          );
-          const buffRange = clubStats.range || INVESTMENT_BANK_BUFF_RANGE;
-          if (distance(tWorldPos, clubPos) <= buffRange) {
-            rangeMultiplier *= 1 + (clubStats.rangeBuff ?? 0.15);
-          }
-        }
-      });
-
-      rangeMultiplier = Math.min(rangeMultiplier, RANGE_BUFF_CAP);
-
-      // Calculate DAMAGE buffs (multiplicative stacking)
-      let damageMultiplier = 1;
-
-      // F. Scott's Inspiration damage buff (time-limited)
-      if (isScottActive && t.isBuffed) {
-        damageMultiplier *= SCOTT_DAMAGE_BUFF;
-      }
-
-      // Recruitment Center damage buff (from nearby level 4B clubs)
-      prev.forEach((club) => {
-        if (
-          club.type === "club" &&
-          club.level === 4 &&
-          club.upgrade === "B" &&
-          club.id !== t.id
-        ) {
-          const clubPos = gridToWorld(club.pos);
-          const clubStats = calculateTowerStats(
-            club.type,
-            club.level,
-            club.upgrade,
-            1,
-            1,
-            club.capstone
-          );
-          const buffRange = clubStats.range || RECRUITMENT_CENTER_BUFF_RANGE;
-          if (distance(tWorldPos, clubPos) <= buffRange) {
-            damageMultiplier *= 1 + (clubStats.damageBuff ?? 0.15);
-          }
-        }
-      });
-
-      damageMultiplier = Math.min(damageMultiplier, DAMAGE_BUFF_CAP);
-
-      // Calculate ATTACK SPEED buffs (multiplicative stacking)
-      let attackSpeedMultiplier = 1;
-      for (const relay of chronoRelays) {
-        const relayPos = gridToWorld(relay.pos);
-        if (distance(tWorldPos, relayPos) < CHRONO_RELAY_BUFF_RANGE) {
-          attackSpeedMultiplier *= CHRONO_RELAY_SPEED_BUFF;
-        }
-      }
-      attackSpeedMultiplier = Math.min(
-        attackSpeedMultiplier,
-        ATTACK_SPEED_BUFF_CAP
-      );
-
-      const hasAnyBuff =
-        rangeMultiplier > 1 ||
-        damageMultiplier > 1 ||
-        attackSpeedMultiplier > 1;
-
-      const boostEnd = isScottActive ? t.boostEnd : undefined;
-      if (
-        t.rangeBoost === rangeMultiplier &&
-        t.damageBoost === damageMultiplier &&
-        t.attackSpeedBoost === attackSpeedMultiplier &&
-        t.isBuffed === hasAnyBuff &&
-        t.boostEnd === boostEnd
-      ) {
-        return t;
-      }
-      return {
-        ...t,
-        rangeBoost: rangeMultiplier,
-        damageBoost: damageMultiplier,
-        attackSpeedBoost: attackSpeedMultiplier,
-        isBuffed: hasAnyBuff,
-        // Clear boostEnd if Scott's buff expired
-        boostEnd: isScottActive ? t.boostEnd : undefined,
-      };
-    })
-  );
+  setTowers((prev) => params.towerBuffs.apply(prev, specialTowers, now));
 
   // =========================================================================
   // HAZARD LOGIC - Using imported hazard game logic functions
@@ -2762,13 +2624,7 @@ export function updateGameTick(
   );
   // Apply deferred ability cooldown updates for flying enemies attacking troops
   // (ground enemies already had their updates applied in the attackedThisFrame path)
-  const flyingAbilityIds = Object.keys(troopCombatAbilityUpdates).filter(
-    (id) => {
-      const e = enemies.find((en) => en.id === id);
-      return e && ENEMY_DATA[e.type].flying;
-    }
-  );
-  for (const id of flyingAbilityIds) {
+  for (const id of Object.keys(troopCombatAbilityUpdates)) {
     const update = troopCombatAbilityUpdates[id];
     if (!update) {
       continue;
@@ -3828,7 +3684,7 @@ export function updateGameTick(
 
   // Hero HP regeneration - with combat buffer
   // Uses prev state inside setHero so hazard damage (which also sets
-  // lastCombatTime via setHero) is correctly visible through React batching.
+  // lastCombatTime via setHero) is correctly visible within the same tick.
   if (hero && !hero.dead && hero.hp < hero.maxHp) {
     const now = Date.now();
 
@@ -5424,7 +5280,10 @@ export function updateGameTick(
 
   if (queuedTowerEnemyMutations.length > 0) {
     setEnemies((prev) => {
-      const enemyById = new Map(prev.map((enemy) => [enemy.id, enemy]));
+      const enemyById = new Map<string, Enemy>();
+      for (const enemy of prev) {
+        enemyById.set(enemy.id, enemy);
+      }
       for (const mutation of queuedTowerEnemyMutations) {
         const current = enemyById.get(mutation.enemyId);
         if (!current) {
@@ -5451,6 +5310,15 @@ export function updateGameTick(
       }
       return nextEnemies;
     });
+  }
+  for (const tower of towers) {
+    const count = troopsByOwner.get(tower.id)?.length ?? 0;
+    if (
+      (tower.type === "station" || count || tower.currentTroopCount) &&
+      count !== tower.currentTroopCount
+    ) {
+      queueTowerPatch(tower.id, { currentTroopCount: count });
+    }
   }
   if (queuedTowerPatches.size > 0) {
     setTowers((prev) =>
@@ -6079,26 +5947,6 @@ export function updateGameTick(
     })
   );
 
-  const troopCountByOwner = new Map<string, number>();
-  troops.forEach((troop) => {
-    troopCountByOwner.set(
-      troop.ownerId,
-      (troopCountByOwner.get(troop.ownerId) ?? 0) + 1
-    );
-  });
-
-  setTowers((prev) =>
-    prev.map((t) => {
-      if (t.type === "station" || (t.capstone && getTowerGarrison(t))) {
-        const troopCount = troopCountByOwner.get(t.id) ?? 0;
-        if (t.currentTroopCount === troopCount) {
-          return t;
-        }
-        return { ...t, currentTroopCount: troopCount };
-      }
-      return t;
-    })
-  );
   // Update cooldowns
   if (hero && hero.abilityCooldown > 0) {
     setHero((prev) =>
