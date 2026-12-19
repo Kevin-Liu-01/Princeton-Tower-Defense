@@ -8,6 +8,7 @@ import {
   ISO_Y_FACTOR,
   ISO_TILE_HEIGHT_FACTOR,
 } from "../../constants";
+import { MASTERWORKS } from "../../constants/masterworkGeometry";
 import type { Tower, Position } from "../../types";
 import { gridToWorld, lightenColor, darkenColor } from "../../utils";
 import {
@@ -2562,6 +2563,10 @@ export function getTowerYShift(tower: Tower): number {
 }
 
 export function getTowerFoundationSize(tower: Tower): { w: number; d: number } {
+  if (tower.capstone) {
+    const w = MASTERWORKS[tower.type].radius * 4;
+    return { w, d: w };
+  }
   const { level } = tower;
   switch (tower.type) {
     case "cannon": {
@@ -2612,6 +2617,12 @@ export function getTowerVisualMetrics(tower: Tower): {
   centerOffsetY: number;
   visualHeight: number;
 } {
+  if (tower.capstone && tower.upgrade) {
+    const model = MASTERWORKS[tower.type];
+    const above = model.rise[tower.upgrade === "A" ? 0 : 1],
+      below = model.radius + 4;
+    return { centerOffsetY: (above - below) / 2, visualHeight: above + below };
+  }
   const { level } = tower;
   switch (tower.type) {
     case "cannon": {

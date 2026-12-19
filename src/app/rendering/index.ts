@@ -1,4 +1,5 @@
 import { ISO_Y_RATIO, LEVEL_DATA } from "../constants";
+import { cannonMuzzle, cannonRecoil } from "../constants/masterworkGeometry";
 import type { Tower, Enemy, Effect, Position } from "../types";
 import { worldToScreen, gridToWorld, isoTileDiamondHalfH } from "../utils";
 import {
@@ -986,34 +987,45 @@ export function renderEffect(
           );
           towerScreen.y -= isoTileDiamondHalfH(zoom);
 
-          // Calculate turret position (must match cannon.ts formulas)
-          const towerLevel = effect.towerLevel || sourceTower.level;
-          const baseHeight = (24 + towerLevel * 8) * zoom;
-          const turretY = towerScreen.y - baseHeight - 12 * zoom;
+          if (sourceTower.capstone) {
+            const angle = effect.rotation ?? sourceTower.rotation;
+            const muzzle = cannonMuzzle(
+              angle,
+              sourceTower.upgrade === "B",
+              cannonRecoil(sourceTower.lastAttack)
+            );
+            sourceX = towerScreen.x + muzzle.x * zoom;
+            sourceY = towerScreen.y + muzzle.y * zoom;
+          } else {
+            // Calculate turret position (must match cannon.ts formulas)
+            const towerLevel = effect.towerLevel || sourceTower.level;
+            const baseHeight = (24 + towerLevel * 8) * zoom;
+            const turretY = towerScreen.y - baseHeight - 12 * zoom;
 
-          // Calculate barrel end position based on rotation
-          const rotation = effect.rotation || sourceTower.rotation || 0;
-          const cosR = Math.cos(rotation);
-          const sinR = Math.sin(rotation);
-          const foreshorten = Math.abs(cosR);
+            // Calculate barrel end position based on rotation
+            const rotation = effect.rotation || sourceTower.rotation || 0;
+            const cosR = Math.cos(rotation);
+            const sinR = Math.sin(rotation);
+            const foreshorten = Math.abs(cosR);
 
-          // Turret radius - barrel starts from inside the turret
-          const turretRadius = (towerLevel >= 3 ? 10 : 8) * zoom;
+            // Turret radius - barrel starts from inside the turret
+            const turretRadius = (towerLevel >= 3 ? 10 : 8) * zoom;
 
-          // Barrel length varies by level (must match cannon.ts)
-          const baseBarrelLength = (38 + towerLevel * 12) * zoom;
-          const barrelLength = baseBarrelLength * (0.4 + foreshorten * 0.6);
+            // Barrel length varies by level (must match cannon.ts)
+            const baseBarrelLength = (38 + towerLevel * 12) * zoom;
+            const barrelLength = baseBarrelLength * (0.4 + foreshorten * 0.6);
 
-          // Barrel pitch — towers are elevated, barrels aim down at enemies
-          const towerElev = (towerLevel >= 3 ? 35 : 25) * zoom;
-          const barrelPitch = Math.atan2(towerElev, barrelLength * 2.5);
-          const pitchRate = Math.sin(barrelPitch) * 0.5;
+            // Barrel pitch — towers are elevated, barrels aim down at enemies
+            const towerElev = (towerLevel >= 3 ? 35 : 25) * zoom;
+            const barrelPitch = Math.atan2(towerElev, barrelLength * 2.5);
+            const pitchRate = Math.sin(barrelPitch) * 0.5;
 
-          // Projectile spawns from barrel end (turret radius + barrel length)
-          const totalLength = turretRadius + barrelLength;
-          sourceX = towerScreen.x + cosR * totalLength;
-          sourceY =
-            turretY + sinR * totalLength * 0.5 + totalLength * pitchRate;
+            // Projectile spawns from barrel end (turret radius + barrel length)
+            const totalLength = turretRadius + barrelLength;
+            sourceX = towerScreen.x + cosR * totalLength;
+            sourceY =
+              turretY + sinR * totalLength * 0.5 + totalLength * pitchRate;
+          }
         }
 
         ctx.save();
@@ -1200,7 +1212,9 @@ export function renderEffect(
           const sinR = Math.sin(rotation);
           const foreshorten = Math.abs(cosR);
 
-          const barrelOffset = -42 * zoom * (0.5 + foreshorten * 0.5);
+          const barrelOffset = sourceTower?.capstone
+            ? 0
+            : -42 * zoom * (0.5 + foreshorten * 0.5);
           const bulletSourceX = sourceX + cosR * barrelOffset;
           const bulletSourceY = sourceY + sinR * barrelOffset * 0.5;
 

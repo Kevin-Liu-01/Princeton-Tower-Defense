@@ -5042,7 +5042,8 @@ export function updateGameTick(
               towerWorldPos,
               missileTarget,
               tower.level,
-              tower.upgrade
+              tower.upgrade,
+              tower.capstone
             );
             const impactRadius = splashRadius * 0.6;
             const podStaggerMs = 150;
@@ -5103,7 +5104,8 @@ export function updateGameTick(
                 towerWorldPos,
                 autoPos,
                 tower.level,
-                tower.upgrade
+                tower.upgrade,
+                tower.capstone
               );
               const impactRadius = splashRadius * 0.6;
               const podStaggerMs = 150;
@@ -5181,7 +5183,8 @@ export function updateGameTick(
                 towerWorldPos,
                 emberAimPos,
                 tower.level,
-                tower.upgrade
+                tower.upgrade,
+                tower.capstone
               );
               const spread = 35;
               for (let i = 0; i < 3; i++) {
@@ -5225,7 +5228,8 @@ export function updateGameTick(
                 towerWorldPos,
                 targetAimPos,
                 tower.level,
-                tower.upgrade
+                tower.upgrade,
+                tower.capstone
               );
               const dx = targetAimPos.x - towerWorldPos.x;
               const dy = targetAimPos.y - towerWorldPos.y;

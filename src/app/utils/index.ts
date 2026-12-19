@@ -22,6 +22,7 @@ import {
   HERO_SUMMON_RANGE,
   ENEMY_DATA,
 } from "../constants";
+import { MASTERWORK_MORTAR_HEIGHT } from "../constants/masterworkGeometry";
 import { getBarracksOwnerId, isBarracksOwnerId } from "../game/movement";
 import type {
   Position,
@@ -1638,8 +1639,15 @@ export function getMortarBarrelOrigin(
   towerPos: Position,
   targetPos: Position,
   level: number,
-  upgrade?: string
+  upgrade?: string,
+  capstone = false
 ): { from: Position; elevation: number } {
+  if (capstone && (upgrade === "A" || upgrade === "B")) {
+    return {
+      from: towerPos,
+      elevation: MASTERWORK_MORTAR_HEIGHT[upgrade] + isoTileDiamondHalfH(1),
+    };
+  }
   const isMissile = level === 4 && upgrade === "A";
   const isEmber = level === 4 && upgrade === "B";
 

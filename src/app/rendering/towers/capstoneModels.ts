@@ -1,7 +1,1310 @@
+import { ISO_Y_RATIO } from "../../constants/isometric";
+import {
+  MASTERWORKS,
+  MASTERWORK_ORB_HEIGHT,
+  MASTERWORK_PORTAL_HEIGHT,
+  MASTERWORK_MORTAR_HEIGHT,
+  MASTERWORK_CANNON_HEIGHT,
+  cannonMuzzle,
+  cannonRecoil,
+} from "../../constants/masterworkGeometry";
 import type { Position, Tower } from "../../types";
+import {
+  Iso,
+  project,
+  TAU,
+  iron,
+  steel,
+  brass,
+  copper,
+  brick,
+  stone,
+  ivory,
+  jade,
+  crimson,
+  indigo,
+  ice,
+  amethyst,
+  coal,
+} from "./isometricSolids";
+import type { Material, Point } from "./isometricSolids";
 
-// Architectural additions share the tower's world transform and cache lifetime.
-// No particles, timers, gradients or offscreen canvases are allocated here.
+const sides = [-1, 1];
+const amber = "#ffab39",
+  aqua = "#63eaff",
+  ruby = "#ff532f",
+  mint = "#50ffb4",
+  lilac = "#ca79ff";
+
+function foundation(p: Iso, r: number, m: Material, light: string) {
+  p.box(0, 0, -5, r, 6, iron, 4);
+  p.box(0, 0, 1, r + 0.5, 1.5, m, 4);
+  p.box(0, 0, 2.5, r, 4, steel, 4);
+  p.box(0, 0, 6.5, r - 1, 1.5, iron, 3);
+  for (const side of sides) {
+    p.wall(side === 1 ? r : 0, side === 1 ? 0 : r, 2, side, () => {
+      for (let x = -r + 6; x < r - 4; x += 6) {
+        p.line(
+          [
+            [x, 0],
+            [x, -4],
+          ],
+          iron[0],
+          0.7
+        );
+        p.oval(x + 2, -2, 0.7, 0.8, steel[4]);
+      }
+      for (const x of [-r + 8, r - 8]) {
+        p.poly(
+          [
+            [x - 2, -2],
+            [x, -5],
+            [x + 2, -2],
+            [x, 1],
+          ],
+          m[2]
+        );
+        p.glow(x, -2, 2.7, light);
+      }
+    });
+  }
+  p.shadow(0, 0, 8, r * 1.37);
+}
+
+// Inset stonework and leaded glass, in wall-local coordinates.
+function lancet(
+  p: Iso,
+  x: number,
+  bottom: number,
+  w: number,
+  h: number,
+  trim: Material,
+  light: string
+) {
+  const top = bottom - h;
+  const path = (d: number): Point[] => [
+    [x - w + d, bottom - d],
+    [x - w + d, top + w],
+    [x, top + d],
+    [x + w - d, top + w],
+    [x + w - d, bottom - d],
+  ];
+  p.poly(path(0), trim[2], trim[0]);
+  p.poly(path(0.95), iron[0], trim[4], 0.45);
+  p.poly(path(1.8), light + "b3", coal, 0.4);
+  p.line(
+    [
+      [x, top + 2],
+      [x, bottom - 1],
+    ],
+    trim[0],
+    0.9
+  );
+  p.line(
+    [
+      [x - w + 1, top + w + 2],
+      [x + w - 1, top + w + 2],
+    ],
+    trim[0],
+    0.8
+  );
+  p.line(
+    [
+      [x - w - 0.6, bottom],
+      [x + w + 0.6, bottom],
+    ],
+    trim[3],
+    1.5
+  );
+  p.glow(x, top + w + 3, w * 1.2, light);
+}
+
+function portal(
+  p: Iso,
+  bottom: number,
+  r: number,
+  trim: Material,
+  light: string,
+  portcullis = false
+) {
+  const c = p.ctx;
+  const y = bottom - r * 1.6;
+  for (const [i, fill] of [trim[0], trim[2], trim[4], iron[0]].entries()) {
+    const w = r + 3 - i;
+    c.beginPath();
+    c.arc(0, y, w, Math.PI, TAU);
+    c.lineTo(w, bottom);
+    c.lineTo(-w, bottom);
+    c.fillStyle = fill;
+    c.fill();
+  }
+  for (let i = 0; i <= 10; i++) {
+    const a = (Math.PI * i) / 10;
+    p.line(
+      [
+        [Math.cos(a) * r, y - Math.sin(a) * r],
+        [Math.cos(a) * (r + 3), y - Math.sin(a) * (r + 3)],
+      ],
+      trim[0],
+      0.7
+    );
+  }
+  const g = c.createLinearGradient(0, y, 0, bottom);
+  g.addColorStop(0, light + "16");
+  g.addColorStop(1, light);
+  c.fillStyle = g;
+  c.fillRect(-r + 1, y, 2 * r - 2, bottom - y);
+  if (portcullis) {
+    for (let x = -r + 2; x < r; x += 3) {
+      const end = y + 5 - Math.abs(x) * 0.5;
+      p.poly(
+        [
+          [x - 1, y - r + Math.abs(x) * 0.6],
+          [x + 1, y - r + Math.abs(x) * 0.6],
+          [x, end],
+        ],
+        steel[2]
+      );
+    }
+  } else {
+    p.line(
+      [
+        [0, y - r],
+        [0, bottom],
+      ],
+      iron[1],
+      1
+    );
+    for (const a of sides) {
+      p.oval(a * 1.6, bottom - r * 0.8, 0.7, 1, brass[4]);
+    }
+  }
+  p.poly(
+    [
+      [-2, y - r - 4],
+      [2, y - r - 4],
+      [1, y - r + 1],
+      [-1, y - r + 1],
+    ],
+    trim[3]
+  );
+  p.glow(0, y - r - 1, 3.8, light);
+}
+
+function hall(
+  p: Iso,
+  r: number,
+  z: number,
+  h: number,
+  wall: Material,
+  trim: Material,
+  light: string,
+  gated = false
+) {
+  p.box(0, 0, z, r, h, wall, 1.2);
+  for (const s of sides) {
+    p.wall(s === 1 ? r : 0, s === 1 ? 0 : r, z, s, () => {
+      const c = p.ctx;
+      for (let i = 1; i < h / 5; i++) {
+        const y = -5 * i;
+        p.line(
+          [
+            [-r + 1, y],
+            [r - 1, y],
+          ],
+          "#110d203d",
+          0.58
+        );
+        for (let j = -r + 3 + (i % 2) * 5; j < r - 1; j += 10) {
+          p.line(
+            [
+              [j, y],
+              [j, y + 5],
+            ],
+            "#160c1a50",
+            0.55
+          );
+        }
+      }
+      c.fillStyle = "#08061a5c";
+      c.fillRect(-r + 1, -h + 2, 2 * r - 2, 4);
+      for (const x of [-r + 2, r - 2]) {
+        c.fillStyle = s < 0 ? trim[2] : trim[1];
+        c.fillRect(x - 1, -h, 2, h);
+        c.fillStyle = trim[3];
+        c.fillRect(x - 0.9, -h, 0.5, h);
+      }
+      if (s === -1) {
+        portal(p, 0, Math.min(r * 0.44, (h - 10) / 2.6), trim, light, gated);
+      } else {
+        for (const i of [-1, 0, 1]) {
+          lancet(p, i * r * 0.52, -5, r * 0.2, h - 13, trim, light);
+        }
+      }
+    });
+  }
+  p.box(0, 0, z + h - 3, r + 1, 2, trim, 1.3);
+  p.box(0, 0, z + h - 1, r + 2, 3, wall, 1.8);
+  p.box(0, 0, z + h + 2, r + 1, 1.2, trim, 1.5);
+  for (let i = 0; i < 3; i++) {
+    p.block(
+      0,
+      r + 5 - i * 2,
+      z - 5 + i * 1.8,
+      r * 0.52 + 1 - i * 0.35,
+      1.3,
+      1.9,
+      stone
+    );
+  }
+}
+
+function pennant(
+  p: Iso,
+  u: number,
+  v: number,
+  z: number,
+  sign: number,
+  t: number,
+  m: Material
+) {
+  const [x, y] = project(u, v, z);
+  p.drum(x, y, 1.15, 23, brass);
+  p.box(u, v, z + 23, 1.9, 5, brass, 0, 0);
+  const wave = 2 * Math.sin(t * 3.7 + u);
+  p.poly(
+    [
+      [x, y - 21],
+      [x + sign * 7, y - 23],
+      [x + sign * 16, y - 20 + wave],
+      [x + sign * 13, y - 16 + wave],
+      [x + sign * 16, y - 11 + wave],
+      [x + sign * 7, y - 14],
+      [x, y - 12],
+    ],
+    m[2],
+    brass[3]
+  );
+  p.line(
+    [
+      [x + sign * 2, y - 19],
+      [x + sign * 7, y - 21],
+      [x + sign * 12, y - 19 + wave],
+    ],
+    m[4],
+    0.7
+  );
+  p.poly(
+    [
+      [x + sign * 4, y - 17],
+      [x + sign * 6, y - 20],
+      [x + sign * 8, y - 17],
+      [x + sign * 6, y - 15],
+    ],
+    brass[3],
+    brass[0],
+    0.4
+  );
+}
+
+function spire(
+  p: Iso,
+  u: number,
+  v: number,
+  z: number,
+  h: number,
+  r: number,
+  m: Material,
+  roof: Material,
+  light: string
+) {
+  const band = m === indigo ? steel : stone;
+  p.box(u, v, z, r + 0.7, 2, band, 0.6);
+  p.box(u, v, z + 2, r, h - 23, m, 0.8);
+  for (const side of sides) {
+    p.wall(
+      u + (side === 1 ? r : 0),
+      v + (side === 1 ? 0 : r),
+      z + 5,
+      side,
+      () => {
+        for (let row = 0; row < h - 28; row += 5) {
+          p.line(
+            [
+              [1 - r, -row],
+              [r - 1, -row],
+            ],
+            m[0] + "77",
+            0.55
+          );
+        }
+        p.line(
+          [
+            [0, 0],
+            [0, 24 - h],
+          ],
+          band[1],
+          2
+        );
+        p.line(
+          [
+            [-0.6, 0],
+            [-0.6, 24 - h],
+          ],
+          band[3],
+          0.7
+        );
+      }
+    );
+  }
+  p.box(u, v, z + h - 21, r + 0.7, 2, band, 0.6);
+  p.box(u, v, z + h - 19, r, 17, m, 0.8);
+  for (const side of sides) {
+    p.wall(
+      u + (side === 1 ? r : 0),
+      v + (side === 1 ? 0 : r),
+      z + h - 4,
+      side,
+      () => {
+        lancet(
+          p,
+          0,
+          Math.min(h - 9, 15),
+          r * 0.62,
+          Math.min(h - 9, 15),
+          stone,
+          light
+        );
+      }
+    );
+  }
+  p.box(u, v, z + h - 2, r + 0.7, 2, band, 0.6);
+  p.roof(u, v, z + h, r + 1, r * 3, roof, 4);
+  const [x, y] = project(u, v, z + h + r * 3 + 2);
+  p.drum(x, y, 1.3, 4, brass);
+  p.glow(x, y - 4, 3.4, light);
+}
+
+function crystal(
+  p: Iso,
+  x: number,
+  y: number,
+  r: number,
+  h: number,
+  m: Material,
+  light: string
+) {
+  const rim: Point[] = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i * TAU) / 6 + 0.36;
+    rim.push([x + r * Math.cos(a), y + r * ISO_Y_RATIO * Math.sin(a)]);
+  }
+  for (const i of [3, 4, 5, 0, 1, 2]) {
+    const a = rim[i],
+      b = rim[(i + 1) % 6];
+    p.poly([a, b, [x, y + h * 0.77]], m[i % 3], m[1], 0.55);
+    p.poly([a, b, [x, y - h]], m[2 + (i % 3)], m[4], 0.5);
+  }
+  p.glow(x - r * 0.2, y - h * 0.28, r * 0.9, light);
+}
+
+function dial(
+  p: Iso,
+  x: number,
+  y: number,
+  r: number,
+  m: Material,
+  light: string,
+  t: number
+) {
+  p.oval(x, y, r + 1, r + 1, m[1], m[0]);
+  p.oval(x, y, r - 1, r - 1, iron[0], m[3], 1);
+  for (let i = 0; i < 12; i++) {
+    const a = (i * TAU) / 12;
+    p.line(
+      [
+        [x + (r - 3) * Math.cos(a), y + (r - 3) * Math.sin(a)],
+        [x + (r - 1) * Math.cos(a), y + (r - 1) * Math.sin(a)],
+      ],
+      m[4],
+      0.7
+    );
+  }
+  p.line(
+    [
+      [x - 3, y - 2],
+      [x, y],
+      [x + Math.sin(t) * (r - 3), y - Math.cos(t) * (r - 3)],
+    ],
+    m[4],
+    1
+  );
+  p.glow(x, y, 3, light);
+}
+
+function bellTower(p: Iso, a: boolean, t: number) {
+  const wall = a ? brick : indigo,
+    trim = a ? brass : ice,
+    light = a ? amber : aqua;
+  hall(p, 19, 8, 45, wall, a ? stone : steel, light);
+  for (const s of sides) {
+    spire(p, s * 17, -s * 17, 8, 54, 6, wall, a ? crimson : indigo, light);
+  }
+  p.box(0, 0, 56, 17, 8, wall, 2);
+  p.box(0, 0, 64, 19, 3, trim, 2);
+  p.box(0, 0, 67, 17, 1, wall, 2);
+  p.shadow(0, 0, 68, 20);
+  if (a) {
+    // The rear post and yoke sit behind the swinging bell.
+    p.box(-13, -13, 67, 3, 56, stone);
+    p.block(0, 0, 110, 4, 16, 12, brick);
+    p.ctx.save();
+    p.ctx.translate(0, -110);
+    p.ctx.rotate(Math.sin(t * 3) * 0.2);
+    p.glow(0, 20, 32, amber);
+    p.drum(0, 10, 4, 10, iron);
+    p.drum(0, 15, 11, 9, brass, 5);
+    p.drum(0, 26, 14, 12, brass, 10);
+    p.line(
+      [
+        [-10, 26],
+        [-6, 30],
+        [0, 31],
+        [6, 30],
+        [10, 26],
+      ],
+      brass[0],
+      1.2
+    );
+    p.drum(0, 32, 17, 6, brass, 14);
+    p.oval(0, 39, 3.5, 4, brass[2], brass[0]);
+    p.glow(0, 39, 6, amber);
+    p.drum(0, 35, 18, 3, brass, 17);
+    p.ctx.restore();
+    for (const s of sides) {
+      p.box(s * 13, -s * 13, 67, 4, 6, stone);
+      p.box(s * 13, -s * 13, 73, 3, 42, brick);
+      p.box(s * 13, -s * 13, 115, 4, 5, stone);
+    }
+    for (let i = 0; i < 5; i++) {
+      const b = t * 1.7 + (i * TAU) / 5;
+      const x = Math.cos(b) * 29,
+        y = -88 + Math.sin(b) * 13;
+      p.oval(x, y, 2.5, 1.7, brass[4], brass[0]);
+      p.line(
+        [
+          [x + 2, y],
+          [x + 2, y - 7],
+          [x + 5, y - 6],
+        ],
+        brass[4],
+        1.2
+      );
+    }
+    p.box(0, 0, 120, 19, 4, stone, 2);
+    p.roof(0, 0, 124, 19, 24, crimson, 5);
+    p.drum(0, -150, 1.6, 7, brass);
+    p.glow(0, -157, 4, amber);
+  } else {
+    // Two ranks of organ pipes follow the back sides of the terrace.
+    for (const s of sides) {
+      for (let i = 0; i < 5; i++) {
+        const [x, y] = project(
+          s < 0 ? -12 : -9 + i * 6,
+          s < 0 ? -9 + i * 6 : -12,
+          67
+        );
+        const h = 61 - i * 6;
+        p.drum(x, y, 3.7, h - 8, steel);
+        p.drum(x, y - h + 8, 4, 2, brass);
+        p.drum(x, y - h + 6, 3.7, 6, steel);
+        p.drum(x, y - h, 4, 2, brass);
+        p.oval(x, y - h - 2, 3, 1.5, iron[0]);
+        p.glow(x, y - h - 1, 3 + Math.sin(t * 5 + i), aqua);
+      }
+    }
+    p.glow(0, -98, 39, aqua);
+    p.drum(0, -67, 19, 5, iron);
+    p.drum(0, -72, 16, 3, brass);
+    for (const r of [18, 22]) {
+      p.oval(
+        0,
+        -98,
+        r,
+        r * 1.15,
+        "#0e1a3544",
+        r === 22 ? brass[2] : ice[3],
+        1.6
+      );
+    }
+    crystal(p, 0, -98 + Math.sin(t * 3) * 2, 9, 17, brass, aqua);
+    for (let i = 0; i < 7; i++) {
+      const a0 = (i * TAU) / 7 + t;
+      p.glow(Math.cos(a0) * 22, -98 + Math.sin(a0) * 25, 3.6, aqua);
+    }
+  }
+}
+
+function club(p: Iso, a: boolean, t: number) {
+  if (a) {
+    hall(p, 18, 8, 46, jade, brass, mint);
+    for (const s of sides) {
+      for (const i of [-1, 1]) {
+        const [x, y] = project(s < 0 ? i * 14 : 18, s < 0 ? 18 : i * 14, 8);
+        p.drum(x, y, 4.4, 5, brass);
+        p.drum(x, y - 5, 3.3, 32, ivory);
+        p.drum(x, y - 37, 4.4, 6, brass);
+      }
+    }
+    p.drum(0, -57, 25, 5, iron);
+    p.drum(0, -62, 26, 3, brass);
+    for (let i = 0; i < 7; i++) {
+      const r = 25 * Math.sqrt(1 - (i / 7) ** 2);
+      const next = 25 * Math.sqrt(1 - ((i + 1) / 7) ** 2);
+      p.drum(0, -65 - i * 4, r, 4, jade, Math.max(3, next));
+    }
+    for (let i = -2; i <= 2; i++) {
+      const a0 = Math.PI / 2 + i * 0.58;
+      const rib: Point[] = [];
+      for (let j = 0; j <= 8; j++) {
+        const b = (j * Math.PI) / 16;
+        rib.push([
+          25 * Math.cos(a0) * Math.cos(b),
+          -65 - 28 * Math.sin(b) + 12.5 * Math.sin(a0) * Math.cos(b),
+        ]);
+      }
+      p.line(rib, brass[2], 1.5);
+    }
+    p.drum(0, -92, 9, 6, brass);
+    p.drum(0, -98, 6, 6, iron);
+    const cy = -119 + Math.sin(t * 2) * 2;
+    p.ctx.save();
+    p.ctx.translate(0, cy);
+    p.ctx.scale(0.72 + 0.2 * Math.cos(t), 1);
+    p.glow(0, 0, 31, amber);
+    p.oval(3, 0, 16, 16, brass[1], brass[0]);
+    p.oval(0, 0, 16, 16, brass[2], brass[4], 1.4);
+    p.oval(0, 0, 13, 13, brass[3], brass[0]);
+    p.line(
+      [
+        [-11, -5],
+        [-5, -11],
+        [2, -12],
+      ],
+      brass[4],
+      1.6
+    );
+    p.ctx.font = "bold 21px Georgia";
+    p.ctx.textAlign = "center";
+    p.ctx.textBaseline = "middle";
+    p.ctx.fillStyle = brass[0];
+    p.ctx.fillText("P", 0, 1);
+    p.ctx.restore();
+    for (let i = 0; i < 6; i++) {
+      const angle = (i * TAU) / 6 + t;
+      p.drum(31 * Math.cos(angle), -81 + 12 * Math.sin(angle), 3.2, 2, brass);
+    }
+  } else {
+    hall(p, 18, 8, 48, brick, stone, amber, true);
+    hall(p, 13, 59, 32, brick, brass, amber);
+    p.roof(0, 0, 94, 16, 25, jade);
+    for (const s of sides) {
+      spire(p, s * 16, -s * 16, 8, 64, 6, brick, jade, amber);
+      pennant(p, s * 16, -s * 16, 92, s, t, crimson);
+    }
+    p.wall(0, 13, 64, -1, () => dial(p, 0, -11, 10, brass, amber, t * 0.5));
+    pennant(p, 0, 0, 119, 1, t, jade);
+  }
+}
+
+function station(p: Iso, a: boolean, t: number) {
+  const m = a ? brick : indigo,
+    trim = a ? stone : steel,
+    light = a ? amber : aqua;
+  // Raised platforms and two rails run down the left-facing approach.
+  p.block(0, -4, 8, 26, 20, 5, trim);
+  for (const x of [-6, 6]) {
+    p.line([project(x, 13, 10), project(x, 31, 10)], iron[0], 3.4);
+    p.line([project(x, 13, 11), project(x, 31, 11)], steel[4], 1.2);
+  }
+  hall(p, 18, 12, 38, m, trim, light, !a);
+  if (a) {
+    p.roof(0, 0, 53, 21, 21, jade, 5);
+    p.box(0, 0, 66, 9, 32, brick);
+    for (const side of sides) {
+      p.wall(side === 1 ? 9 : 0, side === 1 ? 0 : 9, 84, side, () =>
+        dial(p, 0, 0, 7.5, brass, amber, t * 0.6)
+      );
+    }
+    p.box(0, 0, 94, 11, 3, stone);
+    p.roof(0, 0, 97, 11, 21, jade, 4);
+    p.drum(0, -120, 1, 7, brass);
+    p.glow(0, -127, 3, amber);
+  } else {
+    p.box(0, 0, 53, 16, 18, indigo);
+    for (const side of sides) {
+      p.wall(side === 1 ? 16 : 0, side === 1 ? 0 : 16, 54, side, () => {
+        for (const x of [-9, 0, 9]) {
+          lancet(p, x, 0, 3.2, 12, brass, aqua);
+        }
+      });
+    }
+    p.box(0, 0, 70, 18, 4, steel);
+    for (const i of [-1, 0, 1]) {
+      p.box(i * 12, 15, 74, 3, 7, stone);
+      p.box(15, i * 12, 74, 3, 7, stone);
+    }
+    spire(p, -7, -7, 74, 30, 6, indigo, indigo, aqua);
+    pennant(p, -7, -7, 122, 1, t, crimson);
+  }
+  for (const side of sides) {
+    spire(
+      p,
+      side * 20,
+      -side * 20,
+      8,
+      a ? 43 : 69,
+      7,
+      m,
+      a ? jade : indigo,
+      light
+    );
+    if (!a) {
+      pennant(p, side * 20, -side * 20, 96, side, t, indigo);
+    } else {
+      pennant(p, side * 20, -side * 20, 72, side, t, crimson);
+    }
+  }
+  for (const s of sides) {
+    const x = s * 40;
+    const y = a ? -25 : -45;
+    p.poly(
+      [
+        [x - 5, y],
+        [x + 5, y],
+        [x + 5, y + 16],
+        [x, y + 22],
+        [x - 5, y + 16],
+      ],
+      a ? crimson[2] : indigo[2],
+      brass[3],
+      0.9
+    );
+    p.poly(
+      [
+        [x, y + 4],
+        [x + 3, y + 9],
+        [x, y + 15],
+        [x - 3, y + 9],
+      ],
+      brass[3]
+    );
+  }
+  p.block(16, 16, 8, 7, 7, 24, m);
+  p.roof(16, 16, 32, 8, 15, a ? jade : indigo, 3);
+  for (const s of sides) {
+    p.wall(s === 1 ? 23 : 16, s === 1 ? 16 : 23, 13, s, () =>
+      lancet(p, 0, 0, 3.5, 15, trim, light)
+    );
+  }
+  if (a) {
+    for (let i = 0; i < 5; i++) {
+      const k = (t * 0.55 + i / 5) % 1;
+      p.oval(
+        29 + Math.sin(k * 5) * 4,
+        -59 - k * 34,
+        2 + 4 * k,
+        2 + 3 * k,
+        "rgba(225,230,210," + 0.38 * (1 - k) + ")"
+      );
+    }
+  }
+}
+
+function guardian(p: Iso, t: number) {
+  const lift = 2 * Math.sin(t * 2);
+  const z = 72 + lift;
+  p.box(0, 0, z - 12, 14, 30, stone, 5, 1.23);
+  p.box(0, 0, z + 18, 16, 4, brass, 5);
+  p.box(0, 0, z + 22, 10, 5, iron, 2);
+  p.box(0, 0, z + 27, 10, 19, stone, 2);
+  p.box(0, 0, z + 44, 11, 4, brass, 2);
+  p.box(0, 0, z + 48, 9, 4, stone, 2, 0.72);
+  p.box(0, 0, z + 52, 3, 1, jade, 1);
+  p.wall(0, 10, z + 29, -1, () => {
+    p.poly(
+      [
+        [-9, -12],
+        [9, -12],
+        [6, -4],
+        [0, -2],
+        [-6, -4],
+      ],
+      iron[0],
+      brass[2]
+    );
+    for (const s of sides) {
+      p.line(
+        [
+          [s * 7, -9],
+          [s * 2, -7],
+        ],
+        mint,
+        2.1
+      );
+      p.glow(s * 4, -8, 4, mint);
+    }
+    p.poly(
+      [
+        [-2, -13],
+        [2, -13],
+        [0, -5],
+      ],
+      brass[3]
+    );
+  });
+  for (const s of sides) {
+    const u = s * 15,
+      v = -s * 15;
+    p.box(u, v, z - 2, 8, 15, iron, 3);
+    p.box(u, v, z + 13, 10, 5, brass, 3);
+    p.box(u, v, z + 18, 10, 12, stone, 3, 0.7);
+    p.box(u, v, z + 30, 6, 2, brass, 2);
+    p.box(u + 5, v + 5, z - 11, 9.4, 5, brass, 2);
+    p.box(u + 5, v + 5, z - 6, 9, 12, stone, 2);
+    p.box(u + 5, v + 5, z + 6, 9.4, 3, brass, 2);
+    p.box(u + 5, v + 5, z + 9, 7, 3, stone, 1, 0.85);
+    crystal(p, s * 30, -z - 6, 3, 5, jade, mint);
+    for (let i = -1; i <= 1; i++) {
+      p.box(u + 11 + i * 4, v + 11 - i * 4, z - 14, 2.4, 12, ivory, 0.8);
+    }
+  }
+  crystal(p, 0, -z + 5, 7, 12, jade, mint);
+  p.glow(0, 5 - z, 12, mint);
+  for (let i = 0; i < 6; i++) {
+    const a = (i * TAU) / 6 + t * 0.8;
+    const x = 24 * Math.cos(a);
+    p.box(x, -x, 117 + Math.sin(a * 3) * 11, 1.6, 4, stone);
+  }
+}
+
+function library(p: Iso, a: boolean, t: number) {
+  const light = a ? mint : aqua;
+  hall(p, 20, 8, 43, a ? stone : indigo, a ? brass : steel, light, true);
+  p.box(0, 0, 54, 22, 5, a ? brick : indigo, 3);
+  p.box(0, 0, 59, 22, 2, a ? brass : ice, 3);
+  if (a) {
+    guardian(p, t);
+    for (let i = -2; i <= 2; i++) {
+      p.box(i * 8, 19, 61, 2.7, 5, stone);
+      p.box(19, i * 8, 61, 2.7, 5, stone);
+    }
+  } else {
+    for (const s of sides) {
+      spire(p, s * 18, -s * 18, 8, 71, 6, indigo, ice, aqua);
+      spire(p, s * 5 - 12, -s * 5 - 12, 61, 43, 5, indigo, ice, aqua);
+    }
+    for (let i = -2; i <= 2; i++) {
+      const h = 18 + Math.abs(i) * 6;
+      p.box(i * 12, 0, 61, 4, h, ice, 0, 0);
+    }
+    p.drum(0, -61, 18, 7, steel, 13);
+    p.drum(0, -68, 15, 4, ice);
+    p.oval(0, -72, 12, 6, indigo[0], ice[4], 1);
+    for (let i = 0; i < 8; i++) {
+      const angle = (i * TAU) / 8 + t;
+      p.line(
+        [
+          [9 * Math.cos(angle), -72 + 4.5 * Math.sin(angle)],
+          [4 * Math.cos(angle), -91 + 2 * Math.sin(angle)],
+        ],
+        aqua + "aa",
+        0.9
+      );
+    }
+    const y = -111 + 3 * Math.sin(t * 2);
+    p.glow(0, y, 42, "#00aaff");
+    crystal(p, 0, y, 18, 37, ice, aqua);
+    for (let i = 0; i < 7; i++) {
+      const b = t + (i * TAU) / 7;
+      crystal(p, 32 * Math.cos(b), y - 6 + 13 * Math.sin(b), 2.8, 6, ice, aqua);
+    }
+  }
+}
+
+function chassis(
+  p: Iso,
+  r: number,
+  h: number,
+  m: Material,
+  trim: Material,
+  light: string
+) {
+  p.box(0, 0, 8, r, h, m, 4);
+  for (const s of sides) {
+    p.wall(s < 0 ? 0 : r, s < 0 ? r : 0, 8, s, () => {
+      const c = p.ctx;
+      c.fillStyle = iron[0];
+      c.fillRect(-r + 7, -h + 4, 2 * r - 14, h - 9);
+      for (let y = -h + 7; y < -6; y += 4) {
+        p.line(
+          [
+            [8 - r, y],
+            [r - 8, y],
+          ],
+          light + "a6",
+          1.4
+        );
+        p.line(
+          [
+            [8 - r, y + 1.5],
+            [r - 8, y + 1.5],
+          ],
+          m[3],
+          1
+        );
+      }
+      for (const x of [6 - r, 0, r - 6]) {
+        p.line(
+          [
+            [x, -h + 3],
+            [x, -4],
+          ],
+          m[0],
+          3
+        );
+        p.line(
+          [
+            [x - 0.4, -h + 3],
+            [x - 0.4, -4],
+          ],
+          trim[2],
+          1.4
+        );
+        for (const y of [-h + 4, -5]) {
+          p.oval(x, y, 0.85, 0.85, steel[4]);
+        }
+      }
+    });
+  }
+  p.box(0, 0, h + 6, r + 1, 3, trim, 4);
+  p.box(0, 0, h + 9, r + 2, 4, iron, 4);
+  p.box(0, 0, h + 13, r + 1, 1.5, m, 4);
+}
+
+function lab(p: Iso, a: boolean, t: number) {
+  const light = a ? "#ff63ac" : "#8adfff";
+  chassis(p, 19, 26, indigo, brass, light);
+  p.drum(0, -40, 24, 14, iron, 16);
+  for (let i = 0; i < 4; i++) {
+    p.drum(0, -54 - i * 7, 14, 5, amethyst);
+    p.drum(0, -59 - i * 7, 19 - i, 2, brass);
+  }
+  const y = -MASTERWORK_ORB_HEIGHT[a ? "A" : "B"];
+  if (a) {
+    const c = p.ctx;
+    const orbit = (behind: boolean) => {
+      for (let i = 0; i < 3; i++) {
+        const theta = t * 0.4 + (i * TAU) / 3;
+        c.beginPath();
+        c.ellipse(
+          0,
+          y,
+          37,
+          13,
+          theta,
+          behind ? Math.PI : 0,
+          behind ? TAU : Math.PI
+        );
+        c.lineWidth = 2.7;
+        c.strokeStyle = brass[0];
+        c.stroke();
+        c.lineWidth = 1.45;
+        c.strokeStyle = behind ? copper[3] : brass[4];
+        c.stroke();
+        const b = t * 2.2 + i * 2;
+        if (Math.sin(b) < 0 === behind) {
+          p.glow(
+            37 * Math.cos(b) * Math.cos(theta) -
+              13 * Math.sin(b) * Math.sin(theta),
+            y +
+              37 * Math.cos(b) * Math.sin(theta) +
+              13 * Math.sin(b) * Math.cos(theta),
+            5,
+            light
+          );
+        }
+      }
+    };
+    p.glow(0, y, 40, light);
+    orbit(true);
+    const g = c.createRadialGradient(-6, y - 7, 1, 0, y, 19);
+    g.addColorStop(0, "#fffad9");
+    g.addColorStop(0.26, "#ffbe77");
+    g.addColorStop(0.68, "#f43982");
+    g.addColorStop(1, "#67105c");
+    p.oval(0, y, 19, 19, g, light, 1.3);
+    for (let i = 0; i < 6; i++) {
+      const b = (i * TAU) / 6 + t;
+      p.line(
+        [
+          [0, y],
+          [9 * Math.cos(b + 0.5), y + 9 * Math.sin(b + 0.5)],
+          [18 * Math.cos(b), y + 18 * Math.sin(b)],
+        ],
+        "#ffd6bdab",
+        0.9
+      );
+    }
+    p.glow(0, y, 14, light);
+    orbit(false);
+  } else {
+    p.drum(0, -82, 10, 13, steel, 5);
+    p.glow(0, y, 30, lilac);
+    crystal(p, 0, y, 13, 26, amethyst, lilac);
+  }
+  for (const s of sides) {
+    const x = s * 34;
+    const n = a ? 3 : 8;
+    p.drum(x, 0, 9, 9, iron);
+    p.drum(x, -9, 7, 19, steel);
+    for (let i = 0; i < n; i++) {
+      p.drum(x, -28 - i * 8, 5, 5, indigo);
+      p.drum(x, -33 - i * 8, 10, 3, copper);
+    }
+    const tip = -28 - n * 8;
+    p.drum(x, tip, 7, 5, brass, 4);
+    p.glow(x, tip - 5, 8, light);
+    if (a) {
+      const bend = 4 * Math.sin(t * 5);
+      const arc: Point[] = [
+        [x, tip - 5],
+        [x * 0.76 + bend, tip - 13],
+        [x * 0.84, tip - 17],
+        [x * 0.46 + bend, y + 13],
+      ];
+      p.line(arc, light + "88", 3);
+      p.line(arc, "#ffe7c9", 1);
+    }
+    if (!a) {
+      const arc: Point[] = [[x, tip - 5]];
+      for (let i = 1; i < 9; i++) {
+        arc.push([
+          x * (1 - i / 9),
+          tip - 5 + ((y - tip + 5) * i) / 9 + Math.sin(i * 11 + t * 17 * s) * 5,
+        ]);
+      }
+      arc.push([0, y]);
+      p.line(arc, "#4aa8ffc9", 4);
+      p.line(arc, "#eefdff", 1.5);
+      p.glow(0, y, 16, aqua);
+    }
+  }
+}
+
+function flames(p: Iso, x: number, y: number, r: number, t: number) {
+  p.glow(x, y - r, r * 1.42, ruby);
+  for (let i = -3; i <= 3; i++) {
+    const dx = x + i * r * 0.26;
+    const height =
+      r * (1.53 - 0.31 * Math.abs(i) + 0.3 * Math.sin(t * 7 + i * 4));
+    for (let j = 0; j < 3; j++) {
+      const h = height * (1 - j * 0.26),
+        w = r * (0.36 - j * 0.1),
+        tip = dx + Math.cos(t * 6 + i) * w;
+      p.poly(
+        [
+          [dx - w, y],
+          [dx - w * 0.7, y - h * 0.54],
+          [tip, y - h],
+          [dx + w, y - h * 0.3],
+          [dx + w, y],
+          [dx, y + w],
+        ],
+        [ruby, "#ffaf22", "#ffef86"][j],
+        "",
+        0
+      );
+    }
+  }
+  p.glow(x, y, r, amber);
+}
+
+function mortar(p: Iso, a: boolean, t: number) {
+  const z = MASTERWORK_MORTAR_HEIGHT[a ? "A" : "B"];
+  chassis(p, 21, 22, a ? jade : iron, a ? steel : copper, a ? mint : ruby);
+  if (a) {
+    p.drum(0, -36, 32, 9, iron);
+    p.drum(0, -45, 34, 3, steel);
+    for (const s of sides) {
+      const x = s * 39;
+      p.drum(x, 0, 7, 7, steel);
+      p.drum(x, -7, 5, 40, jade);
+      p.drum(x, -47, 7, 5, steel);
+      p.drum(x, -52, 4, 4, crimson);
+      p.glow(x, -56, 5 + 2 * Math.sin(t * 4), ruby);
+    }
+    p.drum(0, -48, 32, 10, jade);
+    for (let i = -4; i <= 4; i++) {
+      const angle = i * 0.31;
+      const x = 32 * Math.sin(angle),
+        y = 16 * Math.cos(angle) - 53;
+      p.line(
+        [
+          [x - 2, y + 3],
+          [x + 2, y - 3],
+        ],
+        i % 2 ? iron[0] : brass[3],
+        3
+      );
+    }
+    p.drum(0, -58, 34, 4, steel);
+    p.oval(0, -62, 31, 15.5, iron[1]);
+    for (let i = -1; i <= 1; i++) {
+      for (let j = -1; j <= 1; j++) {
+        if (i !== 0 && j === 0) {
+          continue;
+        }
+        const x = j * 17 + (i !== 0 ? -j * 7 : 0),
+          y = i * 9 - 62;
+        const h = i === 0 && j === 0 ? z - 62 : 13;
+        p.drum(x, y, 8, 3, steel);
+        p.drum(x, y - 3, 6.2, 2, iron);
+        for (const side of sides) {
+          p.poly(
+            [
+              [x + 4 * side, y - 5],
+              [x + 8 * side, y - 4],
+              [x + 4 * side, y - h + 1],
+            ],
+            crimson[2]
+          );
+        }
+        p.drum(x, y - 5, 5, h - 5, ivory);
+        p.drum(x, y - h + 4, 5.3, 2, crimson);
+        p.drum(x, y - h, 5, 13, crimson, 0.38);
+        p.glow(x, y - h - 12, 2.6 + Math.sin(t * 4 + x), ruby);
+      }
+    }
+  } else {
+    for (const s of sides) {
+      const x = s * 32;
+      p.drum(x, 0, 11, 9, steel);
+      p.drum(x, -9, 10, 27, iron);
+      for (let i = -1; i <= 1; i++) {
+        const y = -15 - 2 * Math.abs(i);
+        p.line(
+          [
+            [x + i * 6, y],
+            [x + i * 6, y - 15],
+          ],
+          copper[2],
+          4
+        );
+        p.line(
+          [
+            [x + i * 6, y + 1],
+            [x + i * 6, y - 13],
+          ],
+          ruby,
+          1.8
+        );
+      }
+      p.drum(x, -36, 11, 6, steel);
+      p.drum(x, -42, 10, 12, copper, 8);
+      p.drum(x, -54, 9, 3, iron);
+      p.drum(x, -57, 8, 10, copper, 7);
+      p.drum(x, -67, 9, 8, steel);
+      p.oval(x, -75, 6, 3, ruby);
+      flames(p, x, -75, 6, t + s);
+    }
+    p.drum(0, -36, 21, 7, brass);
+    p.drum(0, -43, 21, 24, iron, 28);
+    for (let i = -3; i <= 3; i++) {
+      const a0 = i * 0.43;
+      const point = (r: number, h: number): Point => [
+        Math.sin(a0) * r,
+        Math.cos(a0) * r * ISO_Y_RATIO - h,
+      ];
+      p.line([point(19, 38), point(28, 68)], copper[0], 6);
+      p.line([point(19, 38), point(28, 68)], copper[3], 3);
+      p.line([point(21, 44), point(26, 62)], amber, 1);
+    }
+    p.drum(0, -67, 29, 3, brass);
+    p.drum(0, -70, 31, z - 70, iron);
+    p.oval(0, -z, 27, 13.5, ruby, brass[3], 2);
+    flames(p, 0, -z, 23, t);
+    for (let i = 0; i < 12; i++) {
+      const k = (i / 12 + t * 0.7) % 1;
+      p.glow(Math.sin(i * 7 + k * 2) * 19, -z - 8 - k * 38, 2.8 - k * 2, amber);
+    }
+  }
+}
+
+// Extrude a circular cross section along the turret's local aim axis.
+// The projected winding determines which strips face the camera.
+function weapon(p: Iso, angle: number, length: number, a: boolean, t: number) {
+  const dx = Math.cos(angle),
+    dy = Math.sin(angle);
+  const at = (d: number, w: number, v: number): Point => [
+    dx * d - dy * w,
+    (dy * d + dx * w) * ISO_Y_RATIO - MASTERWORK_CANNON_HEIGHT + v,
+  ];
+  function tube(
+    start: number,
+    end: number,
+    r: number,
+    m: Material,
+    w = 0,
+    v = 0,
+    tip = r
+  ) {
+    const ring = (d: number, radius: number) =>
+      Array.from({ length: 12 }, (_, i) =>
+        at(
+          d,
+          w + radius * Math.cos((i * TAU) / 12),
+          v + radius * Math.sin((i * TAU) / 12)
+        )
+      );
+    const base = ring(start, r),
+      mouth = ring(end, tip);
+    if (dy < 0) {
+      p.poly(base, m[1]);
+    }
+    for (let i = 0; i < 12; i++) {
+      const j = (i + 1) % 12;
+      const b = ((i + 0.5) * TAU) / 12;
+      const face = [base[i], mouth[i], mouth[j], base[j]];
+      const cross =
+        (mouth[i][0] - base[i][0]) * (mouth[j][1] - mouth[i][1]) -
+        (mouth[i][1] - base[i][1]) * (mouth[j][0] - mouth[i][0]);
+      if (cross < 0) {
+        continue;
+      }
+      const light = -Math.sin(b) + dy * Math.cos(b) * 0.4;
+      p.poly(
+        face,
+        m[light > 0.9 ? 3 : light > 0.3 ? 2 : light > -0.3 ? 1 : 0],
+        m[0],
+        0.32
+      );
+    }
+    if (dy >= 0) {
+      p.poly(mouth, m[1], m[4], 0.7);
+    }
+  }
+  if (a) {
+    tube(12, 21, 16, steel);
+    tube(16, 21, 19, brass);
+    tube(21, 25, 13, iron);
+    tube(25, 28, 15, brass);
+    tube(28, length - 12, 9, iron);
+    for (let i = 0; i < 6; i++) {
+      const b = (i * TAU) / 6 + t * 0.55;
+      tube(27, length - 11, 4.5, steel, 9 * Math.cos(b), 9 * Math.sin(b));
+    }
+    tube(length - 13, length - 8, 15, brass);
+    tube(length - 8, length - 4, 15, steel);
+    for (let i = 0; i < 6; i++) {
+      const b = (i * TAU) / 6 + t * 0.55;
+      const w = 9 * Math.cos(b),
+        v = 9 * Math.sin(b);
+      tube(length - 4, length, 4.5, steel, w, v);
+      if (dy > 0) {
+        tube(length, length + 0.3, 3.1, iron, w, v);
+      }
+    }
+  } else {
+    tube(6, 22, 17, crimson);
+    tube(17, 20, 19, brass);
+    for (let i = 0; i < 3; i++) {
+      tube(21 + i * 6, 28 + i * 6, 17 - i * 2, crimson, 0, 0, 13 - i * 2);
+    }
+    tube(37, length, 10, iron, 0, 0, 12);
+    tube(length - 4, length, 13, copper);
+    if (dy > 0.001) {
+      tube(length, length + 0.2, 9, crimson);
+      p.glow(...at(length, 0, 0), 10 + 2 * Math.sin(t * 6), ruby);
+    }
+    for (const s of sides) {
+      if (s * dx < -0.4) {
+        continue;
+      }
+      const horn = at(3, 21 * s, -32);
+      p.poly([at(29, 13 * s, -8), at(14, 15 * s, -6), horn], brass[2]);
+      p.poly([at(29, 13 * s, -8), at(25, 11 * s, -16), horn], brass[4]);
+      p.poly(
+        [
+          at(17, s * 17, -7),
+          at(36, s * 13, -6),
+          at(31, s * 14, 6),
+          at(19, s * 17, 9),
+        ],
+        crimson[2]
+      );
+      p.line([at(22, s * 17, -6), at(33, s * 15, -1)], brass[4], 2);
+      p.glow(...at(28, s * 16, -1), 5, ruby);
+      for (const d of [34, 40]) {
+        p.poly(
+          [at(d, s * 10, 4), at(d + 4, s * 10, 4), at(d + 2, s * 10, 12)],
+          ivory[4]
+        );
+      }
+    }
+  }
+}
+
+function cannon(p: Iso, a: boolean, t: number, tower: Tower) {
+  const angle = tower.rotation;
+  const muzzle = cannonMuzzle(angle, !a, cannonRecoil(tower.lastAttack));
+  chassis(p, 20, 29, iron, a ? steel : copper, a ? amber : ruby);
+  for (const s of sides) {
+    for (let i = -1; i <= 1; i++) {
+      const [x, y] = project(s < 0 ? i * 8 : 22, s < 0 ? 22 : i * 8, 7);
+      p.drum(x, y, 4.4, 6, brass);
+      p.drum(x, y - 6, 4, 13, steel);
+      p.drum(x, y - 19, 4, 7, brass, 1);
+    }
+  }
+  p.drum(0, -43, 31, 5, steel);
+  p.drum(0, -48, 29, 7, iron);
+  p.drum(0, -55, 30, 3, brass);
+  const gun = () => weapon(p, angle, muzzle.length, a, t);
+  if (Math.sin(angle) < 0) {
+    gun();
+  }
+  p.drum(0, -58, 24, 27, a ? steel : crimson, 21);
+  p.drum(0, -85, 22, 4, iron);
+  p.drum(0, -89, 16, 4, a ? steel : copper);
+  p.drum(0, -93, 10, 2, iron);
+  for (let i = 0; i < 10; i++) {
+    const b = (i * TAU) / 10;
+    p.oval(
+      13 * Math.cos(b),
+      -93 + 6.5 * Math.sin(b),
+      1,
+      0.75,
+      brass[3],
+      iron[0]
+    );
+  }
+  p.drum(0, -95, 6, 1, brass);
+  p.oval(0, -96, 4, 2, iron[0]);
+  p.glow(0, -96, 3, a ? amber : ruby);
+  for (let i = -3; i <= 3; i++) {
+    const x = 23 * Math.sin(i * 0.47),
+      y = 11 * Math.cos(i * 0.47) - 69;
+    p.oval(x, y, 1.8, 2.4, iron[0]);
+    p.glow(x, y, 3.6, a ? amber : ruby);
+  }
+  if (Math.sin(angle) >= 0) {
+    gun();
+  }
+}
+
+const models = { arch: bellTower, cannon, club, lab, library, mortar, station };
+
 export function drawCapstoneModel(
   ctx: CanvasRenderingContext2D,
   position: Position,
@@ -12,526 +1315,26 @@ export function drawCapstoneModel(
   if (!tower.capstone || !tower.upgrade) {
     return;
   }
-  const a = tower.upgrade === "A";
-  const pulse = 0.7 + Math.sin(time * 3) * 0.3;
-  const gold = "#efbc62";
-  const light = a ? gold : "#92e7ef";
   ctx.save();
   ctx.translate(position.x, position.y);
   ctx.scale(zoom, zoom);
   ctx.lineJoin = "round";
-  const line = (points: number[][], color: string, width = 2) => {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    for (const [i, point] of points.entries()) {
-      if (i === 0) {
-        ctx.moveTo(point[0], point[1]);
-      } else {
-        ctx.lineTo(point[0], point[1]);
-      }
-    }
-    ctx.stroke();
-  };
-  const polygon = (points: number[][], color: string) => {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    for (const [i, point] of points.entries()) {
-      if (i === 0) {
-        ctx.moveTo(point[0], point[1]);
-      } else {
-        ctx.lineTo(point[0], point[1]);
-      }
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = "#18222d";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-  };
-  const orb = (x: number, y: number, r: number, color: string) => {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-  };
-  const spire = (x: number, y: number, h: number, color = light) => {
-    polygon(
-      [
-        [x - 9, y],
-        [x - 7, y - h],
-        [x, y - h - 14],
-        [x + 8, y - h],
-        [x + 10, y],
-      ],
-      "#35444f"
-    );
-    polygon(
-      [
-        [x, y - h - 14],
-        [x + 8, y - h],
-        [x, y],
-      ],
-      color
-    );
-  };
-  const banner = (x: number, y: number, color: string) => {
-    line(
-      [
-        [x, y + 35],
-        [x, y - 10],
-      ],
-      gold,
-      2
-    );
-    const flutter = Math.sin(time * 4 + x) * 4;
-    polygon(
-      [
-        [x, y - 8],
-        [x + 24, y - 5 + flutter],
-        [x + 19, y + 4 + flutter],
-        [x + 24, y + 14 + flutter],
-        [x, y + 10],
-      ],
-      color
-    );
-    line(
-      [
-        [x + 7, y - 2],
-        [x + 7, y + 5],
-      ],
-      gold,
-      3
-    );
-  };
-  switch (tower.type) {
-    case "library": {
-      if (a) {
-        // Guardian gate: paired stone sentinels and a floating rune seal.
-        for (const x of [-43, 43]) {
-          polygon(
-            [
-              [x - 12, -15],
-              [x - 10, -89],
-              [x + 10, -89],
-              [x + 14, -15],
-            ],
-            "#7a7e70"
-          );
-          polygon(
-            [
-              [x - 14, -87],
-              [x - 12, -109],
-              [x + 10, -112],
-              [x + 14, -87],
-            ],
-            "#a4a38a"
-          );
-          line(
-            [
-              [x - 6, -100],
-              [x + 6, -100],
-            ],
-            gold,
-            3
-          );
-          line(
-            [
-              [x, -80],
-              [x - 6, -66],
-              [x + 5, -53],
-              [x, -38],
-            ],
-            "#76a37e",
-            3
-          );
-        }
-        const y = -166 + Math.sin(time * 2) * 3;
-        spire(0, y + 10, 12, gold);
-        ctx.globalAlpha = pulse;
-        line(
-          [
-            [-17, y],
-            [0, y - 22],
-            [17, y],
-            [0, y + 22],
-            [-17, y],
-          ],
-          gold
-        );
-      } else {
-        // Glacial crown with orbiting ice shards.
-        for (let i = -2; i <= 2; i++) {
-          spire(
-            i * 18,
-            -127 + Math.abs(i) * 12,
-            28 - Math.abs(i) * 5,
-            "#b9f7ff"
-          );
-        }
-        for (let i = 0; i < 6; i++) {
-          const t = time * 0.6 + (i * Math.PI) / 3;
-          const x = Math.cos(t) * 48;
-          const y = -120 + Math.sin(t) * 16;
-          polygon(
-            [
-              [x, y - 5],
-              [x + 3, y],
-              [x, y + 5],
-              [x - 3, y],
-            ],
-            "#dcfbff"
-          );
-        }
-      }
-      break;
-    }
-    case "arch": {
-      ctx.translate(0, 30);
-      if (a) {
-        // Open bell cage; bell and clapper swing independently.
-        line(
-          [
-            [-27, -136],
-            [-27, -178],
-            [27, -178],
-            [27, -136],
-          ],
-          "#7e7568",
-          7
-        );
-        polygon(
-          [
-            [-35, -180],
-            [0, -198],
-            [35, -180],
-          ],
-          gold
-        );
-        ctx.save();
-        ctx.translate(0, -176);
-        ctx.rotate(Math.sin(time * 2.6) * 0.16);
-        polygon(
-          [
-            [-8, 3],
-            [8, 3],
-            [13, 24],
-            [18, 29],
-            [-18, 29],
-            [-13, 24],
-          ],
-          "#e6a94e"
-        );
-        orb(Math.sin(time * 2.6 + 0.5) * 5, 30, 4, "#fff1a6");
-        ctx.restore();
-      } else {
-        // Concert organ and orbiting musical keys.
-        for (let i = -2; i <= 2; i++) {
-          const top = -173 + Math.abs(i) * 12;
-          line(
-            [
-              [i * 12, -124],
-              [i * 12, top],
-            ],
-            gold,
-            7
-          );
-          orb(i * 12, top, 4, "#fff0b5");
-        }
-        for (let i = 0; i < 3; i++) {
-          const t = time + i * 2.1;
-          const x = Math.cos(t) * 44;
-          const y = -145 + Math.sin(t) * 12;
-          orb(x, y, 4, "#ffb56c");
-          line(
-            [
-              [x + 3, y],
-              [x + 3, y - 13],
-              [x + 9, y - 10],
-            ],
-            "#ffb56c"
-          );
-        }
-      }
-      break;
-    }
-    case "cannon": {
-      if (a) {
-        // Rotary magazine, rotating chamber lights and salute pennants.
-        banner(-47, -91, "#c75427");
-        banner(34, -91, "#c75427");
-        orb(0, -101, 22, "#313d43");
-        for (let i = 0; i < 6; i++) {
-          const t = time * 2 + (i * Math.PI) / 3;
-          orb(Math.cos(t) * 14, -101 + Math.sin(t) * 14, 4, gold);
-        }
-        orb(0, -101, 7, "#111b23");
-      } else {
-        // Dragon mantle: swept wings, horns and a breathing ember heart.
-        polygon(
-          [
-            [-12, -80],
-            [-59, -119],
-            [-46, -64],
-            [-31, -83],
-            [-20, -50],
-          ],
-          "#8b382d"
-        );
-        polygon(
-          [
-            [12, -80],
-            [59, -119],
-            [46, -64],
-            [31, -83],
-            [20, -50],
-          ],
-          "#8b382d"
-        );
-        spire(-13, -91, 29, gold);
-        spire(13, -91, 29, gold);
-        orb(0, -99, 10 + pulse * 3, "#ef702d");
-        orb(0, -100, 6, "#ffe5a0");
-      }
-      break;
-    }
-    case "lab": {
-      if (a) {
-        // Three-axis plasma containment rings.
-        orb(0, -169, 10 + pulse * 2, "#e8beff");
-        for (let i = 0; i < 3; i++) {
-          ctx.strokeStyle = ["#cda4ff", "#f2c76b", "#89e5ff"][i];
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.ellipse(
-            0,
-            -169,
-            30,
-            10,
-            time * 0.4 + (i * Math.PI) / 3,
-            0,
-            Math.PI * 2
-          );
-          ctx.stroke();
-        }
-      } else {
-        // A network of four conducting obelisks with travelling arcs.
-        for (const x of [-46, -23, 23, 46]) {
-          const y = -112 - (46 - Math.abs(x)) * 1.6;
-          spire(x, -60, -y - 60, "#63cedb");
-          orb(x, y - 12, 5, "#e6ffff");
-          const bend = Math.sin(time * 12 + x) * 7;
-          line(
-            [
-              [x, y - 12],
-              [x / 2 + bend, -154],
-              [0, -166],
-            ],
-            "#9df4ff",
-            1.5
-          );
-        }
-      }
-      break;
-    }
-    case "club": {
-      if (a) {
-        ctx.translate(0, 18);
-        // Treasury dome and a revolving gold astrolabe.
-        polygon(
-          [
-            [-29, -132],
-            [-22, -160],
-            [0, -178],
-            [22, -160],
-            [29, -132],
-          ],
-          "#bd934a"
-        );
-        line(
-          [
-            [-24, -139],
-            [24, -139],
-          ],
-          "#ffe0a0",
-          3
-        );
-        ctx.strokeStyle = gold;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.ellipse(
-          0,
-          -182,
-          19,
-          6 + Math.abs(Math.sin(time)) * 8,
-          time * 0.3,
-          0,
-          Math.PI * 2
-        );
-        ctx.stroke();
-        orb(0, -182, 4, "#fff3bf");
-      } else {
-        // Legion command house, crossed pikes and streaming standards.
-        line(
-          [
-            [-32, -112],
-            [25, -180],
-          ],
-          gold,
-          3
-        );
-        line(
-          [
-            [32, -112],
-            [-25, -180],
-          ],
-          gold,
-          3
-        );
-        banner(-47, -118, "#a33b36");
-        banner(27, -118, "#a33b36");
-        polygon(
-          [
-            [-18, -153],
-            [18, -153],
-            [15, -132],
-            [0, -118],
-            [-15, -132],
-          ],
-          "#813e3a"
-        );
-        line(
-          [
-            [0, -147],
-            [0, -128],
-          ],
-          gold,
-          4
-        );
-      }
-      break;
-    }
-    case "mortar": {
-      if (a) {
-        // Four independent vertical rocket pods.
-        for (let i = 0; i < 4; i++) {
-          const x = (i - 1.5) * 20;
-          const recoil = Math.max(0, Math.sin(time * 3 - i * 1.6)) * 4;
-          polygon(
-            [
-              [x - 7, -48],
-              [x - 7, -105 + recoil],
-              [x, -121 + recoil],
-              [x + 7, -105 + recoil],
-              [x + 7, -48],
-            ],
-            "#6d7779"
-          );
-          line(
-            [
-              [x - 5, -91 + recoil],
-              [x + 5, -91 + recoil],
-            ],
-            gold,
-            4
-          );
-        }
-      } else {
-        ctx.translate(0, 10);
-        // Crown brazier, rising flame tongues and glowing slag vents.
-        for (const x of [-30, -15, 0, 15, 30]) {
-          const h = 19 + (Math.sin(time * 5 + x) + 1) * 9;
-          polygon(
-            [
-              [x - 8, -84],
-              [x - 4, -98],
-              [x + 3, -84 - h],
-              [x + 8, -92],
-              [x + 7, -80],
-            ],
-            "#fa7e32"
-          );
-        }
-        polygon(
-          [
-            [-40, -86],
-            [-28, -58],
-            [28, -58],
-            [40, -86],
-          ],
-          "#69463b"
-        );
-        line(
-          [
-            [-31, -78],
-            [31, -78],
-          ],
-          "#ffb650",
-          3
-        );
-      }
-      break;
-    }
-    case "station": {
-      if (a) {
-        ctx.translate(0, 18);
-        // Parade pavilion and a visibly ticking station clock.
-        banner(-54, -103, "#d06827");
-        banner(33, -103, "#d06827");
-        polygon(
-          [
-            [-29, -119],
-            [0, -149],
-            [29, -119],
-          ],
-          "#aa633e"
-        );
-        orb(0, -123, 14, gold);
-        orb(0, -123, 11, "#24383e");
-        line(
-          [
-            [0, -131],
-            [0, -123],
-            [Math.sin(time) * 8, -123 - Math.cos(time) * 8],
-          ],
-          "#fff0bc"
-        );
-      } else {
-        // Fortified lancer gate, crenellations and cavalry standards.
-        for (const x of [-46, 46]) {
-          polygon(
-            [
-              [x - 13, -16],
-              [x - 13, -111],
-              [x + 13, -111],
-              [x + 13, -16],
-            ],
-            "#637784"
-          );
-          for (const offset of [-9, 0, 9]) {
-            ctx.fillRect(x + offset - 3, -120, 6, 14);
-          }
-          banner(x - 3, -139, "#326e86");
-        }
-        line(
-          [
-            [-22, -95],
-            [19, -141],
-          ],
-          gold,
-          3
-        );
-        line(
-          [
-            [22, -95],
-            [-19, -141],
-          ],
-          gold,
-          3
-        );
-      }
-      break;
-    }
+  const a = tower.upgrade === "A";
+  const p = new Iso(ctx);
+  foundation(
+    p,
+    MASTERWORKS[tower.type].radius,
+    a ? brass : steel,
+    a ? amber : aqua
+  );
+  models[tower.type](p, a, time, tower);
+  if (tower.type === "arch") {
+    tower._portalScreenY =
+      position.y - MASTERWORK_PORTAL_HEIGHT[tower.upgrade] * zoom;
+  }
+  if (tower.type === "lab") {
+    tower._orbScreenY =
+      position.y - MASTERWORK_ORB_HEIGHT[tower.upgrade] * zoom;
   }
   ctx.restore();
 }

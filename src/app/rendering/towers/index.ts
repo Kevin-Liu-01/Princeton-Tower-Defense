@@ -3,6 +3,7 @@ import {
   ISO_PRISM_W_FACTOR,
   ISO_PRISM_D_FACTOR,
 } from "../../constants";
+import { MASTERWORKS } from "../../constants/masterworkGeometry";
 import { getGameSettings } from "../../hooks/useSettings";
 import type {
   Tower,
@@ -89,14 +90,22 @@ export function drawTowerSprite(
 
   const colors = TOWER_COLORS[type];
   const envelope = SPRITE_ENVELOPES[type];
-  const above = capstone ? 214 : envelope.above + level * envelope.levelRise;
-  const height = above + envelope.below;
-  const zoom = (size * 0.94) / Math.max(height, envelope.halfWidth * 2);
+  const model = capstone && upgrade ? MASTERWORKS[type] : null;
+  const above = model
+    ? model.rise[upgrade === "A" ? 0 : 1]
+    : envelope.above + level * envelope.levelRise;
+  const below = model ? model.radius + 4 : envelope.below;
+  const halfWidth = model ? model.radius * 2 + 6 : envelope.halfWidth;
+  const zoom = (size * 0.94) / Math.max(above + below, halfWidth * 2);
   const screenPos: Position = {
     x,
-    y: y + ((above - envelope.below) * zoom) / 2,
+    y: y + ((above - below) * zoom) / 2,
   };
 
+  if (capstone && upgrade) {
+    drawCapstoneModel(ctx, screenPos, tower, zoom, time);
+    return;
+  }
   ctx.save();
   switch (type) {
     case "cannon": {
@@ -152,7 +161,6 @@ export function drawTowerSprite(
       break;
     }
   }
-  drawCapstoneModel(ctx, screenPos, tower, zoom, time);
   ctx.restore();
 }
 
@@ -188,43 +196,6 @@ export function renderTower(
   const gameSettings = getGameSettings();
 
   drawTowerPassiveEffects(ctx, screenPos, tower, zoom, time, colors);
-
-  if (tower.capstone) {
-    const masterworkTime = gameSettings.animation.towerAnimations ? time : 0;
-    const masterworkPulse = 0.72 + Math.sin(masterworkTime * 2.4) * 0.16;
-    ctx.save();
-    ctx.strokeStyle = `rgba(251, 191, 36, ${masterworkPulse})`;
-    ctx.lineWidth = 1.5 * zoom;
-    ctx.setLineDash([3 * zoom, 7 * zoom]);
-    ctx.lineDashOffset = -masterworkTime * 12 * zoom;
-    ctx.beginPath();
-    ctx.ellipse(
-      screenPos.x,
-      screenPos.y + 4 * zoom,
-      34 * zoom,
-      16 * zoom,
-      0,
-      0,
-      Math.PI * 2
-    );
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = `rgba(255, 145, 35, ${masterworkPulse})`;
-    for (let sparkIndex = 0; sparkIndex < 3; sparkIndex++) {
-      const sparkAngle =
-        masterworkTime * 0.8 + sparkIndex * ((Math.PI * 2) / 3);
-      ctx.beginPath();
-      ctx.arc(
-        screenPos.x + Math.cos(sparkAngle) * 30 * zoom,
-        screenPos.y - 18 * zoom + Math.sin(sparkAngle) * 9 * zoom,
-        1.5 * zoom,
-        0,
-        Math.PI * 2
-      );
-      ctx.fill();
-    }
-    ctx.restore();
-  }
 
   const glowShadowY = screenPos.y + 6 * zoom;
 
@@ -294,6 +265,16 @@ export function renderTower(
   ): void => {
     const targetPosition = { x: targetX, y: targetY };
 
+    if (tower.capstone && tower.upgrade) {
+      drawCapstoneModel(
+        targetCtx,
+        targetPosition,
+        tower,
+        zoom,
+        gameSettings.animation.towerAnimations ? time : 0
+      );
+      return;
+    }
     switch (tower.type) {
       case "cannon": {
         renderCannonTower(
@@ -366,13 +347,6 @@ export function renderTower(
         break;
       }
     }
-    drawCapstoneModel(
-      targetCtx,
-      targetPosition,
-      tower,
-      zoom,
-      gameSettings.animation.towerAnimations ? time : 0
-    );
   };
 
   const busy =
@@ -413,7 +387,11 @@ export function renderTower(
       ctx.font = `bold ${8 * zoom}px Arial`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(tower.level.toString(), screenPos.x, starY + 1 * zoom);
+      ctx.fillText(
+        tower.capstone ? "5" : tower.level.toString(),
+        screenPos.x,
+        starY + 1 * zoom
+      );
     }
 
     if (tower.level === 4 && tower.upgrade) {
