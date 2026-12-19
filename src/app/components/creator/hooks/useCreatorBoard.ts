@@ -31,7 +31,7 @@ import type { CreatorCameraState } from "./useCreatorCamera";
 import type { CreatorDraftActions } from "./useCreatorDraft";
 
 export interface CreatorBoardState {
-  boardRef: React.RefObject<SVGSVGElement>;
+  boardRef: React.RefObject<SVGSVGElement | null>;
   selection: SelectionTarget | null;
   setSelection: React.Dispatch<React.SetStateAction<SelectionTarget | null>>;
   dragTarget: SelectionTarget | null;

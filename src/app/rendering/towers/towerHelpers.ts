@@ -1216,8 +1216,8 @@ export function draw3DAmmoBox(
 
   // Glowing status LED on the most visible side face
   const lastSide = faces.filter((f) => !f.isTop);
-  if (lastSide.length > 0) {
-    const ledFace = lastSide.at(-1);
+  const ledFace = lastSide.at(-1);
+  if (ledFace) {
     const lp0 = c[ledFace.corners[0]],
       lp1 = c[ledFace.corners[1]];
     const lp2 = c[ledFace.corners[2]],
@@ -1249,8 +1249,8 @@ export function draw3DAmmoBox(
     ctx.fill();
 
     // Red hazard indicator on opposite side if visible
-    if (lastSide.length > 1) {
-      const hFace = lastSide.at(-2);
+    const hFace = lastSide.at(-2);
+    if (hFace) {
       const hp0 = c[hFace.corners[0]],
         hp1 = c[hFace.corners[1]];
       const hp3 = c[hFace.corners[3]];

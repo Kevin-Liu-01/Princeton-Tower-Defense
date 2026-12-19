@@ -6,7 +6,7 @@ const SOCIAL_AND_SEO_BOTS =
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   htmlLimitedBots: SOCIAL_AND_SEO_BOTS,
-  async rewrites() {
+  rewrites() {
     return [{ source: "/og.png", destination: "/og" }];
   },
   headers() {
@@ -39,9 +39,6 @@ const nextConfig = {
   outputFileTracingRoot: __dirname,
   turbopack: {
     root: __dirname,
-  },
-  typescript: {
-    ignoreBuildErrors: true,
   },
 };
 export default nextConfig;

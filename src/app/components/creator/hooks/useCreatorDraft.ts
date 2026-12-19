@@ -168,10 +168,10 @@ export function useCreatorDraft(
 
   const undoDraft = useCallback((): void => {
     setUndoStack((stack) => {
-      if (stack.length === 0) {
+      const previous = stack.at(-1);
+      if (!previous) {
         return stack;
       }
-      const previous = stack.at(-1);
       setRedoStack((future) => [...future, cloneDraftState(draftRef.current)]);
       const restored = cloneDraftState(previous);
       draftRef.current = restored;
@@ -182,10 +182,10 @@ export function useCreatorDraft(
 
   const redoDraft = useCallback((): void => {
     setRedoStack((stack) => {
-      if (stack.length === 0) {
+      const next = stack.at(-1);
+      if (!next) {
         return stack;
       }
-      const next = stack.at(-1);
       setUndoStack((past) => [...past, cloneDraftState(draftRef.current)]);
       const restored = cloneDraftState(next);
       draftRef.current = restored;

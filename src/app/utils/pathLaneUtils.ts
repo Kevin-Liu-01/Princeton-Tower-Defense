@@ -81,7 +81,7 @@ function walkAlongPath(
       remaining -= len;
       idx++;
     }
-    return worldPath.at(-1);
+    return worldPath.at(-1) ?? p2;
   }
 
   let remaining = -worldDist;

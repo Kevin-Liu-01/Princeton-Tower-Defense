@@ -39,7 +39,7 @@ interface CreatorCanvasProps {
   viewBoxY: number;
   viewBoxWidth: number;
   viewBoxHeight: number;
-  boardRef: React.RefObject<SVGSVGElement>;
+  boardRef: React.RefObject<SVGSVGElement | null>;
   selection: SelectionTarget | null;
   hoverPoint: GridPoint | null;
   isBoardDragOver: boolean;

@@ -70,7 +70,7 @@ export function getChainTargets(
   const chained = new Set<string>([primaryTarget.id]);
 
   for (let i = 1; i < maxChainCount; i++) {
-    const lastPos = getEnemyPos(chain.at(-1));
+    const lastPos = getEnemyPos(chain.at(-1) ?? primaryTarget);
     let bestEnemy: Enemy | null = null;
     let bestDistSq = chainRange * chainRange;
 

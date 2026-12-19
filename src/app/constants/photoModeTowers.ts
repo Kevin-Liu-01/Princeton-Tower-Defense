@@ -32,7 +32,7 @@ import { TOWER_DATA } from "./towers";
 function createSeededRng(seed: string): () => number {
   let h = 0;
   for (let i = 0; i < seed.length; i++) {
-    h = (Math.imul(31, h) + seed.codePointAt(i)) | 0;
+    h = (Math.imul(31, h) + (seed.codePointAt(i) ?? 0)) | 0;
   }
   let s = h >>> 0;
   return () => {

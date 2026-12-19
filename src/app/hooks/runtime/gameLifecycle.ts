@@ -629,7 +629,7 @@ export function startWaveInnerImpl(params: StartWaveInnerParams): void {
         }
         const formationPattern = pickFormationPattern(group.type, group.count);
         const mirrorFormation =
-          (group.type.codePointAt(0) + group.count) % 2 === 0;
+          ((group.type.codePointAt(0) ?? 0) + group.count) % 2 === 0;
         const spawnLaneIndex = getFormationLaneIndex(
           formationPattern,
           spawned,

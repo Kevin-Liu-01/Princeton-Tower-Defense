@@ -147,7 +147,7 @@ export interface ReinforcementVariation {
 function hashString(str: string): number {
   let h = 0x81_1C_9D_C5;
   for (let i = 0; i < str.length; i++) {
-    h ^= str.codePointAt(i);
+    h ^= str.codePointAt(i) ?? 0;
     h = Math.imul(h, 0x01_00_01_93);
   }
   return h >>> 0;

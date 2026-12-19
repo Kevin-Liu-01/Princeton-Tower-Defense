@@ -245,6 +245,11 @@ function generateSmoothPath(
   if (controlPoints.length < 2) {
     return controlPoints;
   }
+  const end = controlPoints.at(-1);
+  const beforeEnd = controlPoints.at(-2);
+  if (!end || !beforeEnd) {
+    return controlPoints;
+  }
   const smoothPath: Position[] = [];
   const extended = [
     {
@@ -253,8 +258,8 @@ function generateSmoothPath(
     },
     ...controlPoints,
     {
-      x: controlPoints.at(-1).x * 2 - controlPoints.at(-2).x,
-      y: controlPoints.at(-1).y * 2 - controlPoints.at(-2).y,
+      x: end.x * 2 - beforeEnd.x,
+      y: end.y * 2 - beforeEnd.y,
     },
   ];
   for (let i = 1; i < extended.length - 2; i++) {
@@ -271,7 +276,7 @@ function generateSmoothPath(
       );
     }
   }
-  smoothPath.push(controlPoints.at(-1));
+  smoothPath.push(end);
   return smoothPath;
 }
 
@@ -378,7 +383,7 @@ function resampleByArcLength(points: Position[], spacing: number): Position[] {
     arcLengths.push(arcLengths[i - 1] + Math.sqrt(dx * dx + dy * dy));
   }
 
-  const totalLength = arcLengths.at(-1);
+  const totalLength = arcLengths.at(-1) ?? 0;
   if (totalLength < spacing) {
     return points;
   }
@@ -732,7 +737,7 @@ function getFogEndpoints(geometry: RoadGeometry): StaticMapFogEndpoint[] {
   const firstScreenPos = screenCenter[0];
   const secondScreenPos =
     screenCenter[Math.min(directionOffset, screenCenter.length - 1)];
-  const lastScreenPos = screenCenter.at(-1);
+  const lastScreenPos = screenCenter.at(-1) ?? firstScreenPos;
   const secondLastScreenPos =
     screenCenter[Math.max(0, screenCenter.length - 1 - directionOffset)];
   return [
@@ -2203,7 +2208,7 @@ export function renderStaticMapLayer({
   skipBackdrop,
 }: RenderStaticMapLayerParams): { fogEndpoints: StaticMapFogEndpoint[] } {
   const mapSeed = [...selectedMap].reduce(
-    (acc, c) => acc + c.codePointAt(0),
+    (acc, c) => acc + (c.codePointAt(0) ?? 0),
     0
   );
   const levelData = LEVEL_DATA[selectedMap];

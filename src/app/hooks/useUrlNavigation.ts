@@ -55,7 +55,7 @@ export function useUrlNavigation() {
   const pathname = usePathname();
   const hasAppliedRef = useRef(false);
 
-  const initialNav = useRef<InitialNavigation>(() => {
+  const initialNav = useRef<() => InitialNavigation>(() => {
     const slug = pathToSlug(pathname);
     const route = parseRoute(slug);
     return routeToInitialNav(route ?? { type: "home" });
@@ -66,8 +66,7 @@ export function useUrlNavigation() {
       return null;
     }
     hasAppliedRef.current = true;
-    const val = initialNav.current;
-    return typeof val === "function" ? (val as () => InitialNavigation)() : val;
+    return initialNav.current();
   }, []);
 
   const updateUrl = useCallback((target: RouteTarget) => {

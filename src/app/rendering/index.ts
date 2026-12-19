@@ -66,7 +66,7 @@ export { renderProjectile, setProjectileRenderTime } from "./projectiles";
 function hashString32(input: string): number {
   let hash = 2_166_136_261;
   for (let i = 0; i < input.length; i++) {
-    hash ^= input.codePointAt(i);
+    hash ^= input.codePointAt(i) ?? 0;
     hash = Math.imul(hash, 16_777_619);
   }
   return hash >>> 0;
@@ -334,7 +334,7 @@ export function renderEffect(
 
           // Sub-branch off the end of some forks
           if (noise(900 + b * 67) > 0.4) {
-            const endPt = bPts.at(-1);
+            const endPt = bPts.at(-1) ?? bPts[0];
             const subAngle = bAngle + (noise(950 + b * 31) - 0.5) * Math.PI;
             const subLen = bLen * 0.5;
             const subN = (noise(970 + b * 17) - 0.5) * 6 * zoom;
@@ -518,8 +518,7 @@ export function renderEffect(
           },
         };
         const boltScheme: LightningColorScheme =
-          (effect.color as LightningColorScheme) ||
-          (effect.type === "beam" ? "yellow" : "blue");
+          (effect.color as LightningColorScheme) || "blue";
         const bp = BOLT_PALETTES[boltScheme] || BOLT_PALETTES.blue;
 
         // Find the source lab tower to get correct orb position

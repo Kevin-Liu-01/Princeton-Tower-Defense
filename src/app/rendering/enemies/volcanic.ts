@@ -1623,9 +1623,7 @@ export function drawFireImpEnemy(
     x + size * 0.1,
     y - size * 0.56 - hop,
     x + size * 0.12,
-    y - size * 0.55 - hop,
-    x + size * 0.07,
-    y - size * 0.48 - hop
+    y - size * 0.55 - hop
   );
   ctx.fill();
 

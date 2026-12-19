@@ -133,7 +133,7 @@ const deterministicFallbackVector = (idA: string, idB: string): Position => {
   const signature = `${idA}:${idB}`;
   let hash = 0;
   for (let i = 0; i < signature.length; i++) {
-    hash = (hash << 5) - hash + signature.codePointAt(i);
+    hash = (hash << 5) - hash + (signature.codePointAt(i) ?? 0);
     hash |= 0;
   }
   const angle = ((Math.abs(hash) % 6283) / 1000) % (Math.PI * 2);
@@ -328,7 +328,7 @@ export function stepAlongWaypoints({
     }
   }
 
-  const finalTarget = waypoints.at(-1);
+  const finalTarget = waypoints.at(-1) ?? waypoints[0];
   const finalDist = Math.hypot(finalTarget.x - pos.x, finalTarget.y - pos.y);
   const reached = finalDist <= Math.max(0, stopDistance) + EPSILON;
 

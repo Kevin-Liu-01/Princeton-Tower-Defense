@@ -406,7 +406,7 @@ function drawOrganicBlob(
       y: cy + Math.sin(a + rot) * ry * w,
     });
   }
-  const last = pts.at(-1);
+  const last = pts.at(-1) ?? pts[0];
   ctx.beginPath();
   ctx.moveTo((pts[0].x + last.x) / 2, (pts[0].y + last.y) / 2);
   for (let i = 0; i < pts.length; i++) {

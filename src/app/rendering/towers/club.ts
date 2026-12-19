@@ -2349,7 +2349,7 @@ export function renderClubTower(
     ctx.translate(screenPos.x, coinY);
     ctx.rotate(orb.tilt);
     // Outer glow (back half)
-    ctx.strokeStyle = `${orb.outer} ${ringAlpha * 0.25})`;
+    ctx.strokeStyle = `rgba(${ac.r}, ${ac.g}, ${ac.b}, ${ringAlpha * 0.25})`;
     ctx.lineWidth = 2.5 * zoom;
     ctx.beginPath();
     ctx.ellipse(
@@ -2363,7 +2363,7 @@ export function renderClubTower(
     );
     ctx.stroke();
     // Main ring (back half — upper arc is behind)
-    ctx.strokeStyle = `${orb.inner} ${ringAlpha})`;
+    ctx.strokeStyle = `rgba(${ac.bandHiR}, ${ac.bandHiG}, ${ac.bandHiB}, ${ringAlpha})`;
     ctx.lineWidth = 1.2 * zoom;
     ctx.beginPath();
     ctx.ellipse(0, 0, orbRX, orbRY, 0, Math.PI, Math.PI * 2);
@@ -2494,13 +2494,13 @@ export function renderClubTower(
     ctx.translate(screenPos.x, coinY);
     ctx.rotate(orb.tilt);
     // Outer glow (front half)
-    ctx.strokeStyle = `${orb.outer} ${ringAlpha * 0.25})`;
+    ctx.strokeStyle = `rgba(${ac.r}, ${ac.g}, ${ac.b}, ${ringAlpha * 0.25})`;
     ctx.lineWidth = 2.5 * zoom;
     ctx.beginPath();
     ctx.ellipse(0, 0, orbRX + zoom, orbRY + 0.5 * zoom, 0, 0, Math.PI);
     ctx.stroke();
     // Main ring (front half — lower arc is in front)
-    ctx.strokeStyle = `${orb.inner} ${ringAlpha})`;
+    ctx.strokeStyle = `rgba(${ac.bandHiR}, ${ac.bandHiG}, ${ac.bandHiB}, ${ringAlpha})`;
     ctx.lineWidth = 1.2 * zoom;
     ctx.beginPath();
     ctx.ellipse(0, 0, orbRX, orbRY, 0, 0, Math.PI);

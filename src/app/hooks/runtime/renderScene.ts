@@ -499,7 +499,7 @@ export function renderScene(params: RenderSceneParams): void {
     ? getChallengePathSegments(selectedMap)
     : [];
   const mapSeed = [...selectedMap].reduce(
-    (acc, c) => acc + c.codePointAt(0),
+    (acc, c) => acc + (c.codePointAt(0) ?? 0),
     0
   );
   let seededRandom = createSeededRandom(mapSeed);
@@ -1546,7 +1546,7 @@ export function renderScene(params: RenderSceneParams): void {
       if (!pathPoints || pathPoints.length < 2) {
         continue;
       }
-      pathEndpoints.push(pathPoints[0], pathPoints.at(-1));
+      pathEndpoints.push(pathPoints[0], pathPoints.at(-1) ?? pathPoints[0]);
     }
 
     const endpointTreeTypes = categories.trees;
@@ -2470,7 +2470,7 @@ export function renderScene(params: RenderSceneParams): void {
     if (stableOffset === undefined) {
       let idHash = 0;
       for (let i = 0; i < enemy.id.length; i++) {
-        idHash += enemy.id.codePointAt(i);
+        idHash += enemy.id.codePointAt(i) ?? 0;
       }
       stableOffset = (idHash % 1000) * 0.0001;
       if (enemySortOffsetCacheRef.current.size > 4000) {

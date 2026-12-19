@@ -353,7 +353,8 @@ export function drawTerrainBackdrop({
         (cur.y + nxt.y) / 2
       );
     }
-    c.lineTo(pts.at(-1).x, pts.at(-1).y);
+    const last = pts.at(-1) ?? pts[0];
+    c.lineTo(last.x, last.y);
   };
 
   regions.forEach((region, idx) => {
@@ -365,7 +366,7 @@ export function drawTerrainBackdrop({
     if (leftBorder) {
       traceSmooth(ctx, leftBorder);
       ctx.lineTo(
-        rightBorder ? rightBorder.at(-1).x : region.x + region.w + 40,
+        rightBorder?.at(-1)?.x ?? region.x + region.w + 40,
         height + 4
       );
     } else {

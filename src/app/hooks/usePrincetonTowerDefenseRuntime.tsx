@@ -563,7 +563,7 @@ export function usePrincetonTowerDefenseRuntime() {
   const containerRef = useRef<HTMLDivElement>(null);
   const lastTouchTimeRef = useRef<number>(0); // Track touch to prevent duplicate click events
   const isTouchDeviceRef = useRef<boolean>(false); // Track if user is using touch input
-  const gameLoopRef = useRef<number | undefined>();
+  const gameLoopRef = useRef<number | undefined>(0);
   const lastTimeRef = useRef<number>(0);
   const lastGestureScaleRef = useRef<number | null>(null);
   const renderQualityRef = useRef<RenderQuality>(

@@ -237,7 +237,9 @@ export function getCachedRadialGradient(
     (settings.simplifiedGradients ||
       currentScenePressure.forceSimplifiedGradients) &&
     colorStops.length > 3;
-  const stops = simplify ? [colorStops[0], colorStops.at(-1)] : colorStops;
+  const stops = simplify
+    ? [colorStops[0], colorStops.at(-1) ?? colorStops[0]]
+    : colorStops;
 
   const cached = gradientCache.get(key);
   const now = Date.now();
@@ -280,7 +282,9 @@ export function getCachedLinearGradient(
     (settings.simplifiedGradients ||
       currentScenePressure.forceSimplifiedGradients) &&
     colorStops.length > 3;
-  const stops = simplify ? [colorStops[0], colorStops.at(-1)] : colorStops;
+  const stops = simplify
+    ? [colorStops[0], colorStops.at(-1) ?? colorStops[0]]
+    : colorStops;
 
   const cached = gradientCache.get(key);
   const now = Date.now();

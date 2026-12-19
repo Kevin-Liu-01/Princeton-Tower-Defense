@@ -1009,7 +1009,7 @@ export function renderTeslaCoil(
     ctx.stroke();
 
     // Glow node at tip
-    const tip = boltPts.at(-1);
+    const tip = boltPts.at(-1) ?? boltPts[0];
     ctx.fillStyle = `rgba(200, 255, 255, ${0.5 + attackIntensity * 0.3})`;
     ctx.beginPath();
     ctx.arc(tip.x, tip.y, 1.8 * zoom, 0, Math.PI * 2);
@@ -3012,7 +3012,7 @@ export function renderChainLightning(
       ctx.lineTo(boltPts[p].x, boltPts[p].y);
     }
     ctx.stroke();
-    const tip = boltPts.at(-1);
+    const tip = boltPts.at(-1) ?? boltPts[0];
     ctx.fillStyle = `rgba(220, 200, 255, ${0.55 + attackPulse * 0.3})`;
     ctx.beginPath();
     ctx.arc(tip.x, tip.y, 2 * zoom, 0, Math.PI * 2);

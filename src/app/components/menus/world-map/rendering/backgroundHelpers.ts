@@ -78,7 +78,7 @@ function traceOrganicPath(
     ctx.quadraticCurveTo(cur.x, cur.y, mx, my);
   }
 
-  const last = points.at(-1);
+  const last = points.at(-1) ?? points[0];
   ctx.lineTo(last.x, last.y);
 }
 

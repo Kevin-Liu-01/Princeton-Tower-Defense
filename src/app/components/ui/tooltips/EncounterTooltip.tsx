@@ -46,7 +46,7 @@ export interface EncounterTooltipProps {
 }
 
 interface CategoryStyle {
-  icon: React.ReactNode;
+  icon: React.ReactElement<{ size: number }>;
   label: string;
   borderColor: string;
   iconBg: string;
@@ -470,7 +470,7 @@ export const InlineEncounterPanel: React.FC<InlineEncounterPanelProps> = ({
             boxShadow: `0 0 10px ${categoryGlow}`,
           }}
         >
-          {React.cloneElement(style.icon as React.ReactElement, { size: 15 })}
+          {React.cloneElement(style.icon, { size: 15 })}
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-[9px] uppercase tracking-[0.15em] text-amber-200/50 font-semibold leading-tight">

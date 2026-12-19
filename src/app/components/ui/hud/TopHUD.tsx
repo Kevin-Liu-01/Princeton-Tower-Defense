@@ -140,12 +140,8 @@ export const TopHUD: React.FC<TopHUDProps> = ({
   const [ppPulse, setPpPulse] = useState(false);
   const [livesShake, setLivesShake] = useState(false);
   const [livesFlash, setLivesFlash] = useState(false);
-  const livesShakeTimerRef = useRef<
-    ReturnType<typeof setTimeout> | undefined
-  >();
-  const livesFlashTimerRef = useRef<
-    ReturnType<typeof setTimeout> | undefined
-  >();
+  const livesShakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const livesFlashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [activeEatingClubFloaters, setActiveEatingClubFloaters] = useState<
     { id: string; amount: number; startTime: number }[]
@@ -315,8 +311,12 @@ export const TopHUD: React.FC<TopHUDProps> = ({
     if (lives < prevLives.current) {
       setLivesShake(true);
       setLivesFlash(true);
-      clearTimeout(livesShakeTimerRef.current);
-      clearTimeout(livesFlashTimerRef.current);
+      if (livesShakeTimerRef.current !== null) {
+        clearTimeout(livesShakeTimerRef.current);
+      }
+      if (livesFlashTimerRef.current !== null) {
+        clearTimeout(livesFlashTimerRef.current);
+      }
       livesShakeTimerRef.current = setTimeout(() => setLivesShake(false), 500);
       livesFlashTimerRef.current = setTimeout(() => setLivesFlash(false), 300);
     }
@@ -325,8 +325,12 @@ export const TopHUD: React.FC<TopHUDProps> = ({
 
   useEffect(
     () => () => {
-      clearTimeout(livesShakeTimerRef.current);
-      clearTimeout(livesFlashTimerRef.current);
+      if (livesShakeTimerRef.current !== null) {
+        clearTimeout(livesShakeTimerRef.current);
+      }
+      if (livesFlashTimerRef.current !== null) {
+        clearTimeout(livesFlashTimerRef.current);
+      }
     },
     []
   );

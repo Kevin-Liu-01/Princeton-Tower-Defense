@@ -253,7 +253,7 @@ export function captureScreenshotImpl(params: {
 }): Promise<boolean> {
   const canvas = params.canvasRef.current;
   if (!canvas) {
-    return false;
+    return Promise.resolve(false);
   }
 
   const bgCanvas = params.bgCanvasRef.current;

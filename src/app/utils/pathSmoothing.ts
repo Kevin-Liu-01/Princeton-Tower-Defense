@@ -110,7 +110,7 @@ export function roundPathCorners(
     }
   }
 
-  result.push(path.at(-1));
+  result.push(path.at(-1) ?? path[0]);
   return result;
 }
 

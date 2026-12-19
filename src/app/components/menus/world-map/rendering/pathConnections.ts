@@ -29,7 +29,7 @@ const LOCKED_PATH_COLORS: Record<string, { partial: string; locked: string }> =
 
 function hashConnectionSeed(fromId: string, toId: string): number {
   return [...`${fromId}->${toId}`].reduce(
-    (acc, ch) => acc * 31 + ch.codePointAt(0),
+    (acc, ch) => acc * 31 + (ch.codePointAt(0) ?? 0),
     7
   );
 }

@@ -80,7 +80,7 @@ export function drawTowerSprite(
     capstone,
     lastAttack: 0,
     level,
-    pos: { col: 0, row: 0 },
+    pos: { x: 0, y: 0 },
     rotation: TOWER_SPRITE_ROTATION[type] ?? 0,
     type,
     upgrade,

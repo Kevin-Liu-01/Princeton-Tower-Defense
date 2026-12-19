@@ -501,7 +501,7 @@ export function renderSunforgeImpact(
 function hashFnv(input: string): number {
   let hash = 2_166_136_261;
   for (let i = 0; i < input.length; i++) {
-    hash ^= input.codePointAt(i);
+    hash ^= input.codePointAt(i) ?? 0;
     hash = Math.imul(hash, 16_777_619);
   }
   return hash >>> 0;

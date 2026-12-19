@@ -526,7 +526,7 @@ export function drawAnimatedTendril(
   ctx.lineCap = "butt";
 
   if (opts.tipColor) {
-    const tip = points.at(-1);
+    const tip = points.at(-1) ?? points[0];
     const tipR = (opts.tipRadius ?? 0.015) * size;
     ctx.fillStyle = opts.tipColor;
     ctx.beginPath();

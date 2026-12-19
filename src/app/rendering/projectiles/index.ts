@@ -511,7 +511,7 @@ function renderLightningOrb(
     drawBoltPath(ctx, pts);
     ctx.stroke();
 
-    const tip = pts.at(-1);
+    const tip = pts.at(-1) ?? pts[0];
     ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
     ctx.beginPath();
     ctx.arc(tip.x, tip.y, 1 * zoom, 0, Math.PI * 2);

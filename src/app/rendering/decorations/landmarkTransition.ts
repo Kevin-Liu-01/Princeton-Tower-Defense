@@ -321,7 +321,7 @@ export function drawTransitionBlob(
   const cx = screenPos.x;
   const cy = screenPos.y + (8 * zoom) / decorScale;
 
-  const blobSeed = selectedMap.codePointAt(0) + seedX * 59 + seedY * 113;
+  const blobSeed = (selectedMap.codePointAt(0) ?? 0) + seedX * 59 + seedY * 113;
   const detailScale = Math.max(
     0.5,
     Math.min(1.8, (outerW + outerH) / (80 * zoom))

@@ -700,7 +700,7 @@ function drawForkedTentacle(
 
   drawTentacleBody(ctx, mainPts, s, decorTime, pal, x, y);
 
-  const forkBase = mainPts.at(-1);
+  const forkBase = mainPts.at(-1) ?? mainPts[0];
   const forkSpread = 14 * s;
 
   const leftSway = Math.sin(decorTime * 2 + decorX + 1) * 6 * s;

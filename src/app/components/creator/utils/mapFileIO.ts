@@ -84,9 +84,14 @@ function validateImportedDraft(raw: unknown): CreatorDraftState | string {
     description: typeof raw.description === "string" ? raw.description : "",
     difficulty: raw.difficulty as 1 | 2 | 3,
     hazards: raw.hazards as CreatorDraftState["hazards"],
-    heroSpawn: isPlainObject(raw.heroSpawn)
-      ? (raw.heroSpawn as CreatorDraftState["heroSpawn"])
-      : null,
+    heroSpawn:
+      isPlainObject(raw.heroSpawn) &&
+      typeof raw.heroSpawn.x === "number" &&
+      typeof raw.heroSpawn.y === "number" &&
+      Number.isFinite(raw.heroSpawn.x) &&
+      Number.isFinite(raw.heroSpawn.y)
+        ? { x: raw.heroSpawn.x, y: raw.heroSpawn.y }
+        : null,
     name: raw.name as string,
     placedTowers: Array.isArray(raw.placedTowers)
       ? (raw.placedTowers as CreatorDraftState["placedTowers"])
