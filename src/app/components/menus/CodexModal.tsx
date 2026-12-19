@@ -2979,7 +2979,8 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                                   <div className="rounded-lg border border-amber-500/40 bg-amber-950/35 p-3">
                                     <div className="mb-1.5 flex items-center justify-between gap-2">
                                       <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-300">
-                                        <Sparkles size={12} /> Masterwork
+                                        <Sparkles size={12} /> Level 5
+                                        Masterwork
                                       </div>
                                       <span className="flex items-center gap-1 text-xs font-bold text-amber-400">
                                         <Coins size={12} /> {capstone.cost} PP
@@ -3004,47 +3005,93 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                                       {capstone.effect}
                                     </p>
                                     <dl className="mt-3 grid grid-cols-2 gap-2 text-xs text-amber-100">
-                                      <div>
-                                        <dt className="text-stone-400">
-                                          Damage / hit
-                                        </dt>
-                                        <dd>{finalStats.damage}</dd>
-                                      </div>
-                                      <div>
-                                        <dt className="text-stone-400">
-                                          Attack interval
-                                        </dt>
-                                        <dd>
-                                          {finalStats.attackSpeed / 1000}s
-                                        </dd>
-                                      </div>
-                                      <div>
-                                        <dt className="text-stone-400">
-                                          Range
-                                        </dt>
-                                        <dd>{finalStats.range}</dd>
-                                      </div>
-                                      {finalStats.splashRadius ? (
-                                        <div>
-                                          <dt className="text-stone-400">
-                                            Splash radius
-                                          </dt>
-                                          <dd>{finalStats.splashRadius}</dd>
-                                        </div>
-                                      ) : null}
-                                      {finalStats.income ? (
-                                        <div>
-                                          <dt className="text-stone-400">
-                                            Income
-                                          </dt>
-                                          <dd>
-                                            {finalStats.income} PP /{" "}
-                                            {(finalStats.incomeInterval ?? 0) /
-                                              1000}
-                                            s
-                                          </dd>
-                                        </div>
-                                      ) : null}
+                                      {[
+                                        [
+                                          "Base damage",
+                                          finalStats.damage || null,
+                                        ],
+                                        [
+                                          "Attack interval",
+                                          finalStats.attackSpeed &&
+                                          selectedTower !== "library"
+                                            ? finalStats.attackSpeed / 1000 +
+                                              "s"
+                                            : null,
+                                        ],
+                                        ["Range", finalStats.range || null],
+                                        [
+                                          "Splash radius",
+                                          finalStats.splashRadius,
+                                        ],
+                                        [
+                                          "Max targets",
+                                          (finalStats.chainTargets ?? 0) > 1
+                                            ? finalStats.chainTargets
+                                            : null,
+                                        ],
+                                        [
+                                          "Slow",
+                                          finalStats.slowAmount
+                                            ? Math.round(
+                                                finalStats.slowAmount * 100
+                                              ) + "%"
+                                            : null,
+                                        ],
+                                        [
+                                          selectedTower === "library"
+                                            ? "Freeze chance"
+                                            : "Stun chance",
+                                          finalStats.stunChance
+                                            ? Math.round(
+                                                finalStats.stunChance * 100
+                                              ) + "%"
+                                            : null,
+                                        ],
+                                        [
+                                          "Base income",
+                                          finalStats.income
+                                            ? finalStats.income +
+                                              " PP / " +
+                                              (finalStats.incomeInterval ?? 0) /
+                                                1000 +
+                                              "s"
+                                            : null,
+                                        ],
+                                        [
+                                          "Damage aura",
+                                          finalStats.damageBuff
+                                            ? "+" +
+                                              Math.round(
+                                                finalStats.damageBuff * 100
+                                              ) +
+                                              "%"
+                                            : null,
+                                        ],
+                                        [
+                                          "Range aura",
+                                          finalStats.rangeBuff
+                                            ? "+" +
+                                              Math.round(
+                                                finalStats.rangeBuff * 100
+                                              ) +
+                                              "%"
+                                            : null,
+                                        ],
+                                        ["Defenders", finalGarrison?.maxTroops],
+                                        [
+                                          "Rally range",
+                                          finalGarrison?.moveRadius,
+                                        ],
+                                      ].map(([label, value]) =>
+                                        value == null ? null : (
+                                          <div key={label}>
+                                            <dt className="text-stone-400">
+                                              {label}
+                                            </dt>
+                                            <dd>{value}</dd>
+                                          </div>
+                                        )
+                                      )}
                                     </dl>
                                     {finalGarrison ? (
                                       <p className="mt-3 text-xs leading-relaxed text-emerald-200">

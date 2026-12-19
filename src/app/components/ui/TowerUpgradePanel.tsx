@@ -1088,7 +1088,7 @@ export const TowerUpgradePanel: React.FC<TowerUpgradePanelProps> = ({
                   {towerData.name}
                 </span>
                 <div className="flex">
-                  {[...Array(tower.level)].map((_, i) => (
+                  {[...Array(tower.capstone ? 5 : tower.level)].map((_, i) => (
                     <span key={i} className="text-yellow-400 text-[9px]">
                       ★
                     </span>
@@ -1124,6 +1124,12 @@ export const TowerUpgradePanel: React.FC<TowerUpgradePanelProps> = ({
             </div>
           </div>
 
+          {tower.capstone && activeUpgradePath && (
+            <div className="mb-1.5 rounded-md border border-amber-400/35 bg-amber-950/60 px-2 py-1.5 text-[10px] leading-snug text-amber-100">
+              <strong className="text-amber-300">Level 5 </strong>
+              {activeUpgradePath.capstone.effect}
+            </div>
+          )}
           {/* Buff Banner */}
           {(hasRangeBuff || hasDamageBuff || hasAttackSpeedBuff) && (
             <div className="mb-1.5 p-1 bg-gradient-to-r from-cyan-950/70 to-orange-950/70 rounded-md border border-yellow-600/40 flex items-center justify-center gap-1.5 flex-wrap">
@@ -1613,7 +1619,7 @@ export const TowerUpgradePanel: React.FC<TowerUpgradePanelProps> = ({
                   Select a road inside the rally circle. Returning defenders
                   remember this position.{" "}
                   {garrison.type === "campus_golem"
-                    ? "The golem blocks and punches ground enemies; it cannot hit flying enemies."
+                    ? "Golems block and punch ground enemies. They cannot hit flying enemies."
                     : garrison.description}
                 </p>
               </section>
@@ -1865,7 +1871,7 @@ export const TowerUpgradePanel: React.FC<TowerUpgradePanelProps> = ({
                   <div className="text-[7px] text-cyan-400/80 text-center italic">
                     {isFocusedBeam
                       ? "Continuous lock-on beam that ramps damage over time"
-                      : "Lightning bounces between up to 8 nearby enemies"}
+                      : `Lightning hits up to ${baseStats.chainTargets} enemies`}
                   </div>
                 </div>
               );
@@ -2113,7 +2119,7 @@ export const TowerUpgradePanel: React.FC<TowerUpgradePanelProps> = ({
                             Missiles
                           </div>
                           <span className="text-orange-200 font-bold text-[10px]">
-                            6-pod
+                            {tower.capstone ? 7 : 6}
                           </span>
                         </div>
                         <div className="bg-amber-950/40 p-1 rounded border border-amber-900/30 text-center">

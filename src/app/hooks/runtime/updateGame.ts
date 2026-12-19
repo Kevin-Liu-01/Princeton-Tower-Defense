@@ -60,6 +60,13 @@ import {
   applyHazardEffectToHero,
 } from "../../game/hazards";
 import {
+  advanceVolley,
+  ignite,
+  plasmaDamage,
+  rallyTroop,
+  veteranStrike,
+} from "../../game/masterworks";
+import {
   findClosestRoadPoint,
   getBarracksOwnerId,
   getImpactEffect,
@@ -134,6 +141,8 @@ import {
 import type { TowerBuffs } from "../../game/towerBuffs";
 import {
   advanceSummonRespawns,
+  nextSummonSlot,
+  queueGarrisonDeaths,
   getTowerGarrison,
 } from "../../game/towerGarrison";
 import {
@@ -2041,13 +2050,7 @@ export function updateGameTick(
   } // End of !isPaused check for enemy attacks on troops
 
   // Calculate which troops will die based on damage
-  const deathsToQueue: {
-    ownerId: string;
-    slot: number;
-    respawnPos: Position;
-    troopType: string;
-    troopId: string;
-  }[] = [];
+  const fallen: Troop[] = [];
   const troopsThatWillDie = new Set<string>();
 
   for (const troop of troops) {
@@ -2057,13 +2060,7 @@ export function updateGameTick(
       raiseHexWardGhostFromTroopDeath(troop, troop.pos);
       onTroopDeath(troop, troop.pos);
       if (troop.ownerId && !troop.ownerId.startsWith("spell")) {
-        deathsToQueue.push({
-          ownerId: troop.ownerId,
-          respawnPos: troop.userTargetPos || troop.spawnPoint || troop.pos,
-          slot: troop.spawnSlot ?? 0,
-          troopId: troop.id,
-          troopType: troop.type || "footsoldier",
-        });
+        fallen.push(troop);
       }
     }
   }
@@ -2120,54 +2117,6 @@ export function updateGameTick(
 
           return updatedTroop;
         })
-    );
-  }
-
-  // Queue respawns on towers
-  if (deathsToQueue.length > 0) {
-    const deathsByOwner = new Map<string, (typeof deathsToQueue)[number][]>();
-    deathsToQueue.forEach((death) => {
-      const ownerDeaths = deathsByOwner.get(death.ownerId);
-      if (ownerDeaths) {
-        ownerDeaths.push(death);
-      } else {
-        deathsByOwner.set(death.ownerId, [death]);
-      }
-    });
-
-    setTowers((prevTowers) =>
-      prevTowers.map((t) => {
-        const deaths = deathsByOwner.get(t.id);
-        if (!deaths || deaths.length === 0) {
-          return t;
-        }
-
-        const garrison = getTowerGarrison(t);
-        const existing = t.pendingRespawns || [];
-        const newRespawns = deaths.filter(
-          (d) => !existing.some((e) => e.slot === d.slot)
-        );
-
-        if (newRespawns.length === 0) {
-          return t;
-        }
-
-        return {
-          ...t,
-          pendingRespawns: [
-            ...existing,
-            ...newRespawns.map((d) => ({
-              respawnPos: d.respawnPos,
-              slot: d.slot,
-              timer:
-                t.type === "station"
-                  ? TROOP_RESPAWN_TIME
-                  : (garrison?.spawnInterval ?? TROOP_RESPAWN_TIME),
-              troopType: d.troopType,
-            })),
-          ],
-        };
-      })
     );
   }
 
@@ -3183,14 +3132,7 @@ export function updateGameTick(
     });
   }
   // Update troop movement - with sight-based engagement
-  const dotDeaths: {
-    ownerId: string;
-    slot: number;
-    respawnPos: Position;
-    troopType: string;
-    troopId: string;
-    pos: Position;
-  }[] = [];
+
   setTroops((prev) =>
     prev
       .filter((troop) => {
@@ -3203,14 +3145,7 @@ export function updateGameTick(
         raiseHexWardGhostFromTroopDeath(troop, troop.pos);
         onTroopDeath(troop, troop.pos);
         if (troop.ownerId && !troop.ownerId.startsWith("spell")) {
-          dotDeaths.push({
-            ownerId: troop.ownerId,
-            pos: troop.pos,
-            respawnPos: troop.userTargetPos || troop.spawnPoint || troop.pos,
-            slot: troop.spawnSlot ?? 0,
-            troopId: troop.id,
-            troopType: troop.type || "footsoldier",
-          });
+          fallen.push(troop);
         }
         return false;
       })
@@ -3590,49 +3525,6 @@ export function updateGameTick(
         return updated;
       })
   );
-  // Queue respawns for troops killed by DoT (burn/poison)
-  if (dotDeaths.length > 0) {
-    const dotDeathsByOwner = new Map<string, (typeof dotDeaths)[number][]>();
-    dotDeaths.forEach((death) => {
-      const ownerDeaths = dotDeathsByOwner.get(death.ownerId);
-      if (ownerDeaths) {
-        ownerDeaths.push(death);
-      } else {
-        dotDeathsByOwner.set(death.ownerId, [death]);
-      }
-    });
-    setTowers((prevTowers) =>
-      prevTowers.map((t) => {
-        const deaths = dotDeathsByOwner.get(t.id);
-        if (!deaths || deaths.length === 0) {
-          return t;
-        }
-        const garrison = getTowerGarrison(t);
-        const existing = t.pendingRespawns || [];
-        const newRespawns = deaths.filter(
-          (d) => !existing.some((e) => e.slot === d.slot)
-        );
-        if (newRespawns.length === 0) {
-          return t;
-        }
-        return {
-          ...t,
-          pendingRespawns: [
-            ...existing,
-            ...newRespawns.map((d) => ({
-              respawnPos: d.respawnPos,
-              slot: d.slot,
-              timer:
-                t.type === "station"
-                  ? TROOP_RESPAWN_TIME
-                  : (garrison?.spawnInterval ?? TROOP_RESPAWN_TIME),
-              troopType: d.troopType,
-            })),
-          ],
-        };
-      })
-    );
-  }
   // ========== HERO STATUS EFFECTS PROCESSING ==========
   // Skip expiry and DoT when paused so effects freeze in place
   if (hero && !hero.dead && !isPaused) {
@@ -3953,11 +3845,11 @@ export function updateGameTick(
         tower.type,
         tower.level,
         tower.upgrade,
-        tower.rangeBoost || 1,
-        tower.damageBoost || 1,
+        1,
+        1,
         tower.capstone
       );
-      const finalRange = towerStats.range * rangeMod;
+      const finalRange = towerStats.range * (tower.rangeBoost || 1) * rangeMod;
       const finalDamageMult = (tower.damageBoost || 1) * damageMod;
 
       if (
@@ -3971,12 +3863,9 @@ export function updateGameTick(
         if (pending?.length) {
           queueTowerPatch(tower.id, { pendingRespawns: pending });
         }
-        const canSpawnTroop =
-          ownedTroops.length < (towerStats.maxTroops ?? 0) &&
-          (!pending?.length || pending.some((respawn) => respawn.timer <= 0)) &&
-          !isInResetTransition;
-
-        if (canSpawnTroop) {
+        const count = towerStats.maxTroops ?? 1;
+        const slot = nextSummonSlot(count, ownedTroops, pending);
+        if (slot >= 0 && !isInResetTransition) {
           const troopType = towerStats.spawnTroopType;
           const troopData = TROOP_DATA[troopType];
           const rallyPoint =
@@ -3986,8 +3875,14 @@ export function updateGameTick(
               activeWaveSpawnPaths,
               selectedMap
             );
+          const offset = getFormationOffsets(count)[slot];
+          const targetPos = {
+            x: rallyPoint.x + offset.x,
+            y: rallyPoint.y + offset.y,
+          };
           addTroopEntities([
             {
+              spawnSlot: slot,
               facingRight: getFacingRightFromDelta(
                 rallyPoint.x - towerWorldPos.x,
                 rallyPoint.y - towerWorldPos.y
@@ -4007,16 +3902,16 @@ export function updateGameTick(
                 rallyPoint.x - towerWorldPos.x
               ),
               selected: false,
-              spawnPoint: rallyPoint,
-              targetPos: rallyPoint,
+              spawnPoint: targetPos,
+              targetPos,
               type: troopType,
-              userTargetPos: rallyPoint,
+              userTargetPos: targetPos,
               visualTier: towerStats.spawnTroopType === "campus_golem" ? 5 : 4,
             },
           ]);
           queueTowerPatch(tower.id, {
             lastSpawn: now,
-            pendingRespawns: [],
+            pendingRespawns: pending?.filter((r) => r.slot !== slot) ?? [],
             rallyPoint,
           });
           addParticles(towerWorldPos, "glow", 18);
@@ -4048,6 +3943,27 @@ export function updateGameTick(
             );
           }
 
+          if (tower.capstone && tower.upgrade === "A") {
+            amount +=
+              3 *
+              Math.min(
+                10,
+                enemyHash.getInRange(towerWorldPos, finalRange).length
+              );
+          } else if (tower.capstone && tower.upgrade === "B") {
+            setTroops((prev) =>
+              prev.map((troop) => {
+                if (distance(troop.pos, towerWorldPos) > finalRange) {
+                  return troop;
+                }
+                const healed = rallyTroop(troop);
+                if (healed !== troop) {
+                  addParticles(troop.pos, "heal", 5);
+                }
+                return healed;
+              })
+            );
+          }
           addPawPoints(amount);
           // Add eating club income event for HUD animation
           setEatingClubIncomeEvents((prev) => [
@@ -4073,7 +3989,6 @@ export function updateGameTick(
         // are now handled in the DYNAMIC BUFF REGISTRATION section above
         // which runs every frame and properly calculates stacking buffs
       } else if (tower.type === "library") {
-        let appliedSlow = false;
         let appliedDamage = false;
 
         // OPTIMIZED: Batch all library slow/damage effects into a single setEnemies call
@@ -4094,6 +4009,7 @@ export function updateGameTick(
           tower.level === 4 &&
           tower.upgrade === "B" &&
           now - lastFreezeCheck > blizzardFreezeInterval;
+        const shatter = tower.capstone && shouldCheckBlizzardFreeze;
         const shouldApplyBlizzardFreeze =
           shouldCheckBlizzardFreeze &&
           Math.random() < (towerStats.stunChance ?? 0.25);
@@ -4102,27 +4018,12 @@ export function updateGameTick(
           tower.upgrade === "A" &&
           now - tower.lastAttack > libraryDamageInterval;
         const arcaneDamage = 8 * finalDamageMult;
-        const earthquakeDamage = towerStats.damage;
+        const earthquakeDamage = towerStats.damage * (tower.damageBoost || 1);
 
-        // Collect enemy IDs affected by this tower for batched update
-        const affectedEnemyIds = new Set<string>();
-        const enemyDistances = new Map<
-          string,
-          { dist: number; pos: Position }
-        >();
-
-        for (const e of enemies) {
-          const enemyPos = getEnemyPosCached(e);
-          const dist = distance(towerWorldPos, enemyPos);
-          if (dist <= finalRange) {
-            affectedEnemyIds.add(e.id);
-            enemyDistances.set(e.id, { dist, pos: enemyPos });
-            appliedSlow = true;
-          }
-        }
-
-        // Single batched update for all affected enemies
-        if (affectedEnemyIds.size > 0) {
+        const affected = enemyHash.getInRange(towerWorldPos, finalRange);
+        const appliedSlow = affected.length > 0;
+        if (appliedSlow) {
+          const affectedEnemyIds = new Set(affected.map((e) => e.id));
           let bountyEarned = 0;
           let bountyHadGoldAura = false;
           const particlePositions: Position[] = [];
@@ -4134,7 +4035,18 @@ export function updateGameTick(
                 if (!affectedEnemyIds.has(enemy.id)) {
                   return enemy;
                 }
-                const info = enemyDistances.get(enemy.id)!;
+                if (
+                  !shatter &&
+                  !shouldApplyArcaneDamage &&
+                  !shouldApplyEarthquakeDamage &&
+                  !shouldApplyBlizzardFreeze &&
+                  enemy.slowSource === "library" &&
+                  enemy.slowed &&
+                  enemy.slowIntensity === slowAmount &&
+                  enemy.slowEffect === slowAmount
+                ) {
+                  return enemy;
+                }
 
                 const newEnemy = { ...enemy };
 
@@ -4144,10 +4056,29 @@ export function updateGameTick(
                 newEnemy.slowIntensity = slowAmount;
                 newEnemy.slowSource = "library";
 
+                if (shatter && enemy.frozen) {
+                  const damage = getEnemyDamageTaken(
+                    enemy,
+                    100 * finalDamageMult
+                  );
+                  const pos = getEnemyPosCached(enemy);
+                  emitDamageNumber(pos, damage, "tower");
+                  newEnemy.hp -= damage;
+                  if (newEnemy.hp <= 0) {
+                    onEnemyKill(enemy, pos, 10);
+                    return null;
+                  }
+                  newEnemy.lastDamageTaken = now;
+                  newEnemy.damageFlash = 150;
+                  addParticles(pos, "spark", 4);
+                }
                 // Blizzard freeze
                 if (shouldApplyBlizzardFreeze) {
                   newEnemy.frozen = true;
-                  newEnemy.stunUntil = now + (towerStats.stunDuration ?? 2000);
+                  newEnemy.stunUntil = Math.max(
+                    enemy.stunUntil,
+                    now + (towerStats.stunDuration ?? 2000)
+                  );
                   newEnemy.slowIntensity = 1;
                 }
 
@@ -4164,7 +4095,7 @@ export function updateGameTick(
                       : 0;
                     bountyEarned += baseBounty + goldBonus;
                     bountyHadGoldAura = bountyHadGoldAura || !!enemy.goldAura;
-                    sparkPositions.push(info.pos);
+                    sparkPositions.push(getEnemyPosCached(enemy));
                     const eDeathData = ENEMY_DATA[enemy.type];
                     const arcaneRegionColors =
                       REGION_THEMES[
@@ -4180,7 +4111,7 @@ export function updateGameTick(
                         enemyType: enemy.type,
                         id: generateId("fx"),
                         isFlying: eDeathData.flying,
-                        pos: info.pos,
+                        pos: getEnemyPosCached(enemy),
                         progress: 0,
                         regionGroundColors: arcaneRegionColors,
                         size: eDeathData.size,
@@ -4208,7 +4139,7 @@ export function updateGameTick(
                       : 0;
                     bountyEarned += baseBounty + goldBonus;
                     bountyHadGoldAura = bountyHadGoldAura || !!enemy.goldAura;
-                    particlePositions.push(info.pos);
+                    particlePositions.push(getEnemyPosCached(enemy));
                     const eDeathData2 = ENEMY_DATA[enemy.type];
                     const quakeRegionColors =
                       REGION_THEMES[
@@ -4224,7 +4155,7 @@ export function updateGameTick(
                         enemyType: enemy.type,
                         id: generateId("fx"),
                         isFlying: eDeathData2.flying,
-                        pos: info.pos,
+                        pos: getEnemyPosCached(enemy),
                         progress: 0,
                         regionGroundColors: quakeRegionColors,
                         size: eDeathData2.size,
@@ -4249,11 +4180,7 @@ export function updateGameTick(
           sparkPositions.forEach((pos) => addParticles(pos, "spark", 6));
         }
         // Continuous slow field visual effect
-        if (
-          enemies.some(
-            (e) => distance(towerWorldPos, getEnemyPosCached(e)) <= finalRange
-          )
-        ) {
+        if (appliedSlow) {
           const effectType =
             tower.level === 4 && tower.upgrade === "B"
               ? "freezeField"
@@ -4562,8 +4489,11 @@ export function updateGameTick(
         const isGatling = tower.level === 4 && tower.upgrade === "A";
         const isFlamethrower = tower.level === 4 && tower.upgrade === "B";
 
-        // Only the leading enemy is needed; splash/chain damage is resolved separately.
-        const validEnemies = getEnemiesInRange(towerWorldPos, finalRange, 1);
+        const validEnemies = getEnemiesInRange(
+          towerWorldPos,
+          finalRange,
+          tower.capstone && isGatling && tower.volleyCharge === 4 ? 3 : 1
+        );
 
         // Continuously track target even when not firing
         if (validEnemies.length > 0) {
@@ -4584,14 +4514,7 @@ export function updateGameTick(
           });
         }
 
-        const cannonStats = calculateTowerStats(
-          tower.type,
-          tower.level,
-          tower.upgrade,
-          1,
-          1,
-          tower.capstone
-        );
+        const cannonStats = towerStats;
         const attackCooldown = cannonStats.attackSpeed;
         const effectiveAttackCooldown =
           gameSpeed > 0
@@ -4605,6 +4528,57 @@ export function updateGameTick(
           const targetPos = getEnemyPosCached(target);
           const targetAimPos = getEnemyAimPosCached(target);
           const damage = cannonStats.damage * finalDamageMult;
+          if (tower.capstone && isGatling) {
+            const volley = advanceVolley(tower, 5);
+            queueTowerPatch(tower.id, { volleyCharge: volley.charge });
+            if (volley.ready) {
+              for (const extra of validEnemies.slice(1)) {
+                const pos = getEnemyPosCached(extra);
+                queueTowerEnemyMutation(extra.id, (enemy) => {
+                  const hit = getEnemyDamageTaken(enemy, damage * 0.75);
+                  emitDamageNumber(pos, hit, "tower");
+                  if (enemy.hp <= hit) {
+                    onEnemyKill(enemy, pos, 6);
+                    return null;
+                  }
+                  return {
+                    ...enemy,
+                    hp: enemy.hp - hit,
+                    damageFlash: DAMAGE_FLASH_SHORT_MS,
+                  };
+                });
+                queuedTowerProjectiles.push({
+                  id: generateId("ricochet"),
+                  type: "bullet",
+                  from: targetAimPos,
+                  to: getEnemyAimPosCached(extra),
+                  progress: 0,
+                  rotation: Math.atan2(
+                    pos.y - targetPos.y,
+                    pos.x - targetPos.x
+                  ),
+                });
+              }
+            }
+          }
+          if (tower.capstone && isFlamethrower) {
+            for (const extra of getEnemiesInRange(
+              targetPos,
+              100,
+              4,
+              (e) => e.id !== target.id
+            )) {
+              queueTowerEnemyMutation(extra.id, (enemy) => ({
+                ...enemy,
+                ...ignite(
+                  enemy,
+                  now,
+                  cannonStats.burnDamage ?? 15,
+                  cannonStats.burnDuration ?? 4500
+                ),
+              }));
+            }
+          }
           queueTowerEnemyMutation(target.id, (enemy) => {
             const actualDmg = getEnemyDamageTaken(enemy, damage);
             emitDamageNumber(targetPos, actualDmg, "tower");
@@ -4660,14 +4634,7 @@ export function updateGameTick(
       } else if (tower.type === "lab") {
         // All levels chain; L4A (Focused Beam) is the only non-chain path
         const isFocusedBeam = tower.level === 4 && tower.upgrade === "A";
-        const labStats = calculateTowerStats(
-          tower.type,
-          tower.level,
-          tower.upgrade,
-          1,
-          1,
-          tower.capstone
-        );
+        const labStats = towerStats;
         const attackCooldown = labStats.attackSpeed;
         const effectiveLabCooldown =
           gameSpeed > 0
@@ -4722,16 +4689,32 @@ export function updateGameTick(
                 )
               : [target];
             const chainDamage = shouldChain ? damage * 0.7 : damage;
+            const surge =
+              tower.capstone && shouldChain ? advanceVolley(tower, 4) : null;
+            if (surge) {
+              queueTowerPatch(tower.id, { volleyCharge: surge.charge });
+            }
             chainTargets.forEach((chainTarget) => {
               queueTowerEnemyMutation(chainTarget.id, (enemy) => {
-                const actualDmg = getEnemyDamageTaken(enemy, chainDamage);
+                const hit = getEnemyDamageTaken(enemy, chainDamage);
+                const actualDmg =
+                  tower.capstone && isFocusedBeam
+                    ? plasmaDamage(enemy, hit)
+                    : hit;
                 emitDamageNumber(getEnemyPosCached(enemy), actualDmg, "tower");
                 const newHp = enemy.hp - actualDmg;
                 if (newHp <= 0) {
                   onEnemyKill(enemy, getEnemyPosCached(enemy), 8, "lightning");
                   return null;
                 }
-                return { ...enemy, damageFlash: DAMAGE_FLASH_MS, hp: newHp };
+                return {
+                  ...enemy,
+                  stunUntil: surge?.ready
+                    ? Math.max(enemy.stunUntil, now + 1000)
+                    : enemy.stunUntil,
+                  damageFlash: DAMAGE_FLASH_MS,
+                  hp: newHp,
+                };
               });
             });
             const dx = targetAimPos.x - towerWorldPos.x;
@@ -4752,9 +4735,8 @@ export function updateGameTick(
               entityCountsRef.current.effects +
               entityCountsRef.current.projectiles * 0.7 +
               entityCountsRef.current.enemies * 0.35;
-            const maxVisualChainLinks = isLevel4
-              ? numChainTargets
-              : lightningVisualPressure > 240
+            const maxVisualChainLinks =
+              lightningVisualPressure > 240
                 ? 1
                 : lightningVisualPressure > 180
                   ? 2
@@ -4765,7 +4747,8 @@ export function updateGameTick(
               0,
               maxVisualChainLinks
             );
-            const desiredRealMs = isFocusedBeam ? 250 : 420;
+            const desiredRealMs =
+              lightningVisualPressure > 120 ? 180 : isFocusedBeam ? 250 : 420;
             const gsCompensation = Math.max(1, gameSpeed);
             const lightningFxDuration = desiredRealMs * gsCompensation;
             const lightningIntensityScale = isLevel4
@@ -4844,14 +4827,7 @@ export function updateGameTick(
         // Arch tower - sonic attacks
         // Crescendo mechanic: builds stacks on consecutive attacks
         const isShockwave = tower.level === 4 && tower.upgrade === "A";
-        const archStats = calculateTowerStats(
-          tower.type,
-          tower.level,
-          tower.upgrade,
-          1,
-          1,
-          tower.capstone
-        );
+        const archStats = towerStats;
         const maxStacks = archStats.crescendoMaxStacks || 4;
         const speedMult = archStats.crescendoSpeedMult || 0.92;
         const damageMult = archStats.crescendoDamageMult || 0.05;
@@ -4908,10 +4884,69 @@ export function updateGameTick(
                 hp: newHp,
               };
               if (isShockwave && Math.random() < (archStats.stunChance ?? 0)) {
-                updates.stunUntil = now + (archStats.stunDuration ?? 1000);
+                updates.stunUntil = Math.max(
+                  enemy.stunUntil,
+                  now + (archStats.stunDuration ?? 1000)
+                );
               }
               return { ...enemy, ...updates };
             });
+            if (tower.capstone) {
+              const volley = advanceVolley(tower, isShockwave ? 6 : 8);
+              queueTowerPatch(tower.id, { volleyCharge: volley.charge });
+              if (volley.ready) {
+                const echoes = getEnemiesInRange(
+                  towerWorldPos,
+                  finalRange,
+                  isShockwave ? undefined : 4,
+                  (e) => isShockwave || e.id !== target.id
+                );
+                for (const echo of echoes) {
+                  queueTowerEnemyMutation(echo.id, (enemy) => {
+                    if (isShockwave) {
+                      return {
+                        ...enemy,
+                        stunUntil: Math.max(now + 1600, enemy.stunUntil),
+                      };
+                    }
+                    const pos = getEnemyPosCached(enemy);
+                    const hit = getEnemyDamageTaken(enemy, damage);
+                    emitDamageNumber(pos, hit, "tower");
+                    if (hit >= enemy.hp) {
+                      onEnemyKill(enemy, pos, 8, "sonic");
+                      return null;
+                    }
+                    return {
+                      ...enemy,
+                      hp: enemy.hp - hit,
+                      damageFlash: DAMAGE_FLASH_MS,
+                    };
+                  });
+                  if (!isShockwave) {
+                    queuedTowerEffects.push({
+                      id: generateId("echo"),
+                      type: "music_notes",
+                      towerId: tower.id,
+                      pos: towerWorldPos,
+                      targetPos: getEnemyAimPosCached(echo),
+                      size: finalRange,
+                      progress: 0,
+                      noteIndex: 0,
+                    });
+                  }
+                }
+                if (isShockwave) {
+                  queuedTowerEffects.push({
+                    id: generateId("bell"),
+                    type: "shockwave",
+                    pos: towerWorldPos,
+                    size: finalRange,
+                    progress: 0,
+                    duration: 650,
+                  });
+                }
+              }
+            }
             const nextStacks = Math.min(currentStacks + 1, maxStacks);
             const dx = targetAimPos.x - towerWorldPos.x;
             const dy = targetAimPos.y - towerWorldPos.y;
@@ -4932,7 +4967,10 @@ export function updateGameTick(
               type: "sonic",
             });
             const targetPos = getEnemyAimPosCached(target);
-            const noteCount = 3 + Math.floor(crescendoRatio * 4);
+            const noteCount =
+              entityCountsRef.current.enemies > 100
+                ? 2
+                : 3 + Math.floor(crescendoRatio * 4);
             for (let n = 0; n < noteCount; n++) {
               queuedTowerEffects.push({
                 id: generateId("note"),
@@ -4954,14 +4992,7 @@ export function updateGameTick(
         const isMissileBattery = tower.level === 4 && tower.upgrade === "A";
         const isEmberFoundry = tower.level === 4 && tower.upgrade === "B";
 
-        const mortarStats = calculateTowerStats(
-          tower.type,
-          tower.level,
-          tower.upgrade,
-          1,
-          1,
-          tower.capstone
-        );
+        const mortarStats = towerStats;
         const attackCooldown = mortarStats.attackSpeed;
         const effectiveAttackCooldown =
           gameSpeed > 0
@@ -5006,7 +5037,7 @@ export function updateGameTick(
           queueTowerPatch(tower.id, { rotation: trackRotation });
 
           if (now - tower.lastAttack > effectiveAttackCooldown) {
-            const missileCount = 6;
+            const missileCount = tower.capstone ? 7 : 6;
             const barrelOrigin = getMortarBarrelOrigin(
               towerWorldPos,
               missileTarget,
@@ -5018,7 +5049,8 @@ export function updateGameTick(
             for (let i = 0; i < missileCount; i++) {
               const circleAngle =
                 (i / missileCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.6;
-              const radiusJitter = impactRadius * (0.4 + Math.random() * 0.6);
+              const radiusJitter =
+                i === 6 ? 0 : impactRadius * (0.4 + Math.random() * 0.6);
               const targetPos = {
                 x: missileTarget.x + Math.cos(circleAngle) * radiusJitter,
                 y: missileTarget.y + Math.sin(circleAngle) * radiusJitter,
@@ -5030,7 +5062,7 @@ export function updateGameTick(
                 aoeRadius: splashRadius * 0.75,
                 arcHeight: 130 + i * 15,
                 color: "#ff2200",
-                damage: damage * 0.35,
+                damage: damage * (i === 6 ? 0.7 : 0.35),
                 elevation: barrelOrigin.elevation,
                 from: barrelOrigin.from,
                 id: generateId("msl"),
@@ -5066,7 +5098,7 @@ export function updateGameTick(
             });
 
             if (now - tower.lastAttack > effectiveAttackCooldown) {
-              const missileCount = 6;
+              const missileCount = tower.capstone ? 7 : 6;
               const barrelOrigin = getMortarBarrelOrigin(
                 towerWorldPos,
                 autoPos,
@@ -5079,7 +5111,8 @@ export function updateGameTick(
                 const circleAngle =
                   (i / missileCount) * Math.PI * 2 +
                   (Math.random() - 0.5) * 0.6;
-                const radiusJitter = impactRadius * (0.4 + Math.random() * 0.6);
+                const radiusJitter =
+                  i === 6 ? 0 : impactRadius * (0.4 + Math.random() * 0.6);
                 const targetPos = {
                   x: autoPos.x + Math.cos(circleAngle) * radiusJitter,
                   y: autoPos.y + Math.sin(circleAngle) * radiusJitter,
@@ -5091,7 +5124,7 @@ export function updateGameTick(
                   aoeRadius: splashRadius * 0.75,
                   arcHeight: 130 + i * 15,
                   color: "#ff2200",
-                  damage: damage * 0.35,
+                  damage: damage * (i === 6 ? 0.7 : 0.35),
                   elevation: barrelOrigin.elevation,
                   from: barrelOrigin.from,
                   id: generateId("msl"),
@@ -5166,6 +5199,7 @@ export function updateGameTick(
                   arcHeight: 100 + i * 15,
                   color: "#ff4400",
                   damage: damage * 0.55,
+                  pyre: tower.capstone,
                   burnDamage: mortarStats.burnDamage,
                   burnDuration: mortarStats.burnDuration,
                   elevation: emberBarrel.elevation,
@@ -5239,14 +5273,7 @@ export function updateGameTick(
           const target = validEnemies[0];
           const targetPos = getEnemyPosCached(target);
           const targetAimPos = getEnemyAimPosCached(target);
-          const genericStats = calculateTowerStats(
-            tower.type,
-            tower.level,
-            tower.upgrade,
-            1,
-            1,
-            tower.capstone
-          );
+          const genericStats = towerStats;
           const damage = genericStats.damage * finalDamageMult;
           queueTowerEnemyMutation(target.id, (enemy) => {
             const newHp = enemy.hp - getEnemyDamageTaken(enemy, damage);
@@ -5789,12 +5816,13 @@ export function updateGameTick(
         (troop.attackAnim ?? 0) === 0 &&
         now - lastAttack > effectiveTroopCooldown
       ) {
+        const veteran = veteranStrike(troop);
         const canHitFlying =
           troop.overrideCanTargetFlying ?? troopData.canTargetFlying ?? false;
         const validEnemies = getEnemiesInRange(
           troop.pos,
           attackRange,
-          1,
+          veteran === "split" ? 2 : 1,
           (enemy) => !ENEMY_DATA[enemy.type].flying || canHitFlying
         );
         if (validEnemies.length > 0) {
@@ -5816,16 +5844,37 @@ export function updateGameTick(
             troop.ownerType === "spell" &&
             (troop.visualTier ?? 0) >= 5;
           // Apply damage immediately (projectile is just visual)
-          queueTroopEnemyMutation(target.id, (enemy) => {
-            const actualDmg = getEnemyDamageTaken(enemy, troopDamage);
-            emitDamageNumber(targetPos, actualDmg, "troop");
-            const newHp = enemy.hp - actualDmg;
-            if (newHp <= 0) {
-              onEnemyKill(enemy, targetPos);
-              return null;
+          for (const struck of validEnemies) {
+            const pos = getEnemyPosCached(struck);
+            queueTroopEnemyMutation(struck.id, (enemy) => {
+              const actualDmg = getEnemyDamageTaken(enemy, troopDamage);
+              emitDamageNumber(pos, actualDmg, "troop");
+              const newHp = enemy.hp - actualDmg;
+              if (newHp <= 0) {
+                onEnemyKill(enemy, pos);
+                return null;
+              }
+              return {
+                ...enemy,
+                stunUntil:
+                  veteran === "bash"
+                    ? Math.max(enemy.stunUntil, now + 600)
+                    : enemy.stunUntil,
+                damageFlash: 200,
+                hp: newHp,
+              };
+            });
+            if (struck !== target) {
+              queuedTroopProjectiles.push({
+                id: generateId("split"),
+                from: troop.pos,
+                to: getEnemyAimPosCached(struck),
+                progress: 0,
+                type: "spear",
+                rotation: Math.atan2(pos.y - troop.pos.y, pos.x - troop.pos.x),
+              });
             }
-            return { ...enemy, damageFlash: 200, hp: newHp };
-          });
+          }
 
           // Add melee attack visual effect for non-ranged troops
           if (!useRangedAttack) {
@@ -6021,6 +6070,7 @@ export function updateGameTick(
         damage: number;
       }[] = [];
       const mortarAoEEvents: {
+        pyre?: boolean;
         center: Position;
         radius: number;
         damage: number;
@@ -6116,6 +6166,7 @@ export function updateGameTick(
             type: impactEffectType,
           });
           mortarAoEEvents.push({
+            pyre: proj.pyre,
             burnDamage: proj.burnDamage,
             burnDuration: proj.burnDuration,
             center: proj.to,
@@ -6166,6 +6217,7 @@ export function updateGameTick(
               const newHp = troop.hp - totalDamage;
               if (newHp <= 0) {
                 onTroopDeath(troop, troop.pos);
+                fallen.push(troop);
                 return null;
               }
               return { ...troop, hp: newHp, lastCombatTime: nowMs };
@@ -6187,7 +6239,14 @@ export function updateGameTick(
               const dist = distance(enemyPos, aoe.center);
               if (dist <= aoe.radius) {
                 const falloff = 1 - (dist / aoe.radius) * 0.4;
-                totalDamage += getEnemyDamageTaken(enemy, aoe.damage * falloff);
+                totalDamage += getEnemyDamageTaken(
+                  enemy,
+                  aoe.damage *
+                    falloff *
+                    (aoe.pyre && enemy.burning && (enemy.burnUntil ?? 0) > nowMs
+                      ? 2
+                      : 1)
+                );
                 if ((aoe.burnDamage ?? 0) > burnDamage) {
                   burnDamage = aoe.burnDamage ?? 0;
                   burnDuration = aoe.burnDuration ?? 0;
@@ -6242,6 +6301,9 @@ export function updateGameTick(
 
       return nextProjectiles;
     });
+  }
+  if (fallen.length) {
+    setTowers((prev) => queueGarrisonDeaths(prev, fallen, TROOP_RESPAWN_TIME));
   }
   // Update effects - with hard cap (throttled to reduce state updates)
   effectsUpdateAccumulator.current += deltaTime;

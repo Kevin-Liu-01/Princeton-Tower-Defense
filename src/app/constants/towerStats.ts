@@ -130,7 +130,7 @@ export const TOWER_STATS: Record<string, TowerStatsDefinition> = {
         capstone: {
           cost: 850,
           description: "Blair's bells shake the whole battlefield",
-          effect: "50% stun chance, 1.6s stuns, and ten crescendo stacks",
+          effect: "Every 6th toll stuns all enemies in range for 1.6s.",
           name: "The Great Bell",
           stats: {
             crescendoMaxStacks: 10,
@@ -159,7 +159,8 @@ export const TOWER_STATS: Record<string, TowerStatsDefinition> = {
         capstone: {
           cost: 900,
           description: "A finale that never loses the beat",
-          effect: "Fourteen stacks with faster, harder crescendo attacks",
+          effect:
+            "Every 8th note echoes for full damage on up to 4 other enemies.",
           name: "Orange Key Finale",
           stats: {
             crescendoDamageMult: 0.075,
@@ -217,7 +218,7 @@ export const TOWER_STATS: Record<string, TowerStatsDefinition> = {
         capstone: {
           cost: 800,
           description: "A rotary salute loud enough for Cannon Green",
-          effect: "Faster fire, longer range, and heavier rounds",
+          effect: "Every 5th shot splits into two 75% damage ricochets.",
           name: "Cannon Green Salute",
           stats: { attackSpeed: 110, damage: 58, range: 400 },
         },
@@ -235,7 +236,7 @@ export const TOWER_STATS: Record<string, TowerStatsDefinition> = {
         capstone: {
           cost: 850,
           description: "The Nassau lion breathes an unbroken river of fire",
-          effect: "Stronger flames burn for 4.5 seconds in a wider cone",
+          effect: "Flames ignite up to 4 nearby enemies for 4.5s.",
           name: "Nassau Dragon",
           stats: {
             burnDamage: 28,
@@ -295,7 +296,8 @@ export const TOWER_STATS: Record<string, TowerStatsDefinition> = {
         capstone: {
           cost: 950,
           description: "Compound interest becomes a campus institution",
-          effect: "70 PP every 4.5s with stronger global and range bonuses",
+          effect:
+            "Every payout grants 3 extra PP per enemy nearby, up to 30 PP.",
           name: "Endowment Eternal",
           stats: {
             bonusIncomeMultiplier: 0.18,
@@ -321,7 +323,8 @@ export const TOWER_STATS: Record<string, TowerStatsDefinition> = {
         capstone: {
           cost: 900,
           description: "A legendary senior knight answers every call",
-          effect: "24% damage aura and one respawning Bicker Knight",
+          effect:
+            "Summons a Bicker Knight. Every payout heals nearby troops for 20% of max HP.",
           name: "The Bicker Legion",
           stats: {
             damageBuff: 0.24,
@@ -381,7 +384,7 @@ export const TOWER_STATS: Record<string, TowerStatsDefinition> = {
         capstone: {
           cost: 900,
           description: "A defended thesis written in coherent plasma",
-          effect: "Longer beam range and a steeper lock-on damage ramp",
+          effect: "The beam executes non-boss enemies at or below 12% HP.",
           name: "Plasma Thesis",
           stats: {
             damage: 18,
@@ -408,7 +411,8 @@ export const TOWER_STATS: Record<string, TowerStatsDefinition> = {
         capstone: {
           cost: 900,
           description: "Every alum conducts the spark to the next",
-          effect: "Lightning chains through ten targets over longer hops",
+          effect:
+            "Every 4th discharge stuns the entire lightning chain for 1s.",
           name: "Tesla Alumni Network",
           stats: {
             chainRange: 210,
@@ -462,13 +466,14 @@ export const TOWER_STATS: Record<string, TowerStatsDefinition> = {
       A: {
         capstone: {
           cost: 950,
-          description: "Firestone awakens a guardian carved from Nassau stone",
+          description:
+            "Firestone awakens two guardians carved from Nassau stone",
           effect:
-            "One mighty campus golem blocks enemies beside stronger quakes",
+            "Two stone golems guard the road. Each returns 14s after falling.",
           name: "FitzRandolph Golem",
           stats: {
             damage: 55,
-            maxTroops: 1,
+            maxTroops: 2,
             range: 360,
             slowAmount: 0.52,
             spawnInterval: 14_000,
@@ -492,7 +497,8 @@ export const TOWER_STATS: Record<string, TowerStatsDefinition> = {
         capstone: {
           cost: 950,
           description: "The rare books room exhales a permanent deep winter",
-          effect: "Wider slow field with 38% chance for 2.6s freezes",
+          effect:
+            "Every 1.8s, shatter frozen enemies for 100 damage before rolling a new freeze.",
           name: "Firestone Deep Freeze",
           stats: {
             attackSpeed: 900,
@@ -549,7 +555,8 @@ export const TOWER_STATS: Record<string, TowerStatsDefinition> = {
         capstone: {
           cost: 1000,
           description: "A pyrotechnic reunion delivered by precision ordnance",
-          effect: "Faster barrages with 190 damage and a massive blast radius",
+          effect:
+            "Each volley ends with a double-damage missile at the aim point.",
           name: "Reunions Barrage",
           stats: {
             attackSpeed: 3300,
@@ -573,7 +580,8 @@ export const TOWER_STATS: Record<string, TowerStatsDefinition> = {
         capstone: {
           cost: 1000,
           description: "Prospect Avenue's furnaces turn the road to cinders",
-          effect: "Larger ember fields burn for 42 damage over five seconds",
+          effect:
+            "Burning enemies take double impact damage from ember shells.",
           name: "Prospect Pyre",
           stats: {
             attackSpeed: 2100,
@@ -633,7 +641,7 @@ export const TOWER_STATS: Record<string, TowerStatsDefinition> = {
         capstone: {
           cost: 900,
           description: "Veteran centaurs lead the P-rade at full gallop",
-          effect: "Four centaur vanguards deploy and return more quickly",
+          effect: "Four veteran centaurs shoot two targets per volley.",
           name: "P-rade Vanguard",
           stats: { maxTroops: 4, spawnInterval: 3000 },
         },
@@ -650,7 +658,7 @@ export const TOWER_STATS: Record<string, TowerStatsDefinition> = {
         capstone: {
           cost: 950,
           description: "The FitzRandolph gate opens for the final charge",
-          effect: "Four royal lancers deploy with accelerated reinforcements",
+          effect: "Four royal lancers stun their target for 0.6s on every hit.",
           name: "FitzRandolph Lancers",
           stats: { maxTroops: 4, spawnInterval: 4200 },
         },

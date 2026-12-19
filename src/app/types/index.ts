@@ -92,6 +92,7 @@ export interface Tower {
   level: 1 | 2 | 3 | 4;
   upgrade?: TowerUpgrade;
   capstone?: boolean;
+  volleyCharge?: number;
   lastAttack: number;
   rotation: number;
   target?: string;
@@ -713,6 +714,7 @@ export type ProjectileType =
 
 // Projectile
 export interface Projectile {
+  pyre?: boolean;
   id: string;
   from: Position;
   to: Position;
