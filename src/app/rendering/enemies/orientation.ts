@@ -8,14 +8,26 @@ export type HorizontalFacing = "left" | "right";
  * scattered double-mirror exceptions in the scene renderer.
  */
 const ENEMY_NATIVE_FACING: Partial<Record<EnemyType, HorizontalFacing>> = {
+  athlete: "right",
+  basilisk: "right",
+  black_guard: "right",
   catapult: "right",
   crossbowman: "right",
+  dark_knight: "right",
+  death_knight: "right",
   dire_wolf: "right",
+  giant_toad: "right",
+  ice_witch: "right",
   mammoth: "right",
+  revenant: "right",
   salamander: "right",
+  scarab: "right",
+  skeleton_footman: "right",
+  skeleton_knight: "right",
   timber_wolf: "right",
   vine_serpent: "right",
   volcanic_drake: "right",
+  zombie_spitter: "right",
 };
 
 const DEFAULT_ENEMY_NATIVE_FACING: HorizontalFacing = "left";

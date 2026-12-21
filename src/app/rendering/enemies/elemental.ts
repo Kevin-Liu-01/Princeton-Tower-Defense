@@ -37,6 +37,37 @@ export function drawThornwalkerEnemy(
   const heartbeatPulse = heartbeat > 0.8 ? (heartbeat - 0.8) * 5 : 0;
   const thornExtend = isAttacking ? attackPhase * 0.6 : 0;
 
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y - size * 0.1,
+    size,
+    time,
+    zoom,
+    {
+      bobAmt: 0.03,
+      bobSpeed: 2.5,
+      color: "#22c55e",
+      colorAlt: "#2d3a1a",
+      count: 5,
+      orbitRadius: 0.4,
+      orbitSpeed: 0.8,
+      rotateWithOrbit: true,
+      segmentSize: 0.035,
+      shape: "shard",
+    }
+  );
+  const drawNearDebris = drawOrbitingDebris(ctx, x, y, size, time, zoom, {
+    color: "#84cc16",
+    count: 4,
+    glowColor: "rgba(132, 204, 22, 0.3)",
+    maxRadius: 0.55,
+    minRadius: 0.35,
+    particleSize: 0.015,
+    speed: 1.5,
+    trailLen: 2,
+  });
+
   // Twisted roots gripping the ground
   ctx.strokeStyle = bodyColorDark;
   ctx.lineWidth = 3 * zoom;
@@ -879,30 +910,10 @@ export function drawThornwalkerEnemy(
   });
 
   // Floating thorn/leaf shards
-  drawShiftingSegments(ctx, x, y - size * 0.1, size, time, zoom, {
-    bobAmt: 0.03,
-    bobSpeed: 2.5,
-    color: "#22c55e",
-    colorAlt: "#2d3a1a",
-    count: 5,
-    orbitRadius: 0.4,
-    orbitSpeed: 0.8,
-    rotateWithOrbit: true,
-    segmentSize: 0.035,
-    shape: "shard",
-  });
+  drawNearShards();
 
   // Nature orbiting debris
-  drawOrbitingDebris(ctx, x, y, size, time, zoom, {
-    color: "#84cc16",
-    count: 4,
-    glowColor: "rgba(132, 204, 22, 0.3)",
-    maxRadius: 0.55,
-    minRadius: 0.35,
-    particleSize: 0.015,
-    speed: 1.5,
-    trailLen: 2,
-  });
+  drawNearDebris();
 
   // Thorn glow pulsing on extended thorns
   ctx.save();
@@ -1148,6 +1159,45 @@ export function drawSandwormEnemy(
     0.3 + Math.sin(time * 4) * 0.15 + (isAttacking ? attackPhase * 0.3 : 0);
   const bodyWave = Math.sin(time * 2);
   const attackRear = isAttacking ? attackPhase * 0.25 : 0;
+
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y + size * 0.1,
+    size,
+    time,
+    zoom,
+    {
+      bobAmt: 0.04,
+      bobSpeed: 2,
+      color: "rgba(194, 143, 64, 0.6)",
+      colorAlt: "rgba(161, 98, 7, 0.5)",
+      count: 6,
+      orbitRadius: 0.45,
+      orbitSpeed: 0.7,
+      rotateWithOrbit: false,
+      segmentSize: 0.03,
+      shape: "circle",
+    }
+  );
+  const drawNearDebris = drawOrbitingDebris(
+    ctx,
+    x,
+    y + size * 0.2,
+    size,
+    time,
+    zoom,
+    {
+      color: "#92400e",
+      count: 5,
+      glowColor: "rgba(161, 98, 7, 0.3)",
+      maxRadius: 0.5,
+      minRadius: 0.3,
+      particleSize: 0.018,
+      speed: 1.2,
+      trailLen: 2,
+    }
+  );
 
   // Ground crack/disturbance effect beneath
   ctx.strokeStyle = `rgba(80, 50, 20, ${0.4 + Math.sin(time * 2) * 0.1})`;
@@ -1789,30 +1839,10 @@ export function drawSandwormEnemy(
   });
 
   // Shifting sand segments
-  drawShiftingSegments(ctx, x, y + size * 0.1, size, time, zoom, {
-    bobAmt: 0.04,
-    bobSpeed: 2,
-    color: "rgba(194, 143, 64, 0.6)",
-    colorAlt: "rgba(161, 98, 7, 0.5)",
-    count: 6,
-    orbitRadius: 0.45,
-    orbitSpeed: 0.7,
-    rotateWithOrbit: false,
-    segmentSize: 0.03,
-    shape: "circle",
-  });
+  drawNearShards();
 
   // Earth-colored orbiting debris
-  drawOrbitingDebris(ctx, x, y + size * 0.2, size, time, zoom, {
-    color: "#92400e",
-    count: 5,
-    glowColor: "rgba(161, 98, 7, 0.3)",
-    maxRadius: 0.5,
-    minRadius: 0.3,
-    particleSize: 0.018,
-    speed: 1.2,
-    trailLen: 2,
-  });
+  drawNearDebris();
 
   // Attack: ground shockwave ripple + maw flare
   if (isAttacking) {
@@ -1997,6 +2027,27 @@ export function drawFrostlingEnemy(
   const shimmer =
     0.6 + Math.sin(time * 5) * 0.3 + (isAttacking ? attackPhase * 0.3 : 0);
   const frostSwirl = time * 2;
+
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y + floatOffset,
+    size,
+    time,
+    zoom,
+    {
+      bobAmt: 0.03,
+      bobSpeed: 3,
+      color: "rgba(224, 242, 254, 0.8)",
+      colorAlt: "rgba(186, 230, 253, 0.7)",
+      count: 6,
+      orbitRadius: 0.38,
+      orbitSpeed: 1.2,
+      rotateWithOrbit: true,
+      segmentSize: 0.03,
+      shape: "shard",
+    }
+  );
 
   // Ground frost ring that spreads beneath
   ctx.save();
@@ -2730,18 +2781,7 @@ export function drawFrostlingEnemy(
   });
 
   // Floating ice crystal shards
-  drawShiftingSegments(ctx, x, y + floatOffset, size, time, zoom, {
-    bobAmt: 0.03,
-    bobSpeed: 3,
-    color: "rgba(224, 242, 254, 0.8)",
-    colorAlt: "rgba(186, 230, 253, 0.7)",
-    count: 6,
-    orbitRadius: 0.38,
-    orbitSpeed: 1.2,
-    rotateWithOrbit: true,
-    segmentSize: 0.03,
-    shape: "shard",
-  });
+  drawNearShards();
 
   // Snowflake particles floating around (detailed 6-pointed)
   for (let s = 0; s < 10; s++) {
@@ -2876,6 +2916,27 @@ export function drawInfernalEnemy(
     },
   };
   const pal = infernalPalettes[region] || infernalPalettes.grassland;
+
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x + rageShake,
+    y + heatWave,
+    size,
+    time,
+    zoom,
+    {
+      bobAmt: 0.04,
+      bobSpeed: 4,
+      color: pal.flameGlow.replace("VAL", "0.7"),
+      colorAlt: pal.emberGlow.replace("VAL", "0.6"),
+      count: 7,
+      orbitRadius: 0.4,
+      orbitSpeed: 1.5,
+      rotateWithOrbit: true,
+      segmentSize: 0.03,
+      shape: "diamond",
+    }
+  );
 
   // Heat distortion aura
   const heatGrad = ctx.createRadialGradient(x, y, 0, x, y, size * 0.9);
@@ -3682,18 +3743,7 @@ export function drawInfernalEnemy(
   });
 
   // Floating ember segments
-  drawShiftingSegments(ctx, x + rageShake, y + heatWave, size, time, zoom, {
-    bobAmt: 0.04,
-    bobSpeed: 4,
-    color: pal.flameGlow.replace("VAL", "0.7"),
-    colorAlt: pal.emberGlow.replace("VAL", "0.6"),
-    count: 7,
-    orbitRadius: 0.4,
-    orbitSpeed: 1.5,
-    rotateWithOrbit: true,
-    segmentSize: 0.03,
-    shape: "diamond",
-  });
+  drawNearShards();
 
   // Attack: body engulfs in fire, fireball forms between hands
   if (isAttacking) {
@@ -3980,6 +4030,27 @@ export function drawBansheeEnemy(
   if (region !== "grassland") {
     glowHex = rm.magic.primary;
   }
+
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y + floatOffset,
+    size,
+    time,
+    zoom,
+    {
+      bobAmt: 0.04,
+      bobSpeed: 2.5,
+      color: "rgba(226, 232, 240, 0.5)",
+      colorAlt: "rgba(203, 213, 225, 0.4)",
+      count: 5,
+      orbitRadius: 0.42,
+      orbitSpeed: 1,
+      rotateWithOrbit: true,
+      segmentSize: 0.025,
+      shape: "shard",
+    }
+  );
 
   // Ethereal trail (longer)
   for (let t = 0; t < 10; t++) {
@@ -4750,18 +4821,7 @@ export function drawBansheeEnemy(
   });
 
   // Floating ethereal shards
-  drawShiftingSegments(ctx, x, y + floatOffset, size, time, zoom, {
-    bobAmt: 0.04,
-    bobSpeed: 2.5,
-    color: "rgba(226, 232, 240, 0.5)",
-    colorAlt: "rgba(203, 213, 225, 0.4)",
-    count: 5,
-    orbitRadius: 0.42,
-    orbitSpeed: 1,
-    rotateWithOrbit: true,
-    segmentSize: 0.025,
-    shape: "shard",
-  });
+  drawNearShards();
 
   // Attack: wail waves intensify, chains rattle outward, mouth flare
   if (isAttacking) {
@@ -4853,6 +4913,27 @@ export function drawJuggernautEnemy(
 
   // ── Ground tremor pool / impact shadow ──
   const tremorRadius = size * (0.7 + sin2 * 0.04 + attackSlam * 0.25);
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x + groundShake,
+    y,
+    size,
+    time,
+    zoom,
+    {
+      bobAmt: 0.025,
+      bobSpeed: 1.5,
+      color: "#52525b",
+      colorAlt: "#3f3f46",
+      count: 5,
+      orbitRadius: 0.48,
+      orbitSpeed: 0.6,
+      rotateWithOrbit: true,
+      segmentSize: 0.04,
+      shape: "diamond",
+    }
+  );
+
   const tremorGrad = ctx.createRadialGradient(
     x,
     y + size * 0.52,
@@ -5501,18 +5582,7 @@ export function drawJuggernautEnemy(
   });
 
   // Floating armor plate segments (diamond shape)
-  drawShiftingSegments(ctx, x + groundShake, y, size, time, zoom, {
-    bobAmt: 0.025,
-    bobSpeed: 1.5,
-    color: "#52525b",
-    colorAlt: "#3f3f46",
-    count: 5,
-    orbitRadius: 0.48,
-    orbitSpeed: 0.6,
-    rotateWithOrbit: true,
-    segmentSize: 0.04,
-    shape: "diamond",
-  });
+  drawNearShards();
 
   // Floating shoulder pieces
   for (const side of [-1, 1] as const) {
@@ -6306,6 +6376,19 @@ export function drawAssassinEnemy(
     bladeDark = rm.metal.dark;
     bladeSilhouette = rm.metal.dark;
   }
+
+  const drawNearShards = drawShiftingSegments(ctx, x, y, size, time, zoom, {
+    bobAmt: 0.03,
+    bobSpeed: 4,
+    color: "rgba(30, 27, 75, 0.7)",
+    colorAlt: "rgba(167, 139, 250, 0.4)",
+    count: 4,
+    orbitRadius: 0.35,
+    orbitSpeed: 2,
+    rotateWithOrbit: true,
+    segmentSize: 0.025,
+    shape: "shard",
+  });
 
   // Dark purple/poison aura
   const auraGrad = ctx.createRadialGradient(
@@ -7333,18 +7416,7 @@ export function drawAssassinEnemy(
   });
 
   // Floating shadow blade shards
-  drawShiftingSegments(ctx, x, y, size, time, zoom, {
-    bobAmt: 0.03,
-    bobSpeed: 4,
-    color: "rgba(30, 27, 75, 0.7)",
-    colorAlt: "rgba(167, 139, 250, 0.4)",
-    count: 4,
-    orbitRadius: 0.35,
-    orbitSpeed: 2,
-    rotateWithOrbit: true,
-    segmentSize: 0.025,
-    shape: "shard",
-  });
+  drawNearShards();
 
   // Poison mist at ground level
   for (let pm = 0; pm < 4; pm++) {
@@ -7400,6 +7472,45 @@ export function drawDragonEnemy(
       ? attackPhase * 0.032
       : 0.012 + Math.max(0, breathPulse - 0.55) * 0.02) * size;
   const shoulderLift = Math.sin(time * 3.2) * size * 0.01;
+
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y + hover,
+    size,
+    time,
+    zoom,
+    {
+      bobAmt: 0.03,
+      bobSpeed: 2,
+      color: bodyColorLight,
+      colorAlt: bodyColor,
+      count: 7,
+      orbitRadius: 0.5,
+      orbitSpeed: 0.8,
+      rotateWithOrbit: true,
+      segmentSize: 0.035,
+      shape: "diamond",
+    }
+  );
+  const drawNearDebris = drawOrbitingDebris(
+    ctx,
+    x,
+    y + hover,
+    size,
+    time,
+    zoom,
+    {
+      color: "#fbbf24",
+      count: 6,
+      glowColor: "rgba(251, 191, 36, 0.4)",
+      maxRadius: 0.65,
+      minRadius: 0.4,
+      particleSize: 0.018,
+      speed: 1.8,
+      trailLen: 3,
+    }
+  );
 
   // Epic aura/glow
   const auraGrad = ctx.createRadialGradient(
@@ -8376,30 +8487,10 @@ export function drawDragonEnemy(
   });
 
   // Floating scale segments
-  drawShiftingSegments(ctx, x, y + hover, size, time, zoom, {
-    bobAmt: 0.03,
-    bobSpeed: 2,
-    color: bodyColorLight,
-    colorAlt: bodyColor,
-    count: 7,
-    orbitRadius: 0.5,
-    orbitSpeed: 0.8,
-    rotateWithOrbit: true,
-    segmentSize: 0.035,
-    shape: "diamond",
-  });
+  drawNearShards();
 
   // Orbiting fire debris
-  drawOrbitingDebris(ctx, x, y + hover, size, time, zoom, {
-    color: "#fbbf24",
-    count: 6,
-    glowColor: "rgba(251, 191, 36, 0.4)",
-    maxRadius: 0.65,
-    minRadius: 0.4,
-    particleSize: 0.018,
-    speed: 1.8,
-    trailLen: 3,
-  });
+  drawNearDebris();
 
   // ── Wing membrane fire glow — translucent inner fire pulsing with wingbeat ──
   for (const wingSide of [-1, 1] as const) {

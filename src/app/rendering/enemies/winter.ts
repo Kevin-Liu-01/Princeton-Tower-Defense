@@ -34,6 +34,24 @@ export function drawSnowGoblinEnemy(
   const shiver = Math.sin(time * 20) * size * 0.01;
   size *= 1.6; // Larger size
 
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y - size * 0.15 - hop,
+    size,
+    time,
+    zoom,
+    {
+      color: "rgba(191, 219, 254, 0.7)",
+      colorAlt: "rgba(147, 197, 253, 0.5)",
+      count: 5,
+      orbitRadius: 0.38,
+      orbitSpeed: 2.5,
+      segmentSize: 0.035,
+      shape: "shard",
+    }
+  );
+
   // Frost aura
   const frostGrad = ctx.createRadialGradient(
     x,
@@ -925,15 +943,7 @@ export function drawSnowGoblinEnemy(
   });
 
   // --- Floating ice crystal shards ---
-  drawShiftingSegments(ctx, x, y - size * 0.15 - hop, size, time, zoom, {
-    color: "rgba(191, 219, 254, 0.7)",
-    colorAlt: "rgba(147, 197, 253, 0.5)",
-    count: 5,
-    orbitRadius: 0.38,
-    orbitSpeed: 2.5,
-    segmentSize: 0.035,
-    shape: "shard",
-  });
+  drawNearShards();
 
   // Frost breath mist puffs
   ctx.save();
@@ -1220,6 +1230,24 @@ export function drawYetiEnemy(
   const chestHeave = Math.sin(time * 1.5) * 0.02;
   const frostPulse = 0.6 + Math.sin(time * 2.5) * 0.4;
   size *= 1.25; // Larger size
+
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y - size * 0.2,
+    size,
+    time,
+    zoom,
+    {
+      color: "rgba(147, 197, 253, 0.6)",
+      colorAlt: "rgba(191, 219, 254, 0.5)",
+      count: 6,
+      orbitRadius: 0.5,
+      orbitSpeed: 1,
+      segmentSize: 0.06,
+      shape: "diamond",
+    }
+  );
 
   // Blizzard aura effect
   const blizzardGrad = ctx.createRadialGradient(x, y, 0, x, y, size * 1);
@@ -2075,15 +2103,7 @@ export function drawYetiEnemy(
   });
 
   // --- Floating ice boulder segments (diamond shape) ---
-  drawShiftingSegments(ctx, x, y - size * 0.2, size, time, zoom, {
-    color: "rgba(147, 197, 253, 0.6)",
-    colorAlt: "rgba(191, 219, 254, 0.5)",
-    count: 6,
-    orbitRadius: 0.5,
-    orbitSpeed: 1,
-    segmentSize: 0.06,
-    shape: "diamond",
-  });
+  drawNearShards();
 
   // Blizzard swirl vortex around yeti
   ctx.save();
@@ -2163,6 +2183,24 @@ export function drawIceWitchEnemy(
   const runeGlow = 0.5 + Math.sin(time * 2) * 0.5;
   const breathMist = Math.sin(time * 4) * 0.3;
   size *= 1.35; // Larger size
+
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y - size * 0.15 + float,
+    size,
+    time,
+    zoom,
+    {
+      color: "rgba(191, 219, 254, 0.7)",
+      colorAlt: "rgba(147, 197, 253, 0.5)",
+      count: 5,
+      orbitRadius: 0.42,
+      orbitSpeed: 2,
+      segmentSize: 0.04,
+      shape: "shard",
+    }
+  );
 
   // Freezing aura emanating outward
   const auraGrad = ctx.createRadialGradient(
@@ -3109,15 +3147,7 @@ export function drawIceWitchEnemy(
   });
 
   // --- Floating ice crystal shards ---
-  drawShiftingSegments(ctx, x, y - size * 0.15 + float, size, time, zoom, {
-    color: "rgba(191, 219, 254, 0.7)",
-    colorAlt: "rgba(147, 197, 253, 0.5)",
-    count: 5,
-    orbitRadius: 0.42,
-    orbitSpeed: 2,
-    segmentSize: 0.04,
-    shape: "shard",
-  });
+  drawNearShards();
 
   // Swirling snowflake particles around witch
   ctx.save();
@@ -3239,38 +3269,4 @@ export function drawIceWitchEnemy(
     ctx.stroke();
   }
   ctx.restore();
-
-  // Spell casting effect when attacking
-  if (isAttacking) {
-    // Ice beam from staff
-    ctx.strokeStyle = `rgba(147, 197, 253, ${attackPhase * 0.8})`;
-    ctx.lineWidth = (3 + attackPhase * 4) * zoom;
-    setShadowBlur(ctx, 15 * zoom, "#60a5fa");
-    ctx.beginPath();
-    ctx.moveTo(orbX, orbY);
-    ctx.lineTo(
-      orbX + attackPhase * size * 0.8,
-      orbY - attackPhase * size * 0.3
-    );
-    ctx.stroke();
-    clearShadow(ctx);
-
-    // Ice shards projectiles
-    ctx.fillStyle = `rgba(191, 219, 254, ${attackPhase * 0.9})`;
-    for (let shard = 0; shard < 5; shard++) {
-      const shardProgress = (attackPhase + shard * 0.15) % 1;
-      const sx = orbX + shardProgress * size * 0.8;
-      const sy =
-        orbY -
-        shardProgress * size * 0.3 +
-        Math.sin(shard * 2 + time * 10) * size * 0.08;
-      ctx.beginPath();
-      ctx.moveTo(sx, sy - size * 0.03);
-      ctx.lineTo(sx + size * 0.02, sy);
-      ctx.lineTo(sx, sy + size * 0.03);
-      ctx.lineTo(sx - size * 0.02, sy);
-      ctx.closePath();
-      ctx.fill();
-    }
-  }
 }

@@ -3111,6 +3111,25 @@ export function drawSkeletonKingEnemy(
   const scepterArmX = cx0 - size * 0.17;
   const scepterArmY = torsoY - size * 0.08 - bodyBob;
 
+  const drawNearDebris = drawOrbitingDebris(
+    ctx,
+    scepterArmX,
+    scepterArmY + size * 0.15,
+    size * 0.4,
+    time,
+    zoom,
+    {
+      color: "#b080e0",
+      count: 4,
+      glowColor: "rgba(180, 120, 255, 0.3)",
+      maxRadius: 0.25,
+      minRadius: 0.15,
+      particleSize: 0.015,
+      speed: 2,
+      trailLen: 2,
+    }
+  );
+
   drawPathArm(ctx, scepterArmX, scepterArmY, size, time, zoom, -1, {
     color: boneMid,
     colorDark: boneDark,
@@ -3211,24 +3230,7 @@ export function drawSkeletonKingEnemy(
   }
 
   // Orbiting soul fragments around scepter area
-  drawOrbitingDebris(
-    ctx,
-    scepterArmX,
-    scepterArmY + size * 0.15,
-    size * 0.4,
-    time,
-    zoom,
-    {
-      color: "#b080e0",
-      count: 4,
-      glowColor: "rgba(180, 120, 255, 0.3)",
-      maxRadius: 0.25,
-      minRadius: 0.15,
-      particleSize: 0.015,
-      speed: 2,
-      trailLen: 2,
-    }
-  );
+  drawNearDebris();
 
   // === RIGHT ARM ===
   drawPathArm(
@@ -3763,16 +3765,24 @@ export function drawZombieShamblerEnemy(
   }
 
   // === FLIES ===
-  drawOrbitingDebris(ctx, cx0, y - size * 0.15, size * 0.4, time, zoom, {
-    color: "#2a2a2a",
-    count: 5,
-    glowColor: "rgba(40, 40, 40, 0.2)",
-    maxRadius: 0.4,
-    minRadius: 0.2,
-    particleSize: 0.008,
-    speed: 4,
-    trailLen: 1,
-  });
+  const drawNearDebris = drawOrbitingDebris(
+    ctx,
+    cx0,
+    y - size * 0.15,
+    size * 0.4,
+    time,
+    zoom,
+    {
+      color: "#2a2a2a",
+      count: 5,
+      glowColor: "rgba(40, 40, 40, 0.2)",
+      maxRadius: 0.4,
+      minRadius: 0.2,
+      particleSize: 0.008,
+      speed: 4,
+      trailLen: 1,
+    }
+  );
 
   // === SHAMBLING LEGS ===
   drawPathLegs(ctx, cx0, y + size * 0.12 + bodyBob, size, time, zoom, {
@@ -4368,6 +4378,7 @@ export function drawZombieShamblerEnemy(
     ctx.lineTo(rdX + Math.sin(rdPhase * 2) * size * 0.005, rdY);
     ctx.stroke();
   }
+  drawNearDebris();
 }
 
 // ============================================================================
@@ -6927,6 +6938,27 @@ export function drawDeathKnightEnemy(
   const goldMid = "#c8a020";
   const goldDark = "#8a6a10";
 
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    cx0,
+    y - size * 0.1,
+    size,
+    time,
+    zoom,
+    {
+      bobAmt: 0.03,
+      bobSpeed: 2.5,
+      color: "#4a1a3a",
+      colorAlt: "#2a0a1a",
+      count: 5,
+      orbitRadius: 0.35,
+      orbitSpeed: 1.2,
+      rotateWithOrbit: true,
+      segmentSize: 0.025,
+      shape: "shard",
+    }
+  );
+
   // === DREAD PRESENCE EFFECT ===
   ctx.save();
   const dreadPulse = (time * 0.6) % 1;
@@ -8098,18 +8130,7 @@ export function drawDeathKnightEnemy(
     speed: 1,
   });
 
-  drawShiftingSegments(ctx, cx0, y - size * 0.1, size, time, zoom, {
-    bobAmt: 0.03,
-    bobSpeed: 2.5,
-    color: "#4a1a3a",
-    colorAlt: "#2a0a1a",
-    count: 5,
-    orbitRadius: 0.35,
-    orbitSpeed: 1.2,
-    rotateWithOrbit: true,
-    segmentSize: 0.025,
-    shape: "shard",
-  });
+  drawNearShards();
 
   drawShadowWisps(ctx, cx0, y - size * 0.15, size * 0.6, time, zoom, {
     color: "rgba(100, 30, 70, 0.5)",

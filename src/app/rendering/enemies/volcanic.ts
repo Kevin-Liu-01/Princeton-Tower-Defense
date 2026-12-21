@@ -36,6 +36,42 @@ export function drawMagmaSpawnEnemy(
   const rage = isAttacking ? Math.sin(attackPhase * Math.PI * 3) * 0.15 : 0;
   size *= 1.5; // Larger size
 
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y - size * 0.1,
+    size,
+    time,
+    zoom,
+    {
+      color: "#ea580c",
+      colorAlt: "#fbbf24",
+      count: 5,
+      orbitRadius: 0.35,
+      orbitSpeed: 1,
+      segmentSize: 0.035,
+      shape: "circle",
+    }
+  );
+  const drawNearDebris = drawOrbitingDebris(
+    ctx,
+    x,
+    y - size * 0.15,
+    size,
+    time,
+    zoom,
+    {
+      color: "#fbbf24",
+      count: 7,
+      glowColor: "rgba(251, 191, 36, 0.3)",
+      maxRadius: 0.5,
+      minRadius: 0.3,
+      particleSize: 0.018,
+      speed: 2.5,
+      trailLen: 4,
+    }
+  );
+
   // Intense heat distortion aura
   const heatGrad = ctx.createRadialGradient(x, y, 0, x, y, size * 0.9);
   heatGrad.addColorStop(0, `rgba(251, 146, 60, ${glow * 0.15})`);
@@ -598,27 +634,10 @@ export function drawMagmaSpawnEnemy(
   });
 
   // Floating magma segments
-  drawShiftingSegments(ctx, x, y - size * 0.1, size, time, zoom, {
-    color: "#ea580c",
-    colorAlt: "#fbbf24",
-    count: 5,
-    orbitRadius: 0.35,
-    orbitSpeed: 1,
-    segmentSize: 0.035,
-    shape: "circle",
-  });
+  drawNearShards();
 
   // Orbiting ember debris
-  drawOrbitingDebris(ctx, x, y - size * 0.15, size, time, zoom, {
-    color: "#fbbf24",
-    count: 7,
-    glowColor: "rgba(251, 191, 36, 0.3)",
-    maxRadius: 0.5,
-    minRadius: 0.3,
-    particleSize: 0.018,
-    speed: 2.5,
-    trailLen: 4,
-  });
+  drawNearDebris();
 
   // Lava crack glow lines on body surface
   ctx.save();
@@ -825,6 +844,24 @@ export function drawFireImpEnemy(
   const bodyPulse = 0.95 + Math.sin(time * 5) * 0.05;
   const cackleBounce = Math.sin(time * 12) * size * 0.02;
   size *= 1.7; // Much larger size
+
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y - size * 0.35 - hop,
+    size,
+    time,
+    zoom,
+    {
+      color: "#fb923c",
+      colorAlt: "#fbbf24",
+      count: 5,
+      orbitRadius: 0.22,
+      orbitSpeed: 2.5,
+      segmentSize: 0.025,
+      shape: "shard",
+    }
+  );
 
   // Intense fiery aura
   const auraGrad = ctx.createRadialGradient(
@@ -1834,15 +1871,7 @@ export function drawFireImpEnemy(
   });
 
   // Floating ember shards
-  drawShiftingSegments(ctx, x, y - size * 0.35 - hop, size, time, zoom, {
-    color: "#fb923c",
-    colorAlt: "#fbbf24",
-    count: 5,
-    orbitRadius: 0.22,
-    orbitSpeed: 2.5,
-    segmentSize: 0.025,
-    shape: "shard",
-  });
+  drawNearShards();
 
   // Rising embers
   ctx.fillStyle = `rgba(251, 191, 36, ${0.6 + flameFlicker * 0.3})`;
@@ -2000,6 +2029,24 @@ export function drawEmberGuardEnemy(
     ? Math.sin(attackPhase * Math.PI * 2) * 0.3
     : 0;
   size *= 1.4; // Larger size
+
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y - size * 0.15,
+    size,
+    time,
+    zoom,
+    {
+      color: "#1a0a02",
+      colorAlt: "#451a03",
+      count: 5,
+      orbitRadius: 0.4,
+      orbitSpeed: 0.8,
+      segmentSize: 0.04,
+      shape: "diamond",
+    }
+  );
 
   // Intense heat aura
   const heatGrad = ctx.createRadialGradient(x, y, 0, x, y, size * 0.85);
@@ -3152,15 +3199,7 @@ export function drawEmberGuardEnemy(
   });
 
   // Floating obsidian armor segments
-  drawShiftingSegments(ctx, x, y - size * 0.15, size, time, zoom, {
-    color: "#1a0a02",
-    colorAlt: "#451a03",
-    count: 5,
-    orbitRadius: 0.4,
-    orbitSpeed: 0.8,
-    segmentSize: 0.04,
-    shape: "diamond",
-  });
+  drawNearShards();
 
   // Rising heat from armor
   ctx.fillStyle = `rgba(251, 146, 60, ${0.3 + Math.sin(time * 3) * 0.15})`;

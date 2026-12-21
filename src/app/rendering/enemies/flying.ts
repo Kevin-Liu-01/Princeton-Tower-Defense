@@ -62,6 +62,42 @@ export function drawHarpyEnemy(
     beakColor = rm.bone.base;
   }
 
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y + swoop,
+    size,
+    time,
+    zoom,
+    {
+      color: featherLight,
+      colorAlt: wingMid,
+      count: 5,
+      orbitRadius: 0.45,
+      orbitSpeed: 1.8,
+      segmentSize: 0.03,
+      shape: "shard",
+    }
+  );
+  const drawNearDebris = drawOrbitingDebris(
+    ctx,
+    x,
+    y + swoop,
+    size,
+    time,
+    zoom,
+    {
+      color: "rgba(196, 181, 253, 0.6)",
+      count: 4,
+      glowColor: "rgba(167, 139, 250, 0.25)",
+      maxRadius: 0.55,
+      minRadius: 0.3,
+      particleSize: 0.015,
+      speed: 2.5,
+      trailLen: 2,
+    }
+  );
+
   // === LAYER 1: WIND CURRENTS / AERIAL AURA ===
   // Swirling wind trails
   ctx.strokeStyle = `rgba(167, 139, 250, ${windIntensity * 0.3})`;
@@ -1229,27 +1265,10 @@ export function drawHarpyEnemy(
   });
 
   // === FLOATING FEATHER SHARDS (orbiting) ===
-  drawShiftingSegments(ctx, x, y + swoop, size, time, zoom, {
-    color: featherLight,
-    colorAlt: wingMid,
-    count: 5,
-    orbitRadius: 0.45,
-    orbitSpeed: 1.8,
-    segmentSize: 0.03,
-    shape: "shard",
-  });
+  drawNearShards();
 
   // === ORBITING WIND PARTICLES ===
-  drawOrbitingDebris(ctx, x, y + swoop, size, time, zoom, {
-    color: "rgba(196, 181, 253, 0.6)",
-    count: 4,
-    glowColor: "rgba(167, 139, 250, 0.25)",
-    maxRadius: 0.55,
-    minRadius: 0.3,
-    particleSize: 0.015,
-    speed: 2.5,
-    trailLen: 2,
-  });
+  drawNearDebris();
 
   drawRegionBodyAccent(ctx, x, y + swoop, size, region, time, zoom);
 }
@@ -1315,6 +1334,24 @@ export function drawWyvernEnemy(
     hornMid = rm.bone.dark;
     venomBright = rm.magic.primary;
   }
+
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y + hoverBob,
+    size,
+    time,
+    zoom,
+    {
+      color: scaleBase,
+      colorAlt: scaleDarkest,
+      count: 6,
+      orbitRadius: 0.5,
+      orbitSpeed: 1.2,
+      segmentSize: 0.035,
+      shape: "diamond",
+    }
+  );
 
   // === LAYER 1: TOXIC MIASMA AURA ===
   // Outer poison cloud
@@ -2888,15 +2925,7 @@ export function drawWyvernEnemy(
   });
 
   // === FLOATING SCALE SEGMENTS (diamond) ===
-  drawShiftingSegments(ctx, x, y + hoverBob, size, time, zoom, {
-    color: scaleBase,
-    colorAlt: scaleDarkest,
-    count: 6,
-    orbitRadius: 0.5,
-    orbitSpeed: 1.2,
-    segmentSize: 0.035,
-    shape: "diamond",
-  });
+  drawNearShards();
 
   drawRegionBodyAccent(ctx, x, y + hoverBob, size, region, time, zoom);
 }

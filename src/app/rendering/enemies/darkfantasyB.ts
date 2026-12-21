@@ -1591,6 +1591,26 @@ export function drawLichEnemy(
   // === STAFF ARM (right) ===
   const staffArmX = cx0 + size * 0.14;
   const staffArmY = torsoY - size * 0.08;
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    staffArmX + size * 0.03,
+    staffArmY + size * 0.15,
+    size * 0.5,
+    time,
+    zoom,
+    {
+      bobAmt: 0.02,
+      bobSpeed: 3,
+      color: arcaneBlue,
+      colorAlt: arcaneBright,
+      count: 4,
+      orbitRadius: 0.12,
+      orbitSpeed: 2.5,
+      segmentSize: 0.02,
+      shape: "diamond",
+    }
+  );
+
   drawPathArm(ctx, staffArmX, staffArmY, size, time, zoom, 1, {
     color: boneMid,
     colorDark: boneDark,
@@ -1706,25 +1726,7 @@ export function drawLichEnemy(
   });
 
   // Orbiting energy around staff
-  drawShiftingSegments(
-    ctx,
-    staffArmX + size * 0.03,
-    staffArmY + size * 0.15,
-    size * 0.5,
-    time,
-    zoom,
-    {
-      bobAmt: 0.02,
-      bobSpeed: 3,
-      color: arcaneBlue,
-      colorAlt: arcaneBright,
-      count: 4,
-      orbitRadius: 0.12,
-      orbitSpeed: 2.5,
-      segmentSize: 0.02,
-      shape: "diamond",
-    }
-  );
+  drawNearShards();
 
   // === FLOATING SPELLBOOK ===
   const bookX = cx0 - size * 0.28;
@@ -2142,6 +2144,25 @@ export function drawWraithEnemy(
   const flicker = 0.75 + Math.sin(time * 8) * 0.12 + Math.sin(time * 13) * 0.06;
   const armorPulse = 0.6 + Math.sin(time * 2.8) * 0.15;
   const runeGlow = 0.4 + Math.sin(time * 3.5) * 0.2;
+
+  const drawNearDebris = drawOrbitingDebris(
+    ctx,
+    cx0,
+    y - size * 0.1,
+    size * 0.45,
+    time,
+    zoom,
+    {
+      color: "#6a3090",
+      count: 5,
+      glowColor: "rgba(100,50,150,0.3)",
+      maxRadius: 0.38,
+      minRadius: 0.2,
+      particleSize: 0.013,
+      speed: 1.5,
+      trailLen: 2,
+    }
+  );
 
   // === VOID POOL BENEATH ===
   ctx.fillStyle = `rgba(30,8,50,0.25)`;
@@ -2910,16 +2931,7 @@ export function drawWraithEnemy(
     wispLength: 0.45,
   });
 
-  drawOrbitingDebris(ctx, cx0, y - size * 0.1, size * 0.45, time, zoom, {
-    color: "#6a3090",
-    count: 5,
-    glowColor: "rgba(100,50,150,0.3)",
-    maxRadius: 0.38,
-    minRadius: 0.2,
-    particleSize: 0.013,
-    speed: 1.5,
-    trailLen: 2,
-  });
+  drawNearDebris();
 
   if (isAttacking) {
     const phaseShift = 1 - attackPhase;
@@ -4775,16 +4787,24 @@ export function drawAbominationEnemy(
   }
 
   // === FLIES ===
-  drawOrbitingDebris(ctx, cx0, y - size * 0.15, size * 0.5, time, zoom, {
-    color: "#2a2a2a",
-    count: 6,
-    glowColor: "rgba(40, 40, 40, 0.2)",
-    maxRadius: 0.45,
-    minRadius: 0.25,
-    particleSize: 0.008,
-    speed: 3.5,
-    trailLen: 1,
-  });
+  const drawNearDebris = drawOrbitingDebris(
+    ctx,
+    cx0,
+    y - size * 0.15,
+    size * 0.5,
+    time,
+    zoom,
+    {
+      color: "#2a2a2a",
+      count: 6,
+      glowColor: "rgba(40, 40, 40, 0.2)",
+      maxRadius: 0.45,
+      minRadius: 0.25,
+      particleSize: 0.008,
+      speed: 3.5,
+      trailLen: 1,
+    }
+  );
 
   // === TOXIC FUME CLOUDS ===
   for (let tf = 0; tf < 5; tf++) {
@@ -5464,6 +5484,7 @@ export function drawAbominationEnemy(
       ctx.fill();
     }
   }
+  drawNearDebris();
 }
 
 // ============================================================================
@@ -6555,6 +6576,27 @@ export function drawDoomHeraldEnemy(
     { color: "rgba(30, 5, 50, 0)", offset: 1 },
   ]);
 
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    cx0,
+    y - size * 0.15 + floatBob,
+    size,
+    time,
+    zoom,
+    {
+      bobAmt: 0.03,
+      bobSpeed: 2,
+      color: "#3a1050",
+      colorAlt: "#1a0530",
+      count: 5,
+      orbitRadius: 0.35,
+      orbitSpeed: 1,
+      rotateWithOrbit: true,
+      segmentSize: 0.025,
+      shape: "shard",
+    }
+  );
+
   // === MULTI-LAYERED DOOM AURA ===
   for (let al = 0; al < 3; al++) {
     const auraR = size * (0.55 + al * 0.15);
@@ -7530,18 +7572,7 @@ export function drawDoomHeraldEnemy(
   ctx.globalAlpha = 1;
 
   // === OVERLAY EFFECTS ===
-  drawShiftingSegments(ctx, cx0, y - size * 0.15 + floatBob, size, time, zoom, {
-    bobAmt: 0.03,
-    bobSpeed: 2,
-    color: "#3a1050",
-    colorAlt: "#1a0530",
-    count: 5,
-    orbitRadius: 0.35,
-    orbitSpeed: 1,
-    rotateWithOrbit: true,
-    segmentSize: 0.025,
-    shape: "shard",
-  });
+  drawNearShards();
 
   drawPulsingGlowRings(ctx, cx0, y - size * 0.1, size * 0.5, time, zoom, {
     color: "rgba(120, 50, 180, 0.4)",

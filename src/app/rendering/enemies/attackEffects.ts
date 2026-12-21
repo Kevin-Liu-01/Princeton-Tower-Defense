@@ -5,7 +5,7 @@ import type { EnemyType } from "../../types";
 // ATTACK TYPE CLASSIFICATION
 // ============================================================================
 
-const HEAVY_GROUND_SLAM_TYPES = new Set<EnemyType>([
+export const HEAVY_GROUND_SLAM_TYPES = new Set<EnemyType>([
   "juggernaut",
   "golem",
   "swamp_troll",
@@ -777,7 +777,7 @@ function easeInOutSine(t: number): number {
 // GROUND SLAM ATTACK
 // ============================================================================
 
-function renderGroundSlam(
+export function renderGroundSlam(
   ctx: CanvasRenderingContext2D,
   type: EnemyType,
   x: number,
@@ -786,17 +786,18 @@ function renderGroundSlam(
   phase: number,
   time: number,
   zoom: number,
-  seed: number
+  seed: number,
+  bearing: number
 ): void {
   const style = getSlamStyle(type);
   const pulse = Math.sin(phase * Math.PI);
   const { intensity } = style;
 
-  // Impact point is slightly forward (left in local coords)
-  const impactX = x - size * 0.15;
-  const impactY = y + size * 0.4;
+  // Project the forward offset onto the ground, not the vertical sprite plane.
+  const impactX = x + Math.cos(bearing) * size * 0.35;
+  const impactY = y + Math.sin(bearing) * size * 0.35 * ISO_Y_RATIO;
 
-  // DIRECTIONAL SHOCKWAVE - expands more toward target (left)
+  // DIRECTIONAL SHOCKWAVE - expands more toward target
   if (phase < 0.85) {
     const shockProgress = easeOutCubic(1 - phase / 0.85);
     const baseRadius = size * (0.3 + shockProgress * 0.9) * intensity;
@@ -804,7 +805,7 @@ function renderGroundSlam(
     // Isometric ground-plane shockwave (slightly biased forward)
     ctx.save();
     ctx.translate(impactX, impactY);
-    ctx.scale(1.15, ISO_Y_RATIO);
+    ctx.scale(1, ISO_Y_RATIO);
 
     // Outer shockwave ring
     const shockAlpha = phase * 0.6;
@@ -834,7 +835,7 @@ function renderGroundSlam(
     for (let i = 0; i < crackCount; i++) {
       // Bias cracks toward forward direction (left, centered around PI)
       const spreadAngle = (i / crackCount - 0.5) * Math.PI * 1.2;
-      const baseAngle = Math.PI + spreadAngle;
+      const baseAngle = bearing + spreadAngle;
       const crackLen = size * (0.4 + crackExtend * 0.7) * intensity;
 
       ctx.lineWidth = (2.5 - crackExtend * 1.5) * zoom;
@@ -903,7 +904,7 @@ function renderGroundSlam(
     const debrisCount = 6 + Math.floor(intensity * 3);
     for (let i = 0; i < debrisCount; i++) {
       const angle =
-        Math.PI + (stableNoise(seed + i * 5.7) - 0.5) * Math.PI * 0.9;
+        bearing + (stableNoise(seed + i * 5.7) - 0.5) * Math.PI * 0.9;
       const dist = size * (0.2 + debrisProgress * 0.8) * intensity;
       const arcHeight = Math.sin(debrisProgress * Math.PI) * size * 0.4;
 
@@ -925,8 +926,8 @@ function renderGroundSlam(
     ctx.fillStyle = `rgba(${style.debrisRgb}, ${dustAlpha})`;
     ctx.beginPath();
     ctx.ellipse(
-      impactX - size * 0.1,
-      impactY,
+      impactX + Math.cos(bearing) * size * 0.1,
+      impactY + Math.sin(bearing) * size * 0.1 * ISO_Y_RATIO,
       size * 0.5 * intensity,
       size * 0.5 * intensity * ISO_Y_RATIO,
       0,
@@ -974,13 +975,13 @@ function renderSlashAttack(
     const slashPulse = Math.sin(slashPhase * Math.PI);
     const progress = easeOutCubic(1 - slashPhase);
 
-    // Sweep from upper-right to lower-left (forward direction)
-    const startAngle = -Math.PI * 0.85 + s * 0.25;
-    const endAngle = Math.PI * 0.35 + s * 0.15;
+    // Sweep down the forward (negative X) side of the mirrored sprite.
+    const startAngle = -Math.PI * 0.52 + s * 0.18;
+    const endAngle = -Math.PI * 1.3 + s * 0.12;
     const currentAngle = startAngle + (endAngle - startAngle) * progress;
 
     const trailLength = 0.9 - progress * 0.3;
-    const arcStart = currentAngle - trailLength;
+    const arcStart = currentAngle + trailLength;
     const arcEnd = currentAngle;
 
     const offsetR = slashRadius * (1 - s * 0.12);
@@ -990,21 +991,21 @@ function renderSlashAttack(
     ctx.lineWidth = (8 - s * 2) * zoom * style.arcWidth;
     ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.arc(arcCenterX, arcCenterY, offsetR * 1.05, arcStart, arcEnd);
+    ctx.arc(arcCenterX, arcCenterY, offsetR * 1.05, arcStart, arcEnd, true);
     ctx.stroke();
 
     // Main slash arc
     ctx.strokeStyle = `rgba(${style.rgb}, ${slashPulse * 0.7})`;
     ctx.lineWidth = (4.5 - s * 1) * zoom * style.arcWidth;
     ctx.beginPath();
-    ctx.arc(arcCenterX, arcCenterY, offsetR, arcStart + 0.1, arcEnd);
+    ctx.arc(arcCenterX, arcCenterY, offsetR, arcStart - 0.1, arcEnd, true);
     ctx.stroke();
 
     // Inner bright core
     ctx.strokeStyle = `rgba(255, 255, 255, ${slashPulse * 0.6})`;
     ctx.lineWidth = (2 - s * 0.3) * zoom;
     ctx.beginPath();
-    ctx.arc(arcCenterX, arcCenterY, offsetR, arcStart + 0.2, arcEnd);
+    ctx.arc(arcCenterX, arcCenterY, offsetR, arcStart - 0.2, arcEnd, true);
     ctx.stroke();
 
     // Leading edge glow point
@@ -1049,7 +1050,7 @@ function renderSlashAttack(
     const sparkCount = 5;
     for (let i = 0; i < sparkCount; i++) {
       const baseAngle =
-        Math.PI * 0.35 + (stableNoise(seed + i * 7) - 0.5) * Math.PI * 0.4;
+        Math.PI * 0.7 + (stableNoise(seed + i * 7) - 0.5) * Math.PI * 0.4;
       const dist = slashRadius * (0.8 + (1 - sparkProgress) * 0.5);
       const sx = arcCenterX + Math.cos(baseAngle) * dist;
       const sy = arcCenterY + Math.sin(baseAngle) * dist;
@@ -1528,7 +1529,7 @@ function renderDefaultMelee(
   // FORWARD STRIKE ARC
   const strikeProgress = easeOutCubic(1 - phase);
   const arcRadius = size * 0.5;
-  const arcStart = -Math.PI * 0.6 + strikeProgress * Math.PI * 0.8;
+  const arcStart = -Math.PI * (0.6 + strikeProgress * 0.54);
   const trailLen = 0.7 * phase;
 
   // Glow trail
@@ -1536,21 +1537,21 @@ function renderDefaultMelee(
   ctx.lineWidth = 6 * zoom;
   ctx.lineCap = "round";
   ctx.beginPath();
-  ctx.arc(hitX, hitY, arcRadius, arcStart - trailLen, arcStart);
+  ctx.arc(hitX, hitY, arcRadius, arcStart + trailLen, arcStart, true);
   ctx.stroke();
 
   // Main strike line
   ctx.strokeStyle = `rgba(${impactRgb}, ${pulse * 0.7})`;
   ctx.lineWidth = 3.5 * zoom;
   ctx.beginPath();
-  ctx.arc(hitX, hitY, arcRadius, arcStart - trailLen * 0.7, arcStart);
+  ctx.arc(hitX, hitY, arcRadius, arcStart + trailLen * 0.7, arcStart, true);
   ctx.stroke();
 
   // White core
   ctx.strokeStyle = `rgba(255, 255, 255, ${pulse * 0.5})`;
   ctx.lineWidth = 1.5 * zoom;
   ctx.beginPath();
-  ctx.arc(hitX, hitY, arcRadius, arcStart - trailLen * 0.4, arcStart);
+  ctx.arc(hitX, hitY, arcRadius, arcStart + trailLen * 0.4, arcStart, true);
   ctx.stroke();
 
   // IMPACT STAR at strike point
@@ -1649,23 +1650,10 @@ export function renderEnemyAttackEffect(
   attackPhase: number,
   time: number,
   zoom: number,
-  isFlying: boolean,
   enemyColor: string,
   seedValue: number
 ): void {
-  if (HEAVY_GROUND_SLAM_TYPES.has(enemyType) && !isFlying) {
-    renderGroundSlam(
-      ctx,
-      enemyType,
-      x,
-      y,
-      size,
-      attackPhase,
-      time,
-      zoom,
-      seedValue
-    );
-  } else if (SLASH_ATTACK_TYPES.has(enemyType)) {
+  if (SLASH_ATTACK_TYPES.has(enemyType)) {
     renderSlashAttack(
       ctx,
       enemyType,

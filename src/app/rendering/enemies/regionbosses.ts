@@ -193,7 +193,7 @@ export function drawTitanOfNassauEnemy(
   ctx.restore();
 
   // === ORBITING ROCK DEBRIS ===
-  drawOrbitingDebris(ctx, x, y, size, time, zoom, {
+  const drawNearDebris = drawOrbitingDebris(ctx, x, y, size, time, zoom, {
     color: "#78716c",
     count: 10,
     glowColor: "rgba(251,191,36,0.3)",
@@ -1052,6 +1052,7 @@ export function drawTitanOfNassauEnemy(
     maxAlpha: 0.3,
     speed: 1.5,
   });
+  drawNearDebris();
 }
 
 // ============================================================================
@@ -1087,6 +1088,25 @@ export function drawSwampLeviathanEnemy(
   const jawSnap = isAttacking
     ? attackIntensity * size * 0.05
     : sin5 * size * 0.005;
+
+  const drawNearDebris = drawOrbitingDebris(
+    ctx,
+    x,
+    y - size * 0.1,
+    size,
+    time,
+    zoom,
+    {
+      color: "rgba(74, 222, 128, 0.5)",
+      count: 8,
+      glowColor: "rgba(34, 197, 94, 0.3)",
+      maxRadius: 0.75,
+      minRadius: 0.5,
+      particleSize: 0.025,
+      speed: 0.8,
+      trailLen: 0.4,
+    }
+  );
 
   // === TOXIC MIST AURA (isometric ground plane) ===
   const mistGrad = ctx.createRadialGradient(x, y, 0, x, y, size * 1);
@@ -1659,16 +1679,7 @@ export function drawSwampLeviathanEnemy(
   }
 
   // === POISON CLOUD PARTICLES orbiting ===
-  drawOrbitingDebris(ctx, x, y - size * 0.1, size, time, zoom, {
-    color: "rgba(74, 222, 128, 0.5)",
-    count: 8,
-    glowColor: "rgba(34, 197, 94, 0.3)",
-    maxRadius: 0.75,
-    minRadius: 0.5,
-    particleSize: 0.025,
-    speed: 0.8,
-    trailLen: 0.4,
-  });
+  drawNearDebris();
 
   // === TOXIC PULSE RINGS ===
   drawPulsingGlowRings(ctx, x, y, size * 0.55, time, zoom, {
@@ -1762,30 +1773,46 @@ export function drawSphinxGuardianEnemy(
   ctx.restore();
 
   // === ORBITING HIEROGLYPHIC SYMBOLS ===
-  drawShiftingSegments(ctx, x, y - size * 0.1, size, time, zoom, {
-    bobAmt: 0.03,
-    bobSpeed: 2,
-    color: "#fbbf24",
-    colorAlt: "#d97706",
-    count: 8,
-    orbitRadius: 0.65,
-    orbitSpeed: 0.6,
-    rotateWithOrbit: true,
-    segmentSize: 0.04,
-    shape: "diamond",
-  });
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y - size * 0.1,
+    size,
+    time,
+    zoom,
+    {
+      bobAmt: 0.03,
+      bobSpeed: 2,
+      color: "#fbbf24",
+      colorAlt: "#d97706",
+      count: 8,
+      orbitRadius: 0.65,
+      orbitSpeed: 0.6,
+      rotateWithOrbit: true,
+      segmentSize: 0.04,
+      shape: "diamond",
+    }
+  );
 
   // === SAND PARTICLES SWIRLING ===
-  drawOrbitingDebris(ctx, x, y + size * 0.1, size, time, zoom, {
-    color: "#d4a574",
-    count: 14,
-    glowColor: "rgba(251, 191, 36, 0.2)",
-    maxRadius: 0.9,
-    minRadius: 0.55,
-    particleSize: 0.015,
-    speed: 0.5,
-    trailLen: 0.5,
-  });
+  const drawNearDebris = drawOrbitingDebris(
+    ctx,
+    x,
+    y + size * 0.1,
+    size,
+    time,
+    zoom,
+    {
+      color: "#d4a574",
+      count: 14,
+      glowColor: "rgba(251, 191, 36, 0.2)",
+      maxRadius: 0.9,
+      minRadius: 0.55,
+      particleSize: 0.015,
+      speed: 0.5,
+      trailLen: 0.5,
+    }
+  );
 
   // === STONE WINGS (folded against body) ===
   for (const side of [-1, 1] as const) {
@@ -2447,6 +2474,8 @@ export function drawSphinxGuardianEnemy(
   );
   ctx.stroke();
   clearShadow(ctx);
+  drawNearShards();
+  drawNearDebris();
 }
 
 // ============================================================================
@@ -3079,6 +3108,25 @@ export function drawInfernoWyrmEnemy(
     ? attackIntensity * size * 0.06
     : sin25 * size * 0.008;
   const heatDistort = sin5 * size * 0.004;
+
+  const drawNearDebris = drawOrbitingDebris(
+    ctx,
+    x,
+    y - size * 0.1,
+    size,
+    time,
+    zoom,
+    {
+      color: "#7f1d1d",
+      count: 8,
+      glowColor: "rgba(249, 115, 22, 0.4)",
+      maxRadius: 0.9,
+      minRadius: 0.6,
+      particleSize: 0.03,
+      speed: 0.5,
+      trailLen: 0.3,
+    }
+  );
 
   // === HEAT SHIMMER / DISTORTION ===
   ctx.save();
@@ -3902,14 +3950,5 @@ export function drawInfernoWyrmEnemy(
   }
 
   // === ORBITING DEBRIS ===
-  drawOrbitingDebris(ctx, x, y - size * 0.1, size, time, zoom, {
-    color: "#7f1d1d",
-    count: 8,
-    glowColor: "rgba(249, 115, 22, 0.4)",
-    maxRadius: 0.9,
-    minRadius: 0.6,
-    particleSize: 0.03,
-    speed: 0.5,
-    trailLen: 0.3,
-  });
+  drawNearDebris();
 }

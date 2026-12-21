@@ -33,6 +33,42 @@ export function drawBogCreatureEnemy(
     : 0;
   size *= 1.4;
 
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y - size * 0.15,
+    size,
+    time,
+    zoom,
+    {
+      color: "#2d3a1a",
+      colorAlt: "#166534",
+      count: 5,
+      orbitRadius: 0.4,
+      orbitSpeed: 0.8,
+      segmentSize: 0.035,
+      shape: "circle",
+    }
+  );
+  const drawNearDebris = drawOrbitingDebris(
+    ctx,
+    x,
+    y - size * 0.2,
+    size,
+    time,
+    zoom,
+    {
+      color: "#84cc16",
+      count: 4,
+      glowColor: "rgba(132, 204, 22, 0.3)",
+      maxRadius: 0.5,
+      minRadius: 0.3,
+      particleSize: 0.018,
+      speed: 1.2,
+      trailLen: 2,
+    }
+  );
+
   // Toxic aura
   const auraGrad = ctx.createRadialGradient(x, y, 0, x, y, size * 0.9);
   auraGrad.addColorStop(0, "rgba(34, 197, 94, 0)");
@@ -1243,27 +1279,10 @@ export function drawBogCreatureEnemy(
   });
 
   // Floating muck/debris segments
-  drawShiftingSegments(ctx, x, y - size * 0.15, size, time, zoom, {
-    color: "#2d3a1a",
-    colorAlt: "#166534",
-    count: 5,
-    orbitRadius: 0.4,
-    orbitSpeed: 0.8,
-    segmentSize: 0.035,
-    shape: "circle",
-  });
+  drawNearShards();
 
   // Orbiting toxic debris
-  drawOrbitingDebris(ctx, x, y - size * 0.2, size, time, zoom, {
-    color: "#84cc16",
-    count: 4,
-    glowColor: "rgba(132, 204, 22, 0.3)",
-    maxRadius: 0.5,
-    minRadius: 0.3,
-    particleSize: 0.018,
-    speed: 1.2,
-    trailLen: 2,
-  });
+  drawNearDebris();
 
   // Toxic mist particles rising from body
   ctx.save();
@@ -1456,6 +1475,24 @@ export function drawWillOWispEnemy(
   // Ethereal reflection pool on ground beneath
   const poolY = y + size * 0.55;
   const reflectPulse = 0.3 + Math.sin(time * 2.5) * 0.15;
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y + float,
+    size,
+    time,
+    zoom,
+    {
+      color: `rgba(200, 255, 180, ${pulse * 0.5})`,
+      colorAlt: `rgba(255, 255, 200, ${pulse * 0.4})`,
+      count: 5,
+      orbitRadius: 0.45,
+      orbitSpeed: 1.8,
+      segmentSize: 0.025,
+      shape: "shard",
+    }
+  );
+
   const reflPoolGrad = ctx.createRadialGradient(
     x,
     poolY,
@@ -2147,15 +2184,7 @@ export function drawWillOWispEnemy(
   });
 
   // Floating spirit shards
-  drawShiftingSegments(ctx, x, y + float, size, time, zoom, {
-    color: `rgba(200, 255, 180, ${pulse * 0.5})`,
-    colorAlt: `rgba(255, 255, 200, ${pulse * 0.4})`,
-    count: 5,
-    orbitRadius: 0.45,
-    orbitSpeed: 1.8,
-    segmentSize: 0.025,
-    shape: "shard",
-  });
+  drawNearShards();
 
   // Swamp gas wisps drifting upward
   ctx.save();
@@ -2324,6 +2353,24 @@ export function drawSwampTrollEnemy(
   const rage = isAttacking ? Math.sin(attackPhase * Math.PI * 3) * 0.1 : 0;
   const muscleFlexPhase = Math.sin(time * 2) * 0.03;
   size *= 1.3; // Larger size
+
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y - size * 0.3,
+    size,
+    time,
+    zoom,
+    {
+      color: "#c8c0a0",
+      colorAlt: "#8a7a5a",
+      count: 4,
+      orbitRadius: 0.5,
+      orbitSpeed: 0.6,
+      segmentSize: 0.04,
+      shape: "shard",
+    }
+  );
 
   // Murky footprint puddles
   ctx.fillStyle = "rgba(34, 87, 22, 0.35)";
@@ -3495,15 +3542,7 @@ export function drawSwampTrollEnemy(
   });
 
   // Floating bone/club fragments
-  drawShiftingSegments(ctx, x, y - size * 0.3, size, time, zoom, {
-    color: "#c8c0a0",
-    colorAlt: "#8a7a5a",
-    count: 4,
-    orbitRadius: 0.5,
-    orbitSpeed: 0.6,
-    segmentSize: 0.04,
-    shape: "shard",
-  });
+  drawNearShards();
 
   // Floating moss and bone pieces
   drawFloatingPiece(ctx, x - size * 0.5, y - size * 0.4, size, time, 0, {

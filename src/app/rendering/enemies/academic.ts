@@ -66,6 +66,24 @@ export function drawFreshmanEnemy(
   const corruptionPulse =
     0.4 + Math.sin(time * 7) * 0.3 + attackIntensity * 0.3;
 
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    cx,
+    y - size * 0.1 - bodyBob,
+    size,
+    time,
+    zoom,
+    {
+      color: "rgba(74, 222, 128, 0.6)",
+      colorAlt: "rgba(120, 255, 160, 0.5)",
+      count: 5,
+      orbitRadius: 0.4,
+      orbitSpeed: 1.2,
+      segmentSize: 0.025,
+      shape: "shard",
+    }
+  );
+
   // === CORRUPTION AURA (behind body) ===
   const auraGrad = ctx.createRadialGradient(
     cx,
@@ -888,15 +906,7 @@ export function drawFreshmanEnemy(
   );
 
   // Floating rune shards
-  drawShiftingSegments(ctx, cx, y - size * 0.1 - bodyBob, size, time, zoom, {
-    color: "rgba(74, 222, 128, 0.6)",
-    colorAlt: "rgba(120, 255, 160, 0.5)",
-    count: 5,
-    orbitRadius: 0.4,
-    orbitSpeed: 1.2,
-    segmentSize: 0.025,
-    shape: "shard",
-  });
+  drawNearShards();
 
   // Eldritch sigil above head
   ctx.save();
@@ -992,6 +1002,24 @@ export function drawSophomoreEnemy(
         ? attackIntensity
         : 1
       : 0;
+
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    cx,
+    y - size * 0.15 - bodyBob,
+    size,
+    time,
+    zoom,
+    {
+      color: "rgba(96, 165, 250, 0.5)",
+      colorAlt: "rgba(147, 197, 253, 0.4)",
+      count: 5,
+      orbitRadius: 0.38,
+      orbitSpeed: 2,
+      segmentSize: 0.022,
+      shape: "diamond",
+    }
+  );
 
   // === STORM AURA (behind body) ===
   const auraGrad = ctx.createRadialGradient(
@@ -1829,15 +1857,7 @@ export function drawSophomoreEnemy(
   }
 
   // Floating storm fragments
-  drawShiftingSegments(ctx, cx, y - size * 0.15 - bodyBob, size, time, zoom, {
-    color: "rgba(96, 165, 250, 0.5)",
-    colorAlt: "rgba(147, 197, 253, 0.4)",
-    count: 5,
-    orbitRadius: 0.38,
-    orbitSpeed: 2,
-    segmentSize: 0.022,
-    shape: "diamond",
-  });
+  drawNearShards();
 
   // Visor glow
   setShadowBlur(ctx, 6 * zoom, stormBlue);
@@ -1904,6 +1924,24 @@ export function drawJuniorEnemy(
   const realityTear = 0.4 + Math.sin(time * 7) * 0.3 + attackIntensity * 0.4;
   const bookFloat =
     Math.sin(time * 2) * 3 + (isAttacking ? attackIntensity * 5 : 0);
+
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    cx,
+    y - size * 0.05 - bodyBob,
+    size,
+    time,
+    zoom,
+    {
+      color: "rgba(147, 51, 234, 0.5)",
+      colorAlt: "rgba(192, 132, 252, 0.4)",
+      count: 6,
+      orbitRadius: 0.38,
+      orbitSpeed: 1.5,
+      segmentSize: 0.025,
+      shape: "diamond",
+    }
+  );
 
   // === PAPER/INK AURA (behind body) ===
   const auraGrad = ctx.createRadialGradient(
@@ -2883,15 +2921,7 @@ export function drawJuniorEnemy(
   );
 
   // Floating crystal pieces
-  drawShiftingSegments(ctx, cx, y - size * 0.05 - bodyBob, size, time, zoom, {
-    color: "rgba(147, 51, 234, 0.5)",
-    colorAlt: "rgba(192, 132, 252, 0.4)",
-    count: 6,
-    orbitRadius: 0.38,
-    orbitSpeed: 1.5,
-    segmentSize: 0.025,
-    shape: "diamond",
-  });
+  drawNearShards();
 
   // Visor glow
   setShadowBlur(ctx, 6 * zoom, inkPurple);
@@ -2958,6 +2988,42 @@ export function drawSeniorEnemy(
   const floatHeight = Math.sin(time * 1.5) * size * 0.02;
   const auraExpand = isAttacking ? 1 + attackIntensity * 0.3 : 1;
   const powerSurge = isAttacking ? attackIntensity * 0.5 : 0;
+
+  const drawNearDebris = drawOrbitingDebris(
+    ctx,
+    cx,
+    y - size * 0.1 - bodyBob,
+    size,
+    time,
+    zoom,
+    {
+      color: `rgba(244, 114, 182, 0.55)`,
+      count: isAttacking ? 8 : 5,
+      glowColor: `rgba(251, 207, 232, 0.25)`,
+      maxRadius: 0.55,
+      minRadius: 0.35,
+      particleSize: 0.015,
+      speed: isAttacking ? 3 : 2,
+      trailLen: 3,
+    }
+  );
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    cx,
+    y - size * 0.1 - bodyBob,
+    size,
+    time,
+    zoom,
+    {
+      color: "rgba(219, 39, 119, 0.5)",
+      colorAlt: "rgba(244, 114, 182, 0.4)",
+      count: 6,
+      orbitRadius: 0.42,
+      orbitSpeed: 1.2,
+      segmentSize: 0.025,
+      shape: "shard",
+    }
+  );
 
   // === VOID AURA (behind body) ===
   // Outer void distortion rings
@@ -3829,26 +3895,9 @@ export function drawSeniorEnemy(
   }
 
   // === VFX ===
-  drawOrbitingDebris(ctx, cx, y - size * 0.1 - bodyBob, size, time, zoom, {
-    color: `rgba(244, 114, 182, 0.55)`,
-    count: isAttacking ? 8 : 5,
-    glowColor: `rgba(251, 207, 232, 0.25)`,
-    maxRadius: 0.55,
-    minRadius: 0.35,
-    particleSize: 0.015,
-    speed: isAttacking ? 3 : 2,
-    trailLen: 3,
-  });
+  drawNearDebris();
 
-  drawShiftingSegments(ctx, cx, y - size * 0.1 - bodyBob, size, time, zoom, {
-    color: "rgba(219, 39, 119, 0.5)",
-    colorAlt: "rgba(244, 114, 182, 0.4)",
-    count: 6,
-    orbitRadius: 0.42,
-    orbitSpeed: 1.2,
-    segmentSize: 0.025,
-    shape: "shard",
-  });
+  drawNearShards();
 
   // Visor glow
   setShadowBlur(ctx, 8 * zoom, voidPink);
@@ -3933,6 +3982,24 @@ export function drawGradStudentEnemy(
     `rgba(34, 197, 94, ${0.4 + Math.sin(elementCycle + (2 * TAU) / 3) * 0.2})`,
     `rgba(168, 85, 247, ${0.4 + Math.sin(elementCycle + (3 * TAU) / 4) * 0.2})`,
   ];
+
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    cx,
+    y - size * 0.1 - bodyBob,
+    size,
+    time,
+    zoom,
+    {
+      color: "rgba(56, 189, 248, 0.5)",
+      colorAlt: "rgba(139, 92, 246, 0.4)",
+      count: 5,
+      orbitRadius: 0.38,
+      orbitSpeed: 1.8,
+      segmentSize: 0.022,
+      shape: "diamond",
+    }
+  );
 
   // === MULTI-ELEMENT AURA (behind body) ===
   const auraGrad = ctx.createRadialGradient(
@@ -4799,15 +4866,7 @@ export function drawGradStudentEnemy(
     }
   );
 
-  drawShiftingSegments(ctx, cx, y - size * 0.1 - bodyBob, size, time, zoom, {
-    color: "rgba(56, 189, 248, 0.5)",
-    colorAlt: "rgba(139, 92, 246, 0.4)",
-    count: 5,
-    orbitRadius: 0.38,
-    orbitSpeed: 1.8,
-    segmentSize: 0.022,
-    shape: "diamond",
-  });
+  drawNearShards();
 
   // Visor glow
   setShadowBlur(ctx, 8 * zoom, crystalBlue);
@@ -4863,6 +4922,42 @@ export function drawProfessorEnemy(
 
   const wisdomPulse = 0.5 + Math.sin(time * 2.5) * 0.3 + attackIntensity * 0.4;
   const chalkGlow = 0.4 + Math.sin(time * 3) * 0.25 + attackIntensity * 0.3;
+
+  const drawNearDebris = drawOrbitingDebris(
+    ctx,
+    cx,
+    y - size * 0.1 - bodyBob,
+    size,
+    time,
+    zoom,
+    {
+      color: "rgba(251, 191, 36, 0.5)",
+      count: isAttacking ? 8 : 5,
+      glowColor: "rgba(232, 224, 208, 0.2)",
+      maxRadius: 0.5,
+      minRadius: 0.35,
+      particleSize: 0.012,
+      speed: isAttacking ? 3 : 1.8,
+      trailLen: 2,
+    }
+  );
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    cx,
+    y - size * 0.1 - bodyBob,
+    size,
+    time,
+    zoom,
+    {
+      color: "rgba(251, 191, 36, 0.5)",
+      colorAlt: "rgba(232, 224, 208, 0.4)",
+      count: 5,
+      orbitRadius: 0.4,
+      orbitSpeed: 1.5,
+      segmentSize: 0.02,
+      shape: "diamond",
+    }
+  );
 
   // === WISDOM AURA (behind body) ===
   const auraGrad = ctx.createRadialGradient(
@@ -5851,26 +5946,9 @@ export function drawProfessorEnemy(
   }
 
   // === VFX ===
-  drawOrbitingDebris(ctx, cx, y - size * 0.1 - bodyBob, size, time, zoom, {
-    color: "rgba(251, 191, 36, 0.5)",
-    count: isAttacking ? 8 : 5,
-    glowColor: "rgba(232, 224, 208, 0.2)",
-    maxRadius: 0.5,
-    minRadius: 0.35,
-    particleSize: 0.012,
-    speed: isAttacking ? 3 : 1.8,
-    trailLen: 2,
-  });
+  drawNearDebris();
 
-  drawShiftingSegments(ctx, cx, y - size * 0.1 - bodyBob, size, time, zoom, {
-    color: "rgba(251, 191, 36, 0.5)",
-    colorAlt: "rgba(232, 224, 208, 0.4)",
-    count: 5,
-    orbitRadius: 0.4,
-    orbitSpeed: 1.5,
-    segmentSize: 0.02,
-    shape: "diamond",
-  });
+  drawNearShards();
 
   // Visor glow
   setShadowBlur(ctx, 8 * zoom, accentGold);
@@ -5936,6 +6014,42 @@ export function drawDeanEnemy(
   const authorityPulse = 0.5 + Math.sin(time * 2) * 0.3 + attackIntensity * 0.5;
   const auraExpand = isAttacking ? 1 + attackIntensity * 0.3 : 1;
   const crownGlow = 0.6 + Math.sin(time * 3) * 0.3 + attackIntensity * 0.4;
+
+  const drawNearDebris = drawOrbitingDebris(
+    ctx,
+    cx,
+    y - size * 0.1 - bodyBob,
+    size,
+    time,
+    zoom,
+    {
+      color: "rgba(245, 158, 11, 0.5)",
+      count: isAttacking ? 10 : 6,
+      glowColor: "rgba(251, 191, 36, 0.2)",
+      maxRadius: 0.55,
+      minRadius: 0.35,
+      particleSize: 0.014,
+      speed: isAttacking ? 3 : 1.5,
+      trailLen: 3,
+    }
+  );
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    cx,
+    y - size * 0.1 - bodyBob,
+    size,
+    time,
+    zoom,
+    {
+      color: "rgba(245, 158, 11, 0.5)",
+      colorAlt: "rgba(124, 58, 237, 0.4)",
+      count: 6,
+      orbitRadius: 0.42,
+      orbitSpeed: 1.2,
+      segmentSize: 0.025,
+      shape: "diamond",
+    }
+  );
 
   // === AUTHORITY AURA (behind body) ===
   const auraGrad = ctx.createRadialGradient(
@@ -7001,26 +7115,9 @@ export function drawDeanEnemy(
   }
 
   // === VFX ===
-  drawOrbitingDebris(ctx, cx, y - size * 0.1 - bodyBob, size, time, zoom, {
-    color: "rgba(245, 158, 11, 0.5)",
-    count: isAttacking ? 10 : 6,
-    glowColor: "rgba(251, 191, 36, 0.2)",
-    maxRadius: 0.55,
-    minRadius: 0.35,
-    particleSize: 0.014,
-    speed: isAttacking ? 3 : 1.5,
-    trailLen: 3,
-  });
+  drawNearDebris();
 
-  drawShiftingSegments(ctx, cx, y - size * 0.1 - bodyBob, size, time, zoom, {
-    color: "rgba(245, 158, 11, 0.5)",
-    colorAlt: "rgba(124, 58, 237, 0.4)",
-    count: 6,
-    orbitRadius: 0.42,
-    orbitSpeed: 1.2,
-    segmentSize: 0.025,
-    shape: "diamond",
-  });
+  drawNearShards();
 
   // Pulsing authority rings
   drawPulsingGlowRings(

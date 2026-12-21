@@ -57,6 +57,24 @@ export function drawMascotEnemy(
     clawColor = rm.metal.accent;
   }
 
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y + swoop * 0.2,
+    size,
+    time,
+    zoom,
+    {
+      color: costumeBright,
+      colorAlt: costumeLight,
+      count: 8,
+      orbitRadius: 0.55,
+      orbitSpeed: 1.8,
+      segmentSize: 0.04,
+      shape: "diamond",
+    }
+  );
+
   // Storm cloud aura
   ctx.save();
   for (let cloud = 0; cloud < 5; cloud++) {
@@ -525,15 +543,7 @@ export function drawMascotEnemy(
   });
 
   // Floating storm scale segments (diamond shape)
-  drawShiftingSegments(ctx, x, y + swoop * 0.2, size, time, zoom, {
-    color: costumeBright,
-    colorAlt: costumeLight,
-    count: 8,
-    orbitRadius: 0.55,
-    orbitSpeed: 1.8,
-    segmentSize: 0.04,
-    shape: "diamond",
-  });
+  drawNearShards();
 
   drawRegionBodyAccent(ctx, x, y + swoop * 0.2, size, region, time, zoom);
 }

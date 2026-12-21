@@ -212,6 +212,8 @@ export interface ShiftingSegmentOptions {
   rotateWithOrbit?: boolean;
 }
 
+// Draw the rear half now. The caller paints the body before invoking the
+// returned foreground pass. Depth is independent of height or screen bob.
 export function drawShiftingSegments(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -220,7 +222,7 @@ export function drawShiftingSegments(
   time: number,
   zoom: number,
   opts: ShiftingSegmentOptions
-): void {
+): () => void {
   const count = opts.count ?? 6;
   const orbit = (opts.orbitRadius ?? 0.3) * size;
   const segSize = (opts.segmentSize ?? 0.04) * size;
@@ -229,44 +231,52 @@ export function drawShiftingSegments(
   const bAmt = (opts.bobAmt ?? 0.04) * size;
   const shouldRotate = opts.rotateWithOrbit ?? true;
 
-  for (let i = 0; i < count; i++) {
-    const angle = (i / count) * TAU + time * oSpeed;
-    const bob = Math.sin(time * bSpeed + i * 1.7) * bAmt;
-    const px = cx + Math.cos(angle) * (orbit + bob);
-    const py = cy + Math.sin(angle) * (orbit * ISO_Y_RATIO + bob * ISO_Y_RATIO);
+  const paint = (near: boolean) => {
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * TAU + time * oSpeed;
+      const depth = Math.sin(angle);
+      if (depth >= 0 !== near) {
+        continue;
+      }
+      const bob = Math.sin(time * bSpeed + i * 1.7) * bAmt;
+      const px = cx + Math.cos(angle) * (orbit + bob);
+      const py = cy + depth * (orbit * ISO_Y_RATIO + bob * ISO_Y_RATIO);
 
-    ctx.save();
-    ctx.translate(px, py);
-    if (shouldRotate) {
-      ctx.rotate(angle + time * 2);
+      ctx.save();
+      ctx.translate(px, py);
+      if (shouldRotate) {
+        ctx.rotate(angle + time * 2);
+      }
+
+      ctx.fillStyle = i % 2 === 0 ? opts.color : (opts.colorAlt ?? opts.color);
+
+      if (opts.shape === "diamond") {
+        const hs = segSize;
+        ctx.beginPath();
+        ctx.moveTo(0, -hs);
+        ctx.lineTo(hs * 0.6, 0);
+        ctx.lineTo(0, hs);
+        ctx.lineTo(-hs * 0.6, 0);
+        ctx.closePath();
+        ctx.fill();
+      } else if (opts.shape === "shard") {
+        ctx.beginPath();
+        ctx.moveTo(0, -segSize * 1.2);
+        ctx.lineTo(segSize * 0.4, segSize * 0.5);
+        ctx.lineTo(-segSize * 0.4, segSize * 0.5);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, segSize, 0, TAU);
+        ctx.fill();
+      }
+
+      ctx.restore();
     }
-
-    ctx.fillStyle = i % 2 === 0 ? opts.color : (opts.colorAlt ?? opts.color);
-
-    if (opts.shape === "diamond") {
-      const hs = segSize;
-      ctx.beginPath();
-      ctx.moveTo(0, -hs);
-      ctx.lineTo(hs * 0.6, 0);
-      ctx.lineTo(0, hs);
-      ctx.lineTo(-hs * 0.6, 0);
-      ctx.closePath();
-      ctx.fill();
-    } else if (opts.shape === "shard") {
-      ctx.beginPath();
-      ctx.moveTo(0, -segSize * 1.2);
-      ctx.lineTo(segSize * 0.4, segSize * 0.5);
-      ctx.lineTo(-segSize * 0.4, segSize * 0.5);
-      ctx.closePath();
-      ctx.fill();
-    } else {
-      ctx.beginPath();
-      ctx.arc(0, 0, segSize, 0, TAU);
-      ctx.fill();
-    }
-
-    ctx.restore();
-  }
+  };
+  paint(false);
+  return () => paint(true);
 }
 
 // ============================================================================
@@ -345,7 +355,7 @@ export function drawOrbitingDebris(
   time: number,
   zoom: number,
   opts: OrbitingDebrisOptions
-): void {
+): () => void {
   const count = opts.count ?? 5;
   const minR = (opts.minRadius ?? 0.25) * size;
   const maxR = (opts.maxRadius ?? 0.45) * size;
@@ -353,34 +363,42 @@ export function drawOrbitingDebris(
   const pSize = (opts.particleSize ?? 0.02) * size;
   const trail = opts.trailLen ?? 3;
 
-  for (let i = 0; i < count; i++) {
-    const angle = time * speed + i * (TAU / count);
-    const r =
-      minR + (maxR - minR) * (0.5 + Math.sin(time * 1.5 + i * 2.3) * 0.5);
-    const px = cx + Math.cos(angle) * r;
-    const py = cy + Math.sin(angle) * r * ISO_Y_RATIO;
-
-    if (trail > 0 && opts.glowColor) {
-      ctx.strokeStyle = opts.glowColor;
-      ctx.lineWidth = pSize * 0.8;
-      ctx.beginPath();
-      ctx.moveTo(px, py);
-      for (let t = 1; t <= trail; t++) {
-        const ta = angle - t * 0.15;
-        const tr = r - t * pSize * 0.5;
-        ctx.lineTo(
-          cx + Math.cos(ta) * tr,
-          cy + Math.sin(ta) * tr * ISO_Y_RATIO
-        );
+  const paint = (near: boolean) => {
+    for (let i = 0; i < count; i++) {
+      const angle = time * speed + i * (TAU / count);
+      const depth = Math.sin(angle);
+      if (depth >= 0 !== near) {
+        continue;
       }
-      ctx.stroke();
-    }
+      const r =
+        minR + (maxR - minR) * (0.5 + Math.sin(time * 1.5 + i * 2.3) * 0.5);
+      const px = cx + Math.cos(angle) * r;
+      const py = cy + depth * r * ISO_Y_RATIO;
 
-    ctx.fillStyle = opts.color;
-    ctx.beginPath();
-    ctx.arc(px, py, pSize, 0, TAU);
-    ctx.fill();
-  }
+      if (trail > 0 && opts.glowColor) {
+        ctx.strokeStyle = opts.glowColor;
+        ctx.lineWidth = pSize * 0.8;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        for (let t = 1; t <= trail; t++) {
+          const ta = angle - t * 0.15;
+          const tr = r - t * pSize * 0.5;
+          ctx.lineTo(
+            cx + Math.cos(ta) * tr,
+            cy + Math.sin(ta) * tr * ISO_Y_RATIO
+          );
+        }
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = opts.color;
+      ctx.beginPath();
+      ctx.arc(px, py, pSize, 0, TAU);
+      ctx.fill();
+    }
+  };
+  paint(false);
+  return () => paint(true);
 }
 
 // ============================================================================

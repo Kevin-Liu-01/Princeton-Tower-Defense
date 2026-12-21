@@ -5,6 +5,7 @@ import {
   ENEMY_REGEN_DELAY_MS,
   getEnemyNativeRegion,
 } from "../../constants";
+import { ISO_X_FACTOR, ISO_Y_FACTOR } from "../../constants/isometric";
 import { getFacingRightToward } from "../../game/unitMovement";
 import type { Enemy, EnemyType, Position, MapTheme } from "../../types";
 import {
@@ -17,7 +18,12 @@ import {
 import { renderInspectIndicator } from "../effects/inspectIndicator";
 import type { InspectRenderPass } from "../effects/inspectIndicator";
 import { getScenePressure, getPerformanceSettings } from "../performance";
-import { renderEnemyAttackEffect } from "./attackEffects";
+import {
+  HEAVY_GROUND_SLAM_TYPES,
+  renderEnemyAttackEffect,
+  renderGroundSlam,
+} from "./attackEffects";
+import { directedAttacks } from "./directedAttacks";
 import { hasEnemyAura, renderEnemyAura } from "./enemyAuras";
 import { drawCachedEnemySprite } from "./enemySpriteCache";
 import { drawHealthBar } from "./healthBar";
@@ -333,7 +339,7 @@ export function renderEnemy(
   );
   const timeSinceAttack = now - lastAttackTime;
   const attackPhase =
-    timeSinceAttack < attackDuration
+    lastAttackTime > 0 && timeSinceAttack < attackDuration
       ? 1 - Math.max(0, timeSinceAttack) / attackDuration
       : 0;
 
@@ -359,6 +365,41 @@ export function renderEnemy(
     activeFacingRight
   );
   const pulse = attackScalePulse * hurtScalePulse;
+  const groundSlam =
+    attackPhase > 0 && !isFlying && HEAVY_GROUND_SLAM_TYPES.has(enemy.type);
+  let pitch = 0;
+  if (attackPhase > 0) {
+    const target = enemy.attackTargetPos;
+    const dx = target ? target.x - worldPos.x : 0;
+    const dy = target ? target.y - worldPos.y : 0;
+    const forward = (dx - dy) * ISO_X_FACTOR;
+    const depth = (dx + dy) * ISO_Y_FACTOR;
+    if (groundSlam) {
+      const bearing =
+        dx || dy
+          ? Math.atan2(depth / ISO_Y_RATIO, forward)
+          : activeFacingRight
+            ? 0
+            : Math.PI;
+      ctx.save();
+      renderGroundSlam(
+        ctx,
+        enemy.type,
+        screenPos.x,
+        screenPos.y,
+        size * pulse,
+        attackPhase,
+        time,
+        zoom,
+        enemy.pathIndex,
+        bearing
+      );
+      ctx.restore();
+    } else if (dx || dy) {
+      const drop = isFlying ? (screenPos.y - drawY - size / 2) / zoom : 0;
+      pitch = Math.atan2(depth + drop, Math.abs(forward));
+    }
+  }
   const scaleX = pulse * spriteFacingScale;
   const transformed = scaleX !== 1 || pulse !== 1;
   if (transformed) {
@@ -516,29 +557,33 @@ export function renderEnemy(
   }
 
   // Attack animation effects
-  if (attackPhase > 0) {
+  if (attackPhase > 0 && !groundSlam) {
     const effectFacingScale =
       getEnemyAttackEffectFacingScale(activeFacingRight);
     ctx.save();
     ctx.translate(screenPos.x, drawY);
-    ctx.scale(
-      attackScalePulse * hurtScalePulse * effectFacingScale,
-      attackScalePulse * hurtScalePulse
-    );
-    ctx.translate(-screenPos.x, -drawY);
+    ctx.scale(pulse * effectFacingScale, pulse);
+    ctx.save();
+    ctx.rotate(-pitch);
     renderEnemyAttackEffect(
       ctx,
       enemy.type,
-      screenPos.x,
-      drawY,
+      0,
+      0,
       size,
       attackPhase,
       time,
       zoom,
-      isFlying,
       eData.color,
       enemy.pathIndex
     );
+    ctx.restore();
+    // These attachments are authored facing right, opposite generic FX.
+    const draw = directedAttacks[enemy.type];
+    if (draw) {
+      ctx.scale(-1, 1);
+      draw(ctx, size, time, zoom, attackPhase, pitch);
+    }
     ctx.restore();
   }
 

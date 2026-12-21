@@ -3501,6 +3501,24 @@ export function drawCatapultEnemy(
     ? 0.7 + attackIntensity * 0.3
     : 0.3 + chargeLevel * 0.4 + Math.sin(time * 3) * 0.15;
 
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y + size * 0.1,
+    size,
+    time,
+    zoom,
+    {
+      color: "#78716c",
+      colorAlt: "#a8a29e",
+      count: 5,
+      orbitRadius: 0.4,
+      orbitSpeed: 1,
+      segmentSize: 0.04,
+      shape: "diamond",
+    }
+  );
+
   const fireGrad = ctx.createRadialGradient(
     x,
     y + size * 0.3,
@@ -4039,15 +4057,7 @@ export function drawCatapultEnemy(
     maxAlpha: 0.4,
     speed: 2,
   });
-  drawShiftingSegments(ctx, x, y + size * 0.1, size, time, zoom, {
-    color: "#78716c",
-    colorAlt: "#a8a29e",
-    count: 5,
-    orbitRadius: 0.4,
-    orbitSpeed: 1,
-    segmentSize: 0.04,
-    shape: "diamond",
-  });
+  drawNearShards();
 }
 
 // ============================================================================

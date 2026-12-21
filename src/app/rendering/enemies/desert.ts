@@ -37,6 +37,24 @@ export function drawNomadEnemy(
   const attackSwing = isAttacking ? Math.sin(attackPhase * Math.PI) : 0;
   size *= 1.35;
 
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y - size * 0.1,
+    size,
+    time,
+    zoom,
+    {
+      color: "#c2986c",
+      colorAlt: "#d4a520",
+      count: 5,
+      orbitRadius: 0.4,
+      orbitSpeed: 1,
+      segmentSize: 0.03,
+      shape: "shard",
+    }
+  );
+
   // Heat shimmer/mirage effect around body
   ctx.save();
   ctx.globalAlpha = 0.08 + Math.sin(time * 6) * 0.04;
@@ -1071,15 +1089,7 @@ export function drawNomadEnemy(
   });
 
   // Floating sand crystal shards
-  drawShiftingSegments(ctx, x, y - size * 0.1, size, time, zoom, {
-    color: "#c2986c",
-    colorAlt: "#d4a520",
-    count: 5,
-    orbitRadius: 0.4,
-    orbitSpeed: 1,
-    segmentSize: 0.03,
-    shape: "shard",
-  });
+  drawNearShards();
 
   // Wind-blown sand particles
   for (let wp = 0; wp < 12; wp++) {
@@ -1316,6 +1326,24 @@ export function drawScorpionEnemy(
   const breathe = Math.sin(time * 2) * 0.02;
   const venomDrip = (time * 2) % 1;
   size *= 1.5; // Larger size
+
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y - size * 0.05,
+    size,
+    time,
+    zoom,
+    {
+      color: bodyColor,
+      colorAlt: bodyColorDark,
+      count: 6,
+      orbitRadius: 0.45,
+      orbitSpeed: 1.2,
+      segmentSize: 0.035,
+      shape: "diamond",
+    }
+  );
 
   // Disturbed sand around creature
   ctx.fillStyle = "rgba(139, 119, 89, 0.3)";
@@ -2083,15 +2111,7 @@ export function drawScorpionEnemy(
   });
 
   // Floating chitin segments (diamond shape)
-  drawShiftingSegments(ctx, x, y - size * 0.05, size, time, zoom, {
-    color: bodyColor,
-    colorAlt: bodyColorDark,
-    count: 6,
-    orbitRadius: 0.45,
-    orbitSpeed: 1.2,
-    segmentSize: 0.035,
-    shape: "diamond",
-  });
+  drawNearShards();
 
   // Venom glow on stinger tip
   ctx.save();
@@ -2228,6 +2248,24 @@ export function drawScarabEnemy(
 
   ctx.save();
   ctx.translate(attackLungeX, 0);
+
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y + hoverFloat,
+    size,
+    time,
+    zoom,
+    {
+      color: bodyColor,
+      colorAlt: bodyColorLight,
+      count: 5,
+      orbitRadius: 0.42,
+      orbitSpeed: 1.5,
+      segmentSize: 0.035,
+      shape: "shard",
+    }
+  );
 
   // Mystical aura
   const auraGrad = ctx.createRadialGradient(
@@ -2886,15 +2924,7 @@ export function drawScarabEnemy(
   });
 
   // Floating wing case segments
-  drawShiftingSegments(ctx, x, y + hoverFloat, size, time, zoom, {
-    color: bodyColor,
-    colorAlt: bodyColorLight,
-    count: 5,
-    orbitRadius: 0.42,
-    orbitSpeed: 1.5,
-    segmentSize: 0.035,
-    shape: "shard",
-  });
+  drawNearShards();
 
   // Floating wing case accent pieces
   drawFloatingPiece(

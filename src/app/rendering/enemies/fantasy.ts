@@ -7408,7 +7408,6 @@ export function drawGiantToadEnemy(
   size *= 1.35;
   const inflate = 0.5 + Math.sin(time * 2) * 0.3;
   const hop = Math.max(0, Math.sin(time * 4)) * size * 0.04;
-  const tongueOut = isAttacking ? attackPhase : 0;
   const croakVibrate = Math.sin(time * 15) * size * 0.003 * inflate;
 
   // Fly/insect ambient particles
@@ -8285,84 +8284,11 @@ export function drawGiantToadEnemy(
     ctx.fill();
   }
 
-  // Tongue attack (enhanced)
-  if (tongueOut > 0) {
-    const tongueLen = size * 0.6 * tongueOut;
-    const tongueWave = Math.sin(time * 12) * size * 0.015 * tongueOut;
-    const tongueGrad = ctx.createLinearGradient(
-      x,
-      y + size * 0.12 - hop,
-      x + tongueLen,
-      y + size * 0.06 - hop
-    );
-    tongueGrad.addColorStop(0, "#bb2233");
-    tongueGrad.addColorStop(0.3, "#cc3344");
-    tongueGrad.addColorStop(0.6, "#dd4455");
-    tongueGrad.addColorStop(1, "#ee5566");
-    ctx.strokeStyle = tongueGrad;
-    ctx.lineWidth = 5 * zoom;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(x, y + size * 0.12 - hop);
-    ctx.bezierCurveTo(
-      x + tongueLen * 0.3,
-      y + size * 0.03 - hop - tongueLen * 0.1 + tongueWave,
-      x + tongueLen * 0.6,
-      y + size * 0.01 - hop - tongueLen * 0.05 - tongueWave,
-      x + tongueLen,
-      y + size * 0.06 - hop
-    );
-    ctx.stroke();
-    ctx.strokeStyle = "rgba(200,100,120,0.3)";
-    ctx.lineWidth = 2 * zoom;
-    ctx.beginPath();
-    ctx.moveTo(x, y + size * 0.12 - hop);
-    ctx.bezierCurveTo(
-      x + tongueLen * 0.3,
-      y + size * 0.03 - hop - tongueLen * 0.1 + tongueWave,
-      x + tongueLen * 0.6,
-      y + size * 0.01 - hop - tongueLen * 0.05 - tongueWave,
-      x + tongueLen,
-      y + size * 0.06 - hop
-    );
-    ctx.stroke();
-    ctx.lineCap = "butt";
-    const tipGrad = ctx.createRadialGradient(
-      x + tongueLen,
-      y + size * 0.06 - hop,
-      0,
-      x + tongueLen,
-      y + size * 0.06 - hop,
-      size * 0.025
-    );
-    tipGrad.addColorStop(0, `rgba(240,80,100,${0.7 + tongueOut * 0.2})`);
-    tipGrad.addColorStop(0.5, `rgba(220,60,80,${0.5 + tongueOut * 0.15})`);
-    tipGrad.addColorStop(1, `rgba(200,40,60,0.2)`);
-    ctx.fillStyle = tipGrad;
-    ctx.beginPath();
-    ctx.arc(x + tongueLen, y + size * 0.06 - hop, size * 0.025, 0, TAU);
-    ctx.fill();
-    ctx.strokeStyle = `rgba(200,180,140,${tongueOut * 0.35})`;
-    ctx.lineWidth = 0.6 * zoom;
-    for (let ms2 = 0; ms2 < 4; ms2++) {
-      ctx.beginPath();
-      ctx.moveTo(x + tongueLen, y + size * 0.06 - hop);
-      ctx.quadraticCurveTo(
-        x + tongueLen + size * 0.015,
-        y + size * (0.03 + ms2 * 0.02) - hop,
-        x + tongueLen + size * 0.025 * Math.cos(ms2 * 0.5 - 0.75),
-        y +
-          size * (0.04 + ms2 * 0.025) -
-          hop +
-          Math.sin(time * 8 + ms2) * size * 0.005
-      );
-      ctx.stroke();
-    }
-  }
-
-  // Wide mouth line with lip detail
+  // Open the mouth at the same time as the directed tongue strike.
   ctx.strokeStyle = bodyColorDark;
-  ctx.lineWidth = 2.5 * zoom;
+  ctx.lineWidth =
+    2.5 * zoom +
+    (isAttacking ? size * 0.045 * Math.sin(attackPhase * Math.PI) : 0);
   ctx.beginPath();
   ctx.moveTo(x - size * 0.15 + croakVibrate, y + size * 0.1 - hop);
   ctx.quadraticCurveTo(
@@ -12041,113 +11967,6 @@ export function drawBasiliskEnemy(
       ctx.arc(sdx, sdy, size * 0.003, 0, TAU);
       ctx.fill();
     }
-  }
-
-  // Petrification eye beams when attacking
-  if (isAttacking && eyeFlash > 0.3) {
-    const beamAlpha = (eyeFlash - 0.3) * 1.4 * (1 + jawSnap * 0.6);
-    // Wide petrification cone with gradient layers
-    setShadowBlur(
-      ctx,
-      (15 + jawSnap * 10) * zoom,
-      `rgba(0,255,100,${beamAlpha})`
-    );
-    const coneGrad = ctx.createLinearGradient(
-      x,
-      y - size * 0.35,
-      x + size * 0.55,
-      y - size * 0.35
-    );
-    coneGrad.addColorStop(0, `rgba(120,255,160,${beamAlpha * 0.55})`);
-    coneGrad.addColorStop(0.3, `rgba(80,220,120,${beamAlpha * 0.35})`);
-    coneGrad.addColorStop(0.7, `rgba(60,180,100,${beamAlpha * 0.15})`);
-    coneGrad.addColorStop(1, "rgba(40,150,80,0)");
-    ctx.fillStyle = coneGrad;
-    ctx.beginPath();
-    ctx.moveTo(x, y - size * 0.35);
-    ctx.lineTo(x + size * 0.55, y - size * 0.45);
-    ctx.lineTo(x + size * 0.55, y - size * 0.22);
-    ctx.closePath();
-    ctx.fill();
-    // Inner bright cone
-    const innerCone = ctx.createLinearGradient(
-      x,
-      y - size * 0.35,
-      x + size * 0.4,
-      y - size * 0.35
-    );
-    innerCone.addColorStop(0, `rgba(200,255,220,${beamAlpha * 0.4})`);
-    innerCone.addColorStop(1, "rgba(150,255,180,0)");
-    ctx.fillStyle = innerCone;
-    ctx.beginPath();
-    ctx.moveTo(x, y - size * 0.35);
-    ctx.lineTo(x + size * 0.4, y - size * 0.4);
-    ctx.lineTo(x + size * 0.4, y - size * 0.28);
-    ctx.closePath();
-    ctx.fill();
-    // Individual beam lines from each eye
-    ctx.lineWidth = 2.5 * zoom;
-    for (const side of [-1, 1]) {
-      const eyeX = x + side * size * 0.04;
-      const eyeY = y - size * 0.35;
-      ctx.strokeStyle = `rgba(120,255,160,${beamAlpha * 0.65})`;
-      ctx.beginPath();
-      ctx.moveTo(eyeX, eyeY);
-      ctx.lineTo(eyeX + size * 0.48, eyeY + side * size * 0.045);
-      ctx.stroke();
-      // Beam shimmer
-      ctx.strokeStyle = `rgba(200,255,220,${beamAlpha * 0.3})`;
-      ctx.lineWidth = 1 * zoom;
-      ctx.beginPath();
-      ctx.moveTo(eyeX, eyeY);
-      ctx.quadraticCurveTo(
-        eyeX + size * 0.25,
-        eyeY + side * size * 0.02 + Math.sin(time * 15) * size * 0.01,
-        eyeX + size * 0.48,
-        eyeY + side * size * 0.04
-      );
-      ctx.stroke();
-    }
-    // Petrification ring on ground with stone chips
-    const petrifyR = beamAlpha * size * 0.35;
-    ctx.strokeStyle = `rgba(160,160,140,${beamAlpha * 0.45})`;
-    ctx.lineWidth = 2 * zoom;
-    ctx.beginPath();
-    ctx.ellipse(
-      x + size * 0.35,
-      y + size * 0.2,
-      petrifyR,
-      petrifyR * ISO_Y_RATIO,
-      0,
-      0,
-      TAU
-    );
-    ctx.stroke();
-    ctx.strokeStyle = `rgba(140,140,120,${beamAlpha * 0.25})`;
-    ctx.lineWidth = 1 * zoom;
-    ctx.beginPath();
-    ctx.ellipse(
-      x + size * 0.35,
-      y + size * 0.2,
-      petrifyR * 1.3,
-      petrifyR * 1.3 * ISO_Y_RATIO,
-      0,
-      0,
-      TAU
-    );
-    ctx.stroke();
-    // Stone chip particles around petrification zone
-    for (let sc = 0; sc < 5; sc++) {
-      const scAngle = sc * 1.3 + time * 4;
-      const scDist = petrifyR * (0.6 + Math.sin(time * 5 + sc) * 0.3);
-      const scx = x + size * 0.35 + Math.cos(scAngle) * scDist;
-      const scy = y + size * 0.2 + Math.sin(scAngle) * scDist * ISO_Y_RATIO;
-      ctx.fillStyle = `rgba(180,175,155,${beamAlpha * 0.35})`;
-      ctx.beginPath();
-      ctx.arc(scx, scy, size * 0.005, 0, TAU);
-      ctx.fill();
-    }
-    clearShadow(ctx);
   }
 
   // Coiled body segments (thicker, more segments, muscle definition)
@@ -22175,61 +21994,6 @@ export function drawVolcanicDrakeEnemy(
   ctx.fill();
   clearShadow(ctx);
 
-  // Fire breath cone attack with ember particles
-  if (isAttacking && fireBreath > 0.2) {
-    const coneLen = size * 0.5 * fireBreath;
-    const coneGrad = ctx.createLinearGradient(
-      headX + size * 0.13,
-      headY,
-      headX + size * 0.13 + coneLen,
-      headY
-    );
-    coneGrad.addColorStop(0, `rgba(255,255,220,${fireBreath * 0.8})`);
-    coneGrad.addColorStop(0.15, `rgba(255,220,100,${fireBreath * 0.6})`);
-    coneGrad.addColorStop(0.4, `rgba(255,130,0,${fireBreath * 0.4})`);
-    coneGrad.addColorStop(0.7, `rgba(255,50,0,${fireBreath * 0.25})`);
-    coneGrad.addColorStop(1, "rgba(200,30,0,0)");
-    ctx.fillStyle = coneGrad;
-    ctx.beginPath();
-    ctx.moveTo(headX + size * 0.13, headY + size * 0.015);
-    ctx.lineTo(headX + size * 0.13 + coneLen, headY - size * 0.1 * fireBreath);
-    ctx.lineTo(headX + size * 0.13 + coneLen, headY + size * 0.12 * fireBreath);
-    ctx.closePath();
-    ctx.fill();
-
-    // Bright core beam
-    ctx.fillStyle = `rgba(255,255,200,${fireBreath * 0.3})`;
-    ctx.beginPath();
-    ctx.moveTo(headX + size * 0.13, headY + size * 0.02);
-    ctx.lineTo(
-      headX + size * 0.13 + coneLen * 0.7,
-      headY - size * 0.02 * fireBreath
-    );
-    ctx.lineTo(
-      headX + size * 0.13 + coneLen * 0.7,
-      headY + size * 0.05 * fireBreath
-    );
-    ctx.closePath();
-    ctx.fill();
-
-    // Ember sparks in breath
-    setShadowBlur(ctx, 2 * zoom, "#ff6600");
-    for (let be = 0; be < 8; be++) {
-      const bePhase = (time * 3 + be * 0.125) % 1;
-      const bex = headX + size * 0.14 + bePhase * coneLen;
-      const bey =
-        headY +
-        size * 0.02 +
-        Math.sin(time * 8 + be * 2) * size * 0.04 * bePhase * fireBreath;
-      const beAlpha = (1 - bePhase) * fireBreath * 0.6;
-      ctx.fillStyle = `rgba(255,${Math.floor(200 - bePhase * 150)},0,${beAlpha})`;
-      ctx.beginPath();
-      ctx.arc(bex, bey, size * 0.006 * (1 - bePhase * 0.5), 0, TAU);
-      ctx.fill();
-    }
-    clearShadow(ctx);
-  }
-
   // Glowing ember eyes — angular reptilian slits
   setShadowBlur(ctx, 5 * zoom, "#ff4400");
   for (const side of [-1, 1]) {
@@ -23392,52 +23156,7 @@ export function drawSalamanderEnemy(
   }
   clearShadow(ctx);
 
-  // Fire breath / flame burst during attack
   if (isAttacking) {
-    const breathLen = attackIntensity * size * 0.35;
-
-    // Flame cone
-    const breathGrad = ctx.createLinearGradient(
-      headX2 + size * 0.1,
-      headY2,
-      headX2 + size * 0.1 + breathLen,
-      headY2
-    );
-    breathGrad.addColorStop(0, `rgba(255,255,200,${attackIntensity * 0.7})`);
-    breathGrad.addColorStop(0.2, `rgba(255,200,50,${attackIntensity * 0.5})`);
-    breathGrad.addColorStop(0.5, `rgba(255,120,0,${attackIntensity * 0.35})`);
-    breathGrad.addColorStop(1, "rgba(255,50,0,0)");
-    ctx.fillStyle = breathGrad;
-    ctx.beginPath();
-    ctx.moveTo(headX2 + size * 0.1, headY2 + size * 0.008);
-    ctx.lineTo(
-      headX2 + size * 0.1 + breathLen,
-      headY2 - size * 0.06 * attackIntensity
-    );
-    ctx.lineTo(
-      headX2 + size * 0.1 + breathLen,
-      headY2 + size * 0.07 * attackIntensity
-    );
-    ctx.closePath();
-    ctx.fill();
-
-    // Breath ember particles
-    setShadowBlur(ctx, 2 * zoom, "#ff6600");
-    for (let be = 0; be < 6; be++) {
-      const bePhase = (time * 4 + be * 0.17) % 1;
-      const bex = headX2 + size * 0.11 + bePhase * breathLen;
-      const bey =
-        headY2 +
-        size * 0.01 +
-        Math.sin(time * 9 + be * 2.5) * size * 0.03 * bePhase * attackIntensity;
-      const beAlpha = (1 - bePhase) * attackIntensity * 0.5;
-      ctx.fillStyle = `rgba(255,${Math.floor(200 - bePhase * 150)},0,${beAlpha})`;
-      ctx.beginPath();
-      ctx.arc(bex, bey, size * 0.005 * (1 - bePhase * 0.4), 0, TAU);
-      ctx.fill();
-    }
-    clearShadow(ctx);
-
     // Speed lines behind during attack
     ctx.lineWidth = 0.8 * zoom;
     for (let sl = 0; sl < 5; sl++) {

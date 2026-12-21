@@ -87,6 +87,27 @@ export function drawSpecterEnemy(
   const distortion = Math.sin(time * 6) * size * 0.02;
   const wailPhase = (time * 2) % 1;
 
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y + phase,
+    size,
+    time,
+    zoom,
+    {
+      bobAmt: 0.05,
+      bobSpeed: 2.5,
+      color: `rgba(${ghostBrightRgb}, ${flicker * 0.5})`,
+      colorAlt: `rgba(${ghostRgb}, ${flicker * 0.4})`,
+      count: 5,
+      orbitRadius: 0.35,
+      orbitSpeed: 1,
+      rotateWithOrbit: true,
+      segmentSize: 0.03,
+      shape: "shard",
+    }
+  );
+
   // === LAYER 1: DIMENSIONAL RIFT / VOID AURA ===
   // Dark void pool beneath
   const voidGrad = ctx.createRadialGradient(
@@ -863,18 +884,7 @@ export function drawSpecterEnemy(
   });
 
   // --- Shifting ethereal segments ---
-  drawShiftingSegments(ctx, x, y + phase, size, time, zoom, {
-    bobAmt: 0.05,
-    bobSpeed: 2.5,
-    color: `rgba(${ghostBrightRgb}, ${flicker * 0.5})`,
-    colorAlt: `rgba(${ghostRgb}, ${flicker * 0.4})`,
-    count: 5,
-    orbitRadius: 0.35,
-    orbitSpeed: 1,
-    rotateWithOrbit: true,
-    segmentSize: 0.03,
-    shape: "shard",
-  });
+  drawNearShards();
 
   // === LAYER 10: TATTERED HOOD / CLOAK ===
   // Filled hood shape with ragged bezier edges
@@ -1077,6 +1087,27 @@ export function drawBerserkerEnemy(
   // === LAYER 1: GROUND CRACK EFFECTS FROM HEAVY FOOTSTEPS ===
   const leftFootImpact = Math.max(0, -Math.sin(walkPhase - 0.3));
   const rightFootImpact = Math.max(0, -Math.sin(walkPhase + Math.PI - 0.3));
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x + attackShake,
+    y - bodyBob,
+    size,
+    time,
+    zoom,
+    {
+      bobAmt: 0.04,
+      bobSpeed: 3.5,
+      color: "#7f1d1d",
+      colorAlt: "#450a0a",
+      count: 6,
+      orbitRadius: 0.4,
+      orbitSpeed: 2,
+      rotateWithOrbit: true,
+      segmentSize: 0.035,
+      shape: "shard",
+    }
+  );
+
   ctx.strokeStyle = `rgba(80, 10, 10, ${0.35 + bloodPulse * 0.15})`;
   ctx.lineWidth = 1.5 * zoom;
   for (let crack = 0; crack < 5; crack++) {
@@ -2701,18 +2732,7 @@ export function drawBerserkerEnemy(
   );
 
   // --- Floating blood/dark shards ---
-  drawShiftingSegments(ctx, x + attackShake, y - bodyBob, size, time, zoom, {
-    bobAmt: 0.04,
-    bobSpeed: 3.5,
-    color: "#7f1d1d",
-    colorAlt: "#450a0a",
-    count: 6,
-    orbitRadius: 0.4,
-    orbitSpeed: 2,
-    rotateWithOrbit: true,
-    segmentSize: 0.035,
-    shape: "shard",
-  });
+  drawNearShards();
 
   // === LAYER 8: FOOT IMPACT DUST ===
   if (leftFootImpact > 0.8) {
@@ -2777,6 +2797,29 @@ export function drawGolemEnemy(
   const eyeIntensity = 0.7 + sin6 * 0.3;
   const jawShift =
     sin25 * size * 0.008 + (isAttacking ? attackIntensity * size * 0.012 : 0);
+
+  const drawNearShards = drawShiftingSegments(ctx, x, y, size, time, zoom, {
+    bobAmt: 0.05,
+    bobSpeed: 2,
+    color: "#78716c",
+    colorAlt: "#57534e",
+    count: 5,
+    orbitRadius: 0.45,
+    orbitSpeed: 0.8,
+    rotateWithOrbit: true,
+    segmentSize: 0.045,
+    shape: "diamond",
+  });
+  const drawNearDebris = drawOrbitingDebris(ctx, x, y, size, time, zoom, {
+    color: "#a8a29e",
+    count: 6,
+    glowColor: "rgba(251, 191, 36, 0.3)",
+    maxRadius: 0.55,
+    minRadius: 0.35,
+    particleSize: 0.025,
+    speed: 1.2,
+    trailLen: 2,
+  });
 
   // Ancient power aura
   const auraGrad = ctx.createRadialGradient(x, y, 0, x, y, size * 0.9);
@@ -3721,30 +3764,10 @@ export function drawGolemEnemy(
   });
 
   // --- Floating rock/crystal segments orbiting ---
-  drawShiftingSegments(ctx, x, y, size, time, zoom, {
-    bobAmt: 0.05,
-    bobSpeed: 2,
-    color: "#78716c",
-    colorAlt: "#57534e",
-    count: 5,
-    orbitRadius: 0.45,
-    orbitSpeed: 0.8,
-    rotateWithOrbit: true,
-    segmentSize: 0.045,
-    shape: "diamond",
-  });
+  drawNearShards();
 
   // --- Orbiting stone debris ---
-  drawOrbitingDebris(ctx, x, y, size, time, zoom, {
-    color: "#a8a29e",
-    count: 6,
-    glowColor: "rgba(251, 191, 36, 0.3)",
-    maxRadius: 0.55,
-    minRadius: 0.35,
-    particleSize: 0.025,
-    speed: 1.2,
-    trailLen: 2,
-  });
+  drawNearDebris();
 
   // Floating stone debris - angular fragments orbiting
   for (let frag = 0; frag < 6; frag++) {
@@ -3887,6 +3910,27 @@ export function drawNecromancerEnemy(
   const deathPulse = 0.5 + Math.sin(time * 3) * 0.35;
   const soulBurn = 0.6 + Math.sin(time * 5) * 0.3;
   const phylacteryGlow = 0.7 + Math.sin(time * 4) * 0.25;
+
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y + hover,
+    size,
+    time,
+    zoom,
+    {
+      bobAmt: 0.05,
+      bobSpeed: 2.5,
+      color: "#e8e0d0",
+      colorAlt: "#a8a29e",
+      count: 5,
+      orbitRadius: 0.45,
+      orbitSpeed: 1.2,
+      rotateWithOrbit: true,
+      segmentSize: 0.04,
+      shape: "shard",
+    }
+  );
 
   // Death domain - rippling dark energy
   for (let ring = 0; ring < 4; ring++) {
@@ -4687,18 +4731,7 @@ export function drawNecromancerEnemy(
   });
 
   // --- Floating skull/bone shards ---
-  drawShiftingSegments(ctx, x, y + hover, size, time, zoom, {
-    bobAmt: 0.05,
-    bobSpeed: 2.5,
-    color: "#e8e0d0",
-    colorAlt: "#a8a29e",
-    count: 5,
-    orbitRadius: 0.45,
-    orbitSpeed: 1.2,
-    rotateWithOrbit: true,
-    segmentSize: 0.04,
-    shape: "shard",
-  });
+  drawNearShards();
 
   // Skull-topped staff with phylactery
   ctx.strokeStyle = "#1c1917";
@@ -4858,6 +4891,27 @@ export function drawShadowKnightEnemy(
   const capeWave = Math.sin(time * 5) * 0.18;
   const voidGlow = 0.6 + Math.sin(time * 6) * 0.3;
   const soulDrain = 0.5 + Math.sin(time * 3) * 0.4;
+
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    x,
+    y + stance,
+    size,
+    time,
+    zoom,
+    {
+      bobAmt: 0.04,
+      bobSpeed: 2.5,
+      color: "#3f3f46",
+      colorAlt: "#27272a",
+      count: 5,
+      orbitRadius: 0.42,
+      orbitSpeed: 1.5,
+      rotateWithOrbit: true,
+      segmentSize: 0.045,
+      shape: "diamond",
+    }
+  );
 
   // Void corruption spreading from feet
   for (let corrupt = 0; corrupt < 6; corrupt++) {
@@ -6015,18 +6069,7 @@ export function drawShadowKnightEnemy(
   });
 
   // --- Floating shadow plate segments ---
-  drawShiftingSegments(ctx, x, y + stance, size, time, zoom, {
-    bobAmt: 0.04,
-    bobSpeed: 2.5,
-    color: "#3f3f46",
-    colorAlt: "#27272a",
-    count: 5,
-    orbitRadius: 0.42,
-    orbitSpeed: 1.5,
-    rotateWithOrbit: true,
-    segmentSize: 0.045,
-    shape: "diamond",
-  });
+  drawNearShards();
 
   if (isAttacking) {
     const slashAngle = (1 - attackIntensity) * Math.PI * 1.5 - Math.PI * 0.5;
@@ -6150,6 +6193,19 @@ export function drawCultistEnemy(
     (isAttacking ? attackIntensity * 0.5 : 0);
   const exhaustionTwitch =
     Math.sin(time * 12) * (0.3 + (isAttacking ? attackIntensity * 0.4 : 0));
+
+  const drawNearShards = drawShiftingSegments(ctx, x, y, size, time, zoom, {
+    bobAmt: 0.035,
+    bobSpeed: 1.8,
+    color: "#4a2080",
+    colorAlt: "#6b30b0",
+    count: 5,
+    orbitRadius: 0.42,
+    orbitSpeed: 0.8,
+    rotateWithOrbit: true,
+    segmentSize: 0.03,
+    shape: "shard",
+  });
 
   // === GROUND: Arcane study circle (equations + symbols, isometric) ===
   ctx.save();
@@ -6907,18 +6963,7 @@ export function drawCultistEnemy(
   });
 
   // === SHIFTING SEGMENTS: Crystallized knowledge fragments ===
-  drawShiftingSegments(ctx, x, y, size, time, zoom, {
-    bobAmt: 0.035,
-    bobSpeed: 1.8,
-    color: "#4a2080",
-    colorAlt: "#6b30b0",
-    count: 5,
-    orbitRadius: 0.42,
-    orbitSpeed: 0.8,
-    rotateWithOrbit: true,
-    segmentSize: 0.03,
-    shape: "shard",
-  });
+  drawNearShards();
 
   drawRegionBodyAccent(ctx, x, y, size, region, time, zoom);
 }
@@ -7021,6 +7066,29 @@ export function drawPlaguebearerEnemy(
   const toxicPulse = 0.5 + Math.sin(time * 3) * 0.3;
   const sweatPhase = (time * 3) % 1;
   const convulse = isAttacking ? Math.sin(time * 15) * attackPhase : 0;
+
+  const drawNearShards = drawShiftingSegments(ctx, x, y, size, time, zoom, {
+    bobAmt: 0.05,
+    bobSpeed: 2,
+    color: `rgba(${pal.cloudRgb}, 0.6)`,
+    colorAlt: `rgba(${pal.particleRgb}, 0.5)`,
+    count: 6,
+    orbitRadius: 0.45,
+    orbitSpeed: 0.8,
+    rotateWithOrbit: false,
+    segmentSize: 0.035,
+    shape: "circle",
+  });
+  const drawNearDebris = drawOrbitingDebris(ctx, x, y, size, time, zoom, {
+    color: `rgba(${pal.particleRgb}, 0.6)`,
+    count: 5,
+    glowColor: `rgba(${pal.cloudRgb}, 0.3)`,
+    maxRadius: 0.5,
+    minRadius: 0.3,
+    particleSize: 0.02,
+    speed: 1,
+    trailLen: 3,
+  });
 
   // Outer toxic cloud layer (large, faint, expands during attack)
   for (let c = 0; c < 7; c++) {
@@ -8079,30 +8147,10 @@ export function drawPlaguebearerEnemy(
   });
 
   // --- Floating plague cloud pieces ---
-  drawShiftingSegments(ctx, x, y, size, time, zoom, {
-    bobAmt: 0.05,
-    bobSpeed: 2,
-    color: `rgba(${pal.cloudRgb}, 0.6)`,
-    colorAlt: `rgba(${pal.particleRgb}, 0.5)`,
-    count: 6,
-    orbitRadius: 0.45,
-    orbitSpeed: 0.8,
-    rotateWithOrbit: false,
-    segmentSize: 0.035,
-    shape: "circle",
-  });
+  drawNearShards();
 
   // --- Orbiting toxic debris ---
-  drawOrbitingDebris(ctx, x, y, size, time, zoom, {
-    color: `rgba(${pal.particleRgb}, 0.6)`,
-    count: 5,
-    glowColor: `rgba(${pal.cloudRgb}, 0.3)`,
-    maxRadius: 0.5,
-    minRadius: 0.3,
-    particleSize: 0.02,
-    speed: 1,
-    trailLen: 3,
-  });
+  drawNearDebris();
 
   // Coughing effect: particles burst from mouth area
   if (coughCycle > 0) {

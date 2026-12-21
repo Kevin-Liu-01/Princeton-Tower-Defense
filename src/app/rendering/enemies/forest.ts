@@ -58,6 +58,42 @@ export function drawAthleteEnemy(
     bronzeLight = rm.metal.bright;
   }
 
+  const drawNearDebris = drawOrbitingDebris(
+    ctx,
+    cx,
+    y - size * 0.1 - bodyBob,
+    size,
+    time,
+    zoom,
+    {
+      color: "rgba(255, 200, 80, 0.55)",
+      count: isAttacking ? 8 : 5,
+      glowColor: "rgba(255, 220, 100, 0.25)",
+      maxRadius: 0.5,
+      minRadius: 0.3,
+      particleSize: 0.014,
+      speed: isAttacking ? 4 : 2.5,
+      trailLen: 3,
+    }
+  );
+  const drawNearShards = drawShiftingSegments(
+    ctx,
+    cx,
+    y - size * 0.15 - bodyBob,
+    size,
+    time,
+    zoom,
+    {
+      color: bodyColor,
+      colorAlt: bodyColorLight,
+      count: 5,
+      orbitRadius: 0.35,
+      orbitSpeed: 2,
+      segmentSize: 0.022,
+      shape: "diamond",
+    }
+  );
+
   // Speed afterimage trail
   for (let ai = 4; ai >= 1; ai--) {
     const aiAlpha = 0.08 - ai * 0.015;
@@ -548,26 +584,9 @@ export function drawAthleteEnemy(
     speed: 3,
   });
 
-  drawOrbitingDebris(ctx, cx, y - size * 0.1 - bodyBob, size, time, zoom, {
-    color: "rgba(255, 200, 80, 0.55)",
-    count: isAttacking ? 8 : 5,
-    glowColor: "rgba(255, 220, 100, 0.25)",
-    maxRadius: 0.5,
-    minRadius: 0.3,
-    particleSize: 0.014,
-    speed: isAttacking ? 4 : 2.5,
-    trailLen: 3,
-  });
+  drawNearDebris();
 
-  drawShiftingSegments(ctx, cx, y - size * 0.15 - bodyBob, size, time, zoom, {
-    color: bodyColor,
-    colorAlt: bodyColorLight,
-    count: 5,
-    orbitRadius: 0.35,
-    orbitSpeed: 2,
-    segmentSize: 0.022,
-    shape: "diamond",
-  });
+  drawNearShards();
 
   // Eye glow
   setShadowBlur(ctx, 8 * zoom, bodyColor);
