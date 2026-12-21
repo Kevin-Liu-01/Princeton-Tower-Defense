@@ -49,6 +49,7 @@ import {
 import { initParticlePool, getActiveParticleCount } from "../rendering";
 import type { RuntimeDecoration } from "../rendering/decorations/decorationHelpers";
 import { usesMobileRenderBudget } from "../rendering/deviceProfile";
+import { startPoseQueue } from "../rendering/poseQueue";
 import { getWaveStartBubblesScreenData as computeWaveStartBubbles } from "../rendering/ui/waveStartBubble";
 // Types
 import type {
@@ -1467,7 +1468,22 @@ export function usePrincetonTowerDefenseRuntime() {
       rollingFrameMsRef,
       updateGameRef,
     };
-    return startGameLoop(loopRefs, setRenderDprCap, setDevPerfSnapshot);
+    const stopPoses = startPoseQueue(
+      () =>
+        new Worker(new URL("../rendering/pose.worker.ts", import.meta.url), {
+          type: "module",
+        }),
+      !usesMobileRenderBudget()
+    );
+    const stopLoop = startGameLoop(
+      loopRefs,
+      setRenderDprCap,
+      setDevPerfSnapshot
+    );
+    return () => {
+      stopLoop();
+      stopPoses();
+    };
   }, [gameState, battleOutcome]);
 
   const resolveHeroCommandTarget = useCallback(
