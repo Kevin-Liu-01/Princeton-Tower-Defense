@@ -9,6 +9,13 @@ export interface CachedVisibleDecoration {
   shadowOnly?: boolean;
   /** Pre-rendered sprite for fast per-frame drawing (depth-sensitive decorations) */
   sprite?: DecorationSprite;
+  animation?: {
+    bitmap?: ImageBitmap;
+    slots: [object, object];
+    context: CanvasRenderingContext2D;
+    frame: number;
+    phase: number;
+  };
   /** Separate shadow-only sprite for background shadow pass */
   shadowSprite?: DecorationSprite;
 }

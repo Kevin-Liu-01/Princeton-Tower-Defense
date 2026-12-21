@@ -89,9 +89,9 @@ import type {
 } from "../../rendering/decorations/occlusion";
 import {
   prerenderDecorationSprite,
-  drawDecorationSprite,
+  drawSceneDecoration,
+  animationExtent,
 } from "../../rendering/decorations/spriteCache";
-import type { DecorationSprite } from "../../rendering/decorations/spriteCache";
 import { renderEnemyDeath } from "../../rendering/effects/deathAnimations";
 import { renderAbilityTethers } from "../../rendering/effects/tethers";
 import {
@@ -135,7 +135,6 @@ import type {
   DraggingTower,
   Renderable,
   DecorationType,
-  DecorationHeightTag,
   SpecialTower,
 } from "../../types";
 import {
@@ -186,10 +185,12 @@ export interface StaticMapLayerCache {
 }
 
 export interface StaticDecorationLayerCache {
+  towerGround?: { canvas: HTMLCanvasElement; key: string };
   key: string;
   canvas: HTMLCanvasElement | null;
   backgroundDecorations: CachedVisibleDecoration[];
   animatedDecorations: CachedVisibleDecoration[];
+  animationPixels: number;
   depthSensitiveDecorations: CachedVisibleDecoration[];
   anchorOffset: Position;
   cacheZoom: number;
@@ -199,6 +200,7 @@ export interface FogLayerCache {
   key: string;
   canvas: HTMLCanvasElement;
   renderedAtMs: number;
+  nextEndpoint: number;
   anchorOffset: Position;
 }
 
@@ -693,24 +695,38 @@ export function renderScene(params: RenderSceneParams): void {
     "|"
   );
   const cachedFog = cachedFogLayerRef.current;
-  const fogNeedsRedraw =
-    !cachedFog ||
-    cachedFog.key !== fogCacheKey ||
-    frameNowMs - cachedFog.renderedAtMs > FOG_CACHE_REFRESH_MS;
+  // With a background canvas, the previous composite stays visible while we
+  // paint the next fog layer. Never expose a partial layer on the fallback.
+  const rebuildFog = !cachedFog || cachedFog.key !== fogCacheKey;
+  const elapsedFog = cachedFog ? frameNowMs - cachedFog.renderedAtMs : 0;
+  const fogDue = rebuildFog || elapsedFog >= FOG_CACHE_REFRESH_MS;
+  const nextEndpoint = rebuildFog ? 0 : cachedFog.nextEndpoint;
+  const endpointLimit = fogDue
+    ? fogEndpoints.length
+    : bgCanvas
+      ? Math.floor((fogEndpoints.length * elapsedFog) / FOG_CACHE_REFRESH_MS)
+      : 0;
+  let fogChanged = false;
 
-  if (
-    fogNeedsRedraw &&
-    fogEndpoints.length > 0 &&
-    typeof document !== "undefined"
-  ) {
+  if (endpointLimit > nextEndpoint && typeof document !== "undefined") {
     const fogOffscreen = cachedFog?.canvas ?? document.createElement("canvas");
-    fogOffscreen.width = overscanCssW * dpr;
-    fogOffscreen.height = overscanCssH * dpr;
+    const fogWidth = Math.floor(overscanCssW * dpr);
+    const fogHeight = Math.floor(overscanCssH * dpr);
+    if (fogOffscreen.width !== fogWidth || fogOffscreen.height !== fogHeight) {
+      fogOffscreen.width = fogWidth;
+      fogOffscreen.height = fogHeight;
+    }
     const fogCtx = fogOffscreen.getContext("2d");
     if (fogCtx) {
-      fogCtx.setTransform(1, 0, 0, 1, 0, 0);
-      fogCtx.clearRect(0, 0, fogOffscreen.width, fogOffscreen.height);
-      fogCtx.scale(dpr, dpr);
+      if (!nextEndpoint) {
+        fogCtx.setTransform(1, 0, 0, 1, 0, 0);
+        fogCtx.clearRect(0, 0, fogOffscreen.width, fogOffscreen.height);
+      }
+      fogCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const fogTime =
+        !rebuildFog && bgCanvas
+          ? (cachedFog.renderedAtMs + FOG_CACHE_REFRESH_MS) / 1000
+          : nowSeconds;
       const fogGroundRgb = hexToRgb(theme.ground[2]);
       const fogAccentRgb = hexToRgb(theme.accent);
       const fogPathRgb = hexToRgb(theme.path[2]);
@@ -718,7 +734,8 @@ export function renderScene(params: RenderSceneParams): void {
         isChallengeTerrainLevel
       );
       const roadEndFogSize = isChallengeTerrainLevel ? 215 : 300;
-      for (const endpoint of fogEndpoints) {
+      for (let index = nextEndpoint; index < endpointLimit; index++) {
+        const endpoint = fogEndpoints[index];
         drawRoadEndFog({
           accentRgb: fogAccentRgb,
           cameraZoom: cacheZoomForKey,
@@ -728,7 +745,7 @@ export function renderScene(params: RenderSceneParams): void {
           fogWispCount,
           groundRgb: fogGroundRgb,
           isChallengeTerrainLevel,
-          nowSeconds,
+          nowSeconds: fogTime,
           pathRgb: fogPathRgb,
           size: roadEndFogSize,
           towardsPos: endpoint.towardsPos,
@@ -740,13 +757,15 @@ export function renderScene(params: RenderSceneParams): void {
         },
         canvas: fogOffscreen,
         key: fogCacheKey,
-        renderedAtMs: frameNowMs,
+        renderedAtMs: fogDue ? frameNowMs : cachedFog.renderedAtMs,
+        nextEndpoint: fogDue ? 0 : endpointLimit,
       };
+      fogChanged = fogDue;
     }
   }
 
   // Composite static layers onto background canvas (only when content changed)
-  if (bgCanvas && (staticLayerChanged || fogNeedsRedraw)) {
+  if (bgCanvas && (staticLayerChanged || fogChanged)) {
     const bgCtx = bgCanvas.getContext("2d");
     if (bgCtx) {
       interceptShadows(bgCtx);
@@ -1856,7 +1875,7 @@ export function renderScene(params: RenderSceneParams): void {
     canvas.width,
     canvas.height,
     dpr,
-    renderQuality,
+    decorationMarginPx,
     cacheZoomForKey.toFixed(3),
     settingsVer,
   ].join("|");
@@ -1874,31 +1893,31 @@ export function renderScene(params: RenderSceneParams): void {
       ctx.translate(offsetCorrectionX, offsetCorrectionY);
     }
     for (const entry of entries) {
-      if (entry.sprite) {
-        drawDecorationSprite(ctx, entry.sprite, entry.screenPos);
-        continue;
+      const extent =
+        entry.sprite?.extent ?? animationExtent(entry.decoration, scaleZoom);
+      if (extent && !hasZoomMismatch) {
+        const x = entry.screenPos.x + offsetCorrectionX;
+        const y = entry.screenPos.y + offsetCorrectionY;
+        if (
+          x < -extent ||
+          x > width + extent ||
+          y < -extent ||
+          y > height + extent
+        ) {
+          continue;
+        }
       }
-      const dec = entry.decoration;
-      const decVolume = getDecorationVolumeSpec(dec.type, dec.heightTag);
-      const hasBackgroundShadowPass = decVolume.backgroundShadowOnly;
-      ctx.save();
-      renderDecorationItem({
+      drawSceneDecoration(
         ctx,
+        entry,
+        entry.screenPos,
+        scaleZoom,
+        dpr,
         decorTime,
-        decorX: dec.x,
-        decorY: dec.y,
-        mapTheme,
-        rotation: dec.rotation,
-        scale: scaleZoom * dec.scale,
-        screenPos: entry.screenPos,
         selectedMap,
-        shadowOnly: !!entry.shadowOnly,
-        skipShadow: hasBackgroundShadowPass && !entry.shadowOnly,
-        type: dec.type,
-        variant: dec.variant,
-        zoom: scaleZoom,
-      });
-      ctx.restore();
+        mapTheme,
+        decorCacheHit && !hasZoomMismatch ? cachedStaticDecorationLayer : null
+      );
     }
     if (hasCorrection) {
       ctx.restore();
@@ -2236,8 +2255,7 @@ export function renderScene(params: RenderSceneParams): void {
 
     staticDecorations.sort((a, b) => a.isoY - b.isoY);
 
-    // Animated depth-sensitive decorations render per-frame (live decorTime);
-    // static ones get sprite-cached for fast drawImage blitting.
+    // Animated props refresh on demand; static ones need just one render.
     const spriteCachedDepthDecorations: CachedVisibleDecoration[] = [];
     for (const entry of depthSensitiveDecorations) {
       if (ANIMATED_DEPTH_TYPES.has(entry.decoration.type)) {
@@ -2344,6 +2362,7 @@ export function renderScene(params: RenderSceneParams): void {
     cachedStaticDecorationLayerRef.current = {
       anchorOffset: { ...cameraOffset },
       animatedDecorations: liveAnimatedDecorations,
+      animationPixels: 0,
       backgroundDecorations,
       cacheZoom: cacheZoomForKey,
       canvas: staticDecorationCanvas,
@@ -2364,58 +2383,38 @@ export function renderScene(params: RenderSceneParams): void {
       : 0;
   const zoomCorrCenterX = (width / 2) * (1 - decorZoomRatio);
   const zoomCorrCenterY = (height / 3) * (1 - decorZoomRatio);
-  for (const entry of animatedVisibleDecorations) {
-    let screenPos: Position;
-    if (decorHasZoomMismatch) {
-      screenPos = {
-        x: entry.screenPos.x * decorZoomRatio + zoomCorrCenterX + decorOffsetDx,
-        y: entry.screenPos.y * decorZoomRatio + zoomCorrCenterY + decorOffsetDy,
-      };
-    } else if (decorPosCorrectX !== 0 || decorPosCorrectY !== 0) {
-      screenPos = {
-        x: entry.screenPos.x + decorPosCorrectX,
-        y: entry.screenPos.y + decorPosCorrectY,
-      };
-    } else {
-      ({ screenPos } = entry);
+  const decorScale = decorHasZoomMismatch ? decorZoomRatio : 1;
+  const shiftX = decorHasZoomMismatch
+    ? zoomCorrCenterX + decorOffsetDx
+    : decorPosCorrectX;
+  const shiftY = decorHasZoomMismatch
+    ? zoomCorrCenterY + decorOffsetDy
+    : decorPosCorrectY;
+  for (const entries of [
+    animatedVisibleDecorations,
+    depthSensitiveVisibleDecorations,
+  ]) {
+    for (const entry of entries) {
+      const x = entry.screenPos.x * decorScale + shiftX;
+      const y = entry.screenPos.y * decorScale + shiftY;
+      // Overscan is for reuse during pans, not for drawing every frame.
+      const margin = entry.sprite
+        ? entry.sprite.extent * zoomCompensation
+        : (animationExtent(entry.decoration, cameraZoom) ?? Infinity);
+      if (
+        x < -margin ||
+        x > width + margin ||
+        y < -margin ||
+        y > height + margin
+      ) {
+        continue;
+      }
+      renderables.push({
+        data: { entry, screenPos: { x, y } },
+        isoY: entry.isoY,
+        type: "decoration",
+      });
     }
-    renderables.push({
-      data: {
-        ...entry.decoration,
-        decorTime,
-        screenPos,
-        selectedMap,
-      },
-      isoY: entry.isoY,
-      type: "decoration",
-    });
-  }
-  for (const entry of depthSensitiveVisibleDecorations) {
-    let correctedPos: Position;
-    if (decorHasZoomMismatch) {
-      correctedPos = {
-        x: entry.screenPos.x * decorZoomRatio + zoomCorrCenterX + decorOffsetDx,
-        y: entry.screenPos.y * decorZoomRatio + zoomCorrCenterY + decorOffsetDy,
-      };
-    } else if (decorPosCorrectX !== 0 || decorPosCorrectY !== 0) {
-      correctedPos = {
-        x: entry.screenPos.x + decorPosCorrectX,
-        y: entry.screenPos.y + decorPosCorrectY,
-      };
-    } else {
-      correctedPos = entry.screenPos;
-    }
-    renderables.push({
-      data: {
-        ...entry.decoration,
-        _sprite: entry.sprite,
-        decorTime,
-        screenPos: correctedPos,
-        selectedMap,
-      },
-      isoY: entry.isoY,
-      type: "decoration",
-    });
   }
   towers.forEach((tower) => {
     const worldPos = gridToWorld(tower.pos);
@@ -3177,11 +3176,47 @@ export function renderScene(params: RenderSceneParams): void {
     });
   }
 
-  // Pre-pass: draw ALL tower ground transitions before any tower bodies
-  for (const r of renderables) {
-    if (r.type === "tower") {
+  // Keep this layer between the ground effects and range/buff overlays.
+  // Volcanic cracks pulse with time; pan and zoom also use the live path.
+  const groundLayer = cachedStaticDecorationLayerRef.current;
+  const cacheGround =
+    groundLayer &&
+    !hasZoomMismatch &&
+    mapTheme !== "volcanic" &&
+    cameraOffset.x === groundLayer.anchorOffset.x &&
+    cameraOffset.y === groundLayer.anchorOffset.y &&
+    canvas.width * canvas.height <= 4 * 1024 * 1024 &&
+    towers.length >= 4;
+  const groundKey = cacheGround
+    ? towers
+        .map((t) => [t.type, t.pos.x, t.pos.y, t.capstone].join(":"))
+        .join("|")
+    : "";
+  const ground = cacheGround ? groundLayer.towerGround : undefined;
+  if (ground?.key === groundKey) {
+    ctx.drawImage(ground.canvas, 0, 0, width, height);
+  } else {
+    let target = ctx;
+    if (cacheGround) {
+      const buffer = ground?.canvas ?? document.createElement("canvas");
+      if (!ground) {
+        buffer.width = canvas.width;
+        buffer.height = canvas.height;
+      }
+      const layer = buffer.getContext("2d");
+      if (layer) {
+        layer.setTransform(dpr, 0, 0, dpr, 0, 0);
+        layer.clearRect(0, 0, width, height);
+        groundLayer.towerGround = { canvas: buffer, key: groundKey };
+        target = layer;
+      }
+    }
+    for (const r of renderables) {
+      if (r.type !== "tower") {
+        continue;
+      }
       renderTowerGroundTransition(
-        ctx,
+        target,
         r.data as Tower,
         canvas.width,
         canvas.height,
@@ -3190,6 +3225,9 @@ export function renderScene(params: RenderSceneParams): void {
         cameraOffset,
         cameraZoom
       );
+    }
+    if (target !== ctx) {
+      ctx.drawImage(target.canvas, 0, 0, width, height);
     }
   }
 
@@ -3471,53 +3509,22 @@ export function renderScene(params: RenderSceneParams): void {
         break;
       }
       case "decoration": {
-        const decData = r.data as {
-          type: DecorationType;
-          x: number;
-          y: number;
-          scale: number;
-          rotation: number;
-          variant: number;
-          decorTime: number;
-          selectedMap: string;
-          screenPos?: Position;
-          heightTag?: DecorationHeightTag;
-          _sprite?: DecorationSprite;
+        const { entry, screenPos } = r.data as {
+          entry: CachedVisibleDecoration;
+          screenPos: Position;
         };
-        const decScreenPos =
-          decData.screenPos ?? toScreen({ x: decData.x, y: decData.y });
-        if (decData._sprite) {
-          if (hasZoomMismatch) {
-            ctx.save();
-            ctx.translate(decScreenPos.x, decScreenPos.y);
-            ctx.scale(zoomCompensation, zoomCompensation);
-            ctx.translate(-decScreenPos.x, -decScreenPos.y);
-          }
-          drawDecorationSprite(ctx, decData._sprite, decScreenPos);
-          if (hasZoomMismatch) {
-            ctx.restore();
-          }
-        } else {
-          const decScale = cameraZoom * decData.scale;
-          ctx.save();
-          renderDecorationItem({
-            ctx,
-            decorTime: decData.decorTime,
-            decorX: decData.x,
-            decorY: decData.y,
-            mapTheme,
-            rotation: decData.rotation,
-            scale: decScale,
-            screenPos: decScreenPos,
-            selectedMap: decData.selectedMap,
-            skipShadow: getDecorationVolumeSpec(decData.type, decData.heightTag)
-              .backgroundShadowOnly,
-            type: decData.type,
-            variant: decData.variant,
-            zoom: cameraZoom,
-          });
-          ctx.restore();
-        }
+        drawSceneDecoration(
+          ctx,
+          entry,
+          screenPos,
+          cameraZoom,
+          dpr,
+          decorTime,
+          selectedMap,
+          mapTheme,
+          hasZoomMismatch ? null : cachedStaticDecorationLayerRef.current,
+          zoomCompensation
+        );
         break;
       }
       case "tower": {

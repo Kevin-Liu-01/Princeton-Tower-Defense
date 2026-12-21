@@ -22,6 +22,15 @@ const { renderTroop } = require("../src/app/rendering/troops/index.ts");
 const { drawCentaurTroop } = require("../src/app/rendering/troops/centaur.ts");
 const { drawCavalryTroop } = require("../src/app/rendering/troops/cavalry.ts");
 const {
+  drawDecorationSprite,
+  drawSceneDecoration,
+  prerenderDecorationSprite,
+} = require("../src/app/rendering/decorations/spriteCache.ts");
+const {
+  renderDecorationItem,
+} = require("../src/app/rendering/decorations/renderDecorationItem.ts");
+
+const {
   drawEnemySprite,
 } = require("../src/app/rendering/enemies/renderEnemy.ts");
 const { drawHealthBar } = require("../src/app/rendering/enemies/healthBar.ts");
@@ -280,6 +289,114 @@ test("mounted layers preserve the rider silhouette across origins and weapon pos
     }
   } finally {
     clearEnemySpriteCache();
+    updateScenePressure(0);
+    refreshShadowCache();
+    global.document = original;
+  }
+});
+
+test("trimming static scenery preserves its exact pixels and anchor", () => {
+  const original = global.document;
+  global.document = { createElement: () => createCanvas(1, 1) };
+  try {
+    for (const dpr of [1, 1.25, 2]) {
+      const sprite = prerenderDecorationSprite(
+        "rock",
+        1,
+        0,
+        0,
+        32,
+        65,
+        "sandbox",
+        "grassland",
+        dpr,
+        "tall",
+        false,
+        false,
+        1
+      );
+      const side = 300 * dpr;
+      assert.ok(sprite.canvas.width < side);
+      const expected = createCanvas(side, side).getContext("2d");
+      const actual = createCanvas(side, side).getContext("2d");
+      const screenPos = { x: 150, y: 150 };
+      expected.scale(dpr, dpr);
+      actual.scale(dpr, dpr);
+      renderDecorationItem({
+        ctx: expected,
+        type: "rock",
+        scale: 1,
+        rotation: 0,
+        variant: 0,
+        decorTime: 0,
+        decorX: 32,
+        decorY: 65,
+        screenPos,
+        selectedMap: "sandbox",
+        mapTheme: "grassland",
+        zoom: 1,
+        shadowOnly: false,
+        skipShadow: false,
+      });
+      drawDecorationSprite(actual, sprite, screenPos);
+      const pixels = expected.getImageData(0, 0, side, side).data;
+      assert.ok(pixels.some(Boolean));
+      assert.ok(
+        Buffer.from(pixels).equals(
+          Buffer.from(actual.getImageData(0, 0, side, side).data)
+        ),
+        "DPR " + dpr
+      );
+    }
+  } finally {
+    global.document = original;
+  }
+});
+
+test("animated scenery follows camera pans and falls back to live drawing at the layer limit", () => {
+  const original = global.document;
+  global.document = { createElement: () => createCanvas(1, 1) };
+  updateScenePressure(350);
+  refreshShadowCache();
+  try {
+    const ctx = createCanvas(400, 300).getContext("2d");
+    const layer = { animationPixels: 0 };
+    const decoration = {
+      type: "tentacle",
+      scale: 1,
+      rotation: 0,
+      variant: 0,
+      x: 32,
+      y: 65,
+    };
+    const entry = { decoration };
+    const draw = (prop, x, time) => {
+      ctx.clearRect(0, 0, 400, 300);
+      drawSceneDecoration(
+        ctx,
+        prop,
+        { x, y: 160 },
+        1,
+        1,
+        time,
+        "sandbox",
+        "grassland",
+        layer
+      );
+      return ctx.getImageData(x - 110, 50, 220, 220).data;
+    };
+    const pose = draw(entry, 120, 1);
+    assert.ok(pose.some(Boolean));
+    const pixels = layer.animationPixels;
+    assert.ok(pixels > 0);
+    assert.deepEqual(draw(entry, 240, 1.001), pose);
+    assert.notDeepEqual(draw(entry, 240, 1.1), pose);
+    assert.equal(layer.animationPixels, pixels);
+    layer.animationPixels = 2 * 1024 * 1024;
+    const overflow = { decoration };
+    assert.ok(draw(overflow, 120, 1).some(Boolean));
+    assert.equal(overflow.animation, undefined);
+  } finally {
     updateScenePressure(0);
     refreshShadowCache();
     global.document = original;
