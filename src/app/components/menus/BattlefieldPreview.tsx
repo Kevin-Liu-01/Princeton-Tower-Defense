@@ -29,19 +29,22 @@ const SLIDESHOW_IMAGES = [
 const CYCLE_INTERVAL_MS = 6000;
 
 export const BattlefieldPreview: React.FC<{
-  animTime: number;
+  paused: boolean;
   onSelectFarthestLevel?: () => void;
-}> = ({ animTime, onSelectFarthestLevel }) => {
+}> = ({ paused, onSelectFarthestLevel }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showCanvasAnimation, setShowCanvasAnimation] = useState(false);
 
   useEffect(() => {
-    const idx =
-      Math.floor(animTime / (CYCLE_INTERVAL_MS / 1000)) %
-      SLIDESHOW_IMAGES.length;
-    setCurrentIndex(idx);
-  }, [animTime]);
+    if (paused || showCanvasAnimation) {
+      return;
+    }
+    const timer = setInterval(() => {
+      setCurrentIndex((index) => (index + 1) % SLIDESHOW_IMAGES.length);
+    }, CYCLE_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [paused, showCanvasAnimation]);
 
   return (
     <div
@@ -59,7 +62,7 @@ export const BattlefieldPreview: React.FC<{
               </div>
             }
           >
-            <BattlefieldPreviewCanvas animTime={animTime} />
+            <BattlefieldPreviewCanvas paused={paused} />
           </Suspense>
         ) : (
           <>

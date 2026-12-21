@@ -33,25 +33,34 @@ const HeroCinematic = dynamic(() =>
 const T = LANDING_THEME;
 
 interface LandingPageProps {
+  onReady: () => void;
+  onExit: () => void;
+  exiting: boolean;
   onPlay: () => void;
   onPlayIntent?: () => void;
 }
 
-export function LandingPage({ onPlay, onPlayIntent }: LandingPageProps) {
+export function LandingPage({
+  onReady,
+  onExit,
+  exiting,
+  onPlay,
+  onPlayIntent,
+}: LandingPageProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [exiting, setExiting] = useState(false);
   const [showCredits, setShowCredits] = useState(false);
 
   const landingImages = useMemo(() => getLandingImageUrls(), []);
   useImagePreloader(landingImages);
+  useEffect(onReady, [onReady]);
 
   const handlePlay = useCallback(() => {
     if (exiting) {
       return;
     }
     onPlayIntent?.();
-    setExiting(true);
-  }, [exiting, onPlayIntent]);
+    onExit();
+  }, [exiting, onExit, onPlayIntent]);
 
   useEffect(() => {
     if (!exiting) {

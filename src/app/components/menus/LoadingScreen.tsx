@@ -787,10 +787,7 @@ export function LoadingScreen({
           />
         )}
 
-        <div
-          className="absolute bottom-0 left-0 right-0 z-10 scene-enter scene-progress"
-          style={{ animationDelay: "280ms" }}
-        >
+        <div className="absolute bottom-0 left-0 right-0 z-10 scene-enter scene-progress">
           <ProgressBar
             progress={progress}
             isComplete={isComplete}
@@ -967,10 +964,7 @@ function BattleLevelContent({
   return (
     <div className="relative z-10 flex flex-col items-center gap-5 px-6 w-full max-w-lg">
       {/* Logo + Level name + subtitle */}
-      <div
-        className="flex flex-col items-center gap-2 scene-enter scene-lift"
-        style={{ animationDelay: "40ms" }}
-      >
+      <div className="flex flex-col items-center gap-2 scene-enter scene-loading-title">
         <LogoShield isComplete={isComplete} theme={theme} />
         <h1
           className="text-2xl sm:text-3xl font-bold tracking-[0.2em] uppercase text-center"
@@ -1113,17 +1107,11 @@ function WorldMapLoadingContent({
 }) {
   return (
     <div className="relative z-10 flex flex-col items-center gap-4 px-6 w-full max-w-md">
-      <div
-        className="scene-enter scene-lift"
-        style={{ animationDelay: "40ms" }}
-      >
+      <div className="scene-enter scene-loading-title">
         <LogoShield isComplete={isComplete} theme={theme} />
       </div>
 
-      <div
-        className="flex flex-col items-center gap-1.5 scene-enter scene-lift"
-        style={{ animationDelay: "150ms" }}
-      >
+      <div className="flex flex-col items-center gap-1.5 scene-enter scene-loading-title">
         <div className="flex items-center gap-2.5">
           <TitleOrnament theme={theme} />
           <h1

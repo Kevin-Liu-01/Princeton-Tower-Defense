@@ -1,13 +1,11 @@
 "use client";
 import React, { useRef, useEffect, useState, useCallback } from "react";
 
-export const BattlefieldPreviewCanvas: React.FC<{ animTime: number }> = ({
-  animTime,
+export const BattlefieldPreviewCanvas: React.FC<{ paused: boolean }> = ({
+  paused,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [currentScene, setCurrentScene] = useState(0);
-  const timeRef = useRef(0);
   const lastCanvasSizeRef = useRef({ h: 0, w: 0 });
   const cssSizeRef = useRef({ h: 0, w: 0 });
   const isVisibleRef = useRef(true);
@@ -49,26 +47,8 @@ export const BattlefieldPreviewCanvas: React.FC<{ animTime: number }> = ({
     return () => observer.disconnect();
   }, []);
 
-  // Keep time ref in sync with prop
-  useEffect(() => {
-    timeRef.current = animTime;
-  }, [animTime]);
-
-  // Cycle through scenes every 6 seconds (only update state when scene actually changes)
-  const prevSceneRef = useRef(0);
-  useEffect(() => {
-    if (isMobile) {
-      return;
-    }
-    const sceneIndex = Math.floor(animTime / 6) % 6;
-    if (sceneIndex !== prevSceneRef.current) {
-      prevSceneRef.current = sceneIndex;
-      setCurrentScene(sceneIndex);
-    }
-  }, [animTime, isMobile]);
-
   // Draw battle scene on canvas — own rAF loop decoupled from React renders
-  const drawScene = useCallback((currentSceneIdx: number) => {
+  const drawScene = useCallback((t: number) => {
     const canvas = canvasRef.current;
     if (!canvas) {
       return;
@@ -93,8 +73,6 @@ export const BattlefieldPreviewCanvas: React.FC<{ animTime: number }> = ({
       lastCanvasSizeRef.current = { h: height, w: width };
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const t = timeRef.current;
 
     // Scene configurations inspired by game regions
     const scenes = [
@@ -165,7 +143,7 @@ export const BattlefieldPreviewCanvas: React.FC<{ animTime: number }> = ({
         weather: "starry",
       },
     ];
-    const scene = scenes[currentSceneIdx];
+    const scene = scenes[Math.floor(t / 6) % scenes.length];
 
     // === BACKGROUND LAYERS ===
 
@@ -6078,7 +6056,7 @@ export const BattlefieldPreviewCanvas: React.FC<{ animTime: number }> = ({
 
   // Own animation loop — throttled to ~50fps, skipped on mobile / when off-screen
   useEffect(() => {
-    if (isMobile) {
+    if (isMobile || paused) {
       return;
     }
     let animationId: number;
@@ -6086,13 +6064,13 @@ export const BattlefieldPreviewCanvas: React.FC<{ animTime: number }> = ({
     const animate = (timestamp: number) => {
       if (isVisibleRef.current && timestamp - lastDrawTime > 20) {
         lastDrawTime = timestamp;
-        drawScene(currentScene);
+        drawScene(timestamp / 1000);
       }
       animationId = requestAnimationFrame(animate);
     };
     animate(0);
     return () => cancelAnimationFrame(animationId);
-  }, [drawScene, currentScene, isMobile]);
+  }, [drawScene, paused, isMobile]);
 
   return (
     <div ref={containerRef} className="absolute inset-0 overflow-hidden">

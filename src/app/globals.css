@@ -126,6 +126,94 @@ canvas {
   animation: none;
 }
 
+.opening-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #ffe2a1;
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    #483015 0%,
+    #21170e 42%,
+    #100b07 90%
+  );
+  text-align: center;
+  text-transform: uppercase;
+}
+.opening-screen[data-behind="true"] {
+  z-index: 9998;
+}
+.opening-screen::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px solid #d4a84a40;
+  outline: 1px solid #d4a84a21;
+  outline-offset: 4px;
+}
+.opening-screen img {
+  width: min(88px, 22vh);
+  height: min(88px, 22vh);
+  margin-bottom: 16px;
+  filter: drop-shadow(0 0 24px #ffad293b);
+}
+.opening-screen strong {
+  font:
+    900 clamp(32px, 8vw, 58px)/1 "bc-novatica-cyr",
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+.opening-screen span {
+  color: #d4a84a;
+  font-weight: 700;
+  font-size: clamp(12px, 3vw, 18px);
+  letter-spacing: 0.36em;
+  padding-left: 0.36em;
+}
+.opening-track {
+  width: min(240px, 60vw);
+  height: 3px;
+  margin: 30px 0 15px;
+  background: #d4a84a30;
+  overflow: hidden;
+}
+.opening-track::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ffc455,
+    #fff1c3,
+    #ffc455,
+    transparent
+  );
+  animation: opening-sweep 1.6s ease-in-out infinite;
+}
+.opening-screen small {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: #ebcf96;
+}
+@keyframes opening-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .opening-track::after {
+    animation: none;
+  }
+}
+
 @keyframes kenBurns {
   from {
     transform: scale(1) translate(0, 0);
@@ -139,7 +227,7 @@ canvas {
    transform after the entrance, including on containers with fixed menus. */
 @keyframes scene-enter {
   from {
-    opacity: 0;
+    opacity: var(--scene-start-opacity, 0);
     transform: var(--scene-from, translateY(10px));
   }
 }
@@ -156,22 +244,28 @@ canvas {
   --scene-from: translateY(14px);
 }
 .scene-crest {
-  --scene-from: translateY(24px) scale(0.88);
-  animation-duration: 800ms;
-  animation-delay: 100ms;
+  --scene-from: translateY(12px) scale(0.96);
+  animation-duration: 400ms;
 }
 .scene-tagline {
   --scene-from: translateY(12px);
-  animation-delay: 300ms;
+  animation-delay: 60ms;
 }
 .scene-carousel {
   --scene-from: translateY(20px);
-  animation-duration: 800ms;
-  animation-delay: 500ms;
+  animation-duration: 500ms;
+  animation-delay: 120ms;
 }
 .scene-play {
-  --scene-from: translateY(16px) scale(0.94);
-  animation-delay: 700ms;
+  --scene-from: translateY(6px) scale(0.98);
+  animation-duration: 320ms;
+}
+/* Essential UI should already be legible if the first frame stalls. */
+.scene-crest,
+.scene-play,
+.scene-progress,
+.scene-loading-title {
+  --scene-start-opacity: 0.9;
 }
 .scene-scroll {
   --scene-from: none;
@@ -185,6 +279,11 @@ canvas {
 }
 .scene-progress {
   --scene-from: translateY(8px);
+  animation-duration: 250ms;
+}
+.scene-loading-title {
+  --scene-from: translateY(6px);
+  animation-duration: 320ms;
 }
 .scene-preview {
   --scene-from: translateY(10px) scale(0.97);
