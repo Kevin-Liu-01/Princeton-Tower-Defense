@@ -38,9 +38,9 @@ export function getPathMetrics(path: Vec2[]): PathMetrics {
   return metrics;
 }
 
-function getWorldPath(mapKey: string): Vec2[] | null {
+function getWorldPath(mapKey: string): PathMetrics | null {
   const path = MAP_PATHS[mapKey];
-  return path?.length >= 2 ? getPathMetrics(path).points : null;
+  return path?.length >= 2 ? getPathMetrics(path) : null;
 }
 
 function normalize(vx: number, vy: number): Vec2 {
@@ -57,7 +57,7 @@ function normalize(vx: number, vy: number): Vec2 {
  * Positive = forward along the path, negative = backward.
  */
 function walkAlongPath(
-  worldPath: Vec2[],
+  { points: worldPath, lengths }: PathMetrics,
   segIndex: number,
   segProgress: number,
   worldDist: number
@@ -68,7 +68,7 @@ function walkAlongPath(
   const p2 = worldPath[clampedIdx + 1];
   const segDx = p2.x - p1.x;
   const segDy = p2.y - p1.y;
-  const segLen = Math.sqrt(segDx * segDx + segDy * segDy);
+  const segLen = lengths[clampedIdx];
 
   if (worldDist >= 0) {
     let remaining = worldDist;
@@ -87,7 +87,7 @@ function walkAlongPath(
       const e = worldPath[idx + 1];
       const dx = e.x - s.x;
       const dy = e.y - s.y;
-      const len = Math.sqrt(dx * dx + dy * dy);
+      const len = lengths[idx];
       if (len > 0.0001 && remaining <= len) {
         const frac = remaining / len;
         return { x: s.x + dx * frac, y: s.y + dy * frac };
@@ -114,7 +114,7 @@ function walkAlongPath(
     const e = worldPath[idx + 1];
     const dx = e.x - s.x;
     const dy = e.y - s.y;
-    const len = Math.sqrt(dx * dx + dy * dy);
+    const len = lengths[idx];
     if (len > 0.0001 && remaining <= len) {
       const frac = remaining / len;
       return { x: e.x - dx * frac, y: e.y - dy * frac };
@@ -149,10 +149,10 @@ export function getSmoothedTangent(
   const dy = ahead.y - behind.y;
   const len = Math.sqrt(dx * dx + dy * dy);
   if (len < 0.001) {
-    const ci = Math.min(segIndex, worldPath.length - 2);
+    const ci = Math.min(segIndex, worldPath.points.length - 2);
     return normalize(
-      worldPath[ci + 1].x - worldPath[ci].x,
-      worldPath[ci + 1].y - worldPath[ci].y
+      worldPath.points[ci + 1].x - worldPath.points[ci].x,
+      worldPath.points[ci + 1].y - worldPath.points[ci].y
     );
   }
   return { x: dx / len, y: dy / len };
@@ -175,7 +175,7 @@ export function getCornerLaneCompression(
   sampleDist: number = CURVATURE_SAMPLE_DIST
 ): number {
   const worldPath = getWorldPath(mapKey);
-  if (!worldPath || worldPath.length < 3) {
+  if (!worldPath || worldPath.points.length < 3) {
     return 1;
   }
 

@@ -1853,20 +1853,6 @@ export function renderScene(params: RenderSceneParams): void {
   const maxVisibleWorldY = Math.max(...worldCorners.map((p) => p.y));
   const projectileCullMargin = 180;
   const effectCullMargin = 240;
-  const enemyById = new Map<string, Enemy>();
-  for (const enemy of enemies) {
-    enemyById.set(enemy.id, enemy);
-  }
-  const enemyWorldPosById = new Map<string, Position>();
-  const getEnemyWorldPos = (enemy: Enemy): Position => {
-    const cached = enemyWorldPosById.get(enemy.id);
-    if (cached) {
-      return cached;
-    }
-    const pos = getEnemyPosWithPath(enemy, selectedMap);
-    enemyWorldPosById.set(enemy.id, pos);
-    return pos;
-  };
 
   // Decoration cache key excludes offset — position correction handles panning.
   const DECOR_PAN_TOLERANCE_PX = 200;
@@ -2474,8 +2460,11 @@ export function renderScene(params: RenderSceneParams): void {
       }
     }
   }
+  // Offscreen targets still steer visible attacks and charge special buildings.
+  const enemyWorldPosById = new Map<string, Position>();
   enemies.forEach((enemy) => {
-    const worldPos = getEnemyWorldPos(enemy);
+    const worldPos = getEnemyPosWithPath(enemy, selectedMap);
+    enemyWorldPosById.set(enemy.id, worldPos);
     const p = toScreen(worldPos);
     const data = ENEMY_DATA[enemy.type];
     const margin = (data.size * 4 + 40) * cameraZoom;
@@ -2487,6 +2476,8 @@ export function renderScene(params: RenderSceneParams): void {
     ) {
       return;
     }
+    p.x = Math.round(p.x);
+    p.y = Math.round(p.y);
     let stableOffset = enemySortOffsetCacheRef.current.get(enemy.id);
     if (stableOffset === undefined) {
       let idHash = 0;
@@ -2500,7 +2491,7 @@ export function renderScene(params: RenderSceneParams): void {
       enemySortOffsetCacheRef.current.set(enemy.id, stableOffset);
     }
     renderables.push({
-      data: enemy,
+      data: { enemy, screenPos: p, worldPos },
       isoY: (worldPos.x + worldPos.y) * ISO_Y_FACTOR + stableOffset,
       type: "enemy",
     });
@@ -2631,7 +2622,8 @@ export function renderScene(params: RenderSceneParams): void {
         if (enemy.dead || enemy.hp <= 0) {
           return false;
         }
-        return distance(getEnemyWorldPos(enemy), worldPos) < heatRange;
+        const pos = enemyWorldPosById.get(enemy.id);
+        return pos && distance(pos, worldPos) < heatRange;
       }).length;
     }
 
@@ -3570,9 +3562,14 @@ export function renderScene(params: RenderSceneParams): void {
         break;
       }
       case "enemy": {
+        const { enemy, screenPos, worldPos } = r.data as {
+          enemy: Enemy;
+          screenPos: Position;
+          worldPos: Position;
+        };
         renderEnemy(
           ctx,
-          r.data as Enemy,
+          enemy,
           canvas.width,
           canvas.height,
           dpr,
@@ -3581,7 +3578,8 @@ export function renderScene(params: RenderSceneParams): void {
           mapTheme,
           cameraOffset,
           cameraZoom,
-          getEnemyWorldPos(r.data as Enemy)
+          worldPos,
+          screenPos
         );
         break;
       }
@@ -3589,10 +3587,7 @@ export function renderScene(params: RenderSceneParams): void {
         const heroRenderable = r.data as Hero;
         let heroTargetPos;
         if (heroRenderable.aggroTarget) {
-          const aggroEnemy = enemyById.get(heroRenderable.aggroTarget);
-          if (aggroEnemy) {
-            heroTargetPos = getEnemyWorldPos(aggroEnemy);
-          }
+          heroTargetPos = enemyWorldPosById.get(heroRenderable.aggroTarget);
         }
         if (!heroTargetPos && heroRenderable.targetPos) {
           heroTargetPos = heroRenderable.targetPos;
@@ -3640,10 +3635,7 @@ export function renderScene(params: RenderSceneParams): void {
         const troopRenderable = r.data as Troop;
         let targetPos;
         if (troopRenderable.targetEnemy) {
-          const targetEnemy = enemyById.get(troopRenderable.targetEnemy);
-          if (targetEnemy) {
-            targetPos = getEnemyWorldPos(targetEnemy);
-          }
+          targetPos = enemyWorldPosById.get(troopRenderable.targetEnemy);
         }
         const stationHighlighted =
           !troopRenderable.selected &&

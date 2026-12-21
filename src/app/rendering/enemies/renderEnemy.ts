@@ -281,16 +281,16 @@ export function renderEnemy(
   region: MapTheme,
   cameraOffset?: Position,
   cameraZoom?: number,
-  worldPos = getEnemyPosition(enemy, enemy.pathKey || selectedMap)
-) {
-  const screenPos = worldToScreenRounded(
+  worldPos = getEnemyPosition(enemy, enemy.pathKey || selectedMap),
+  screenPos = worldToScreenRounded(
     worldPos,
     canvasWidth,
     canvasHeight,
     dpr,
     cameraOffset,
     cameraZoom
-  );
+  )
+) {
   const zoom = cameraZoom || 1;
   const eData = ENEMY_DATA[enemy.type];
   const now = frameNowMs;

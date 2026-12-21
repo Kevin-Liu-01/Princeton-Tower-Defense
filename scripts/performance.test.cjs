@@ -32,7 +32,10 @@ const {
 
 const {
   drawEnemySprite,
+  renderEnemy,
 } = require("../src/app/rendering/enemies/renderEnemy.ts");
+const { worldToScreenRounded } = require("../src/app/utils/index.ts");
+const { startPoseQueue } = require("../src/app/rendering/poseQueue.ts");
 const { drawHealthBar } = require("../src/app/rendering/enemies/healthBar.ts");
 const { ENEMY_DATA } = require("../src/app/constants/enemies.ts");
 const predicate = (e) => e.pathIndex % 2 === 0;
@@ -176,6 +179,67 @@ test("enemy artwork reuses buffers, updates frames, preserves alpha, and invalid
   assert.ok(pixels <= 4 * 1024 * 1024);
   clearEnemySpriteCache();
   assert.ok(allocated.every((c) => c.width === 1 && c.height === 1));
+});
+
+test("culled enemy projections preserve attack direction and pixel alignment", () => {
+  const original = global.document;
+  global.document = { createElement: () => createCanvas(1, 1) };
+  const world = { x: 31.25, y: 18.75 };
+  const offset = { x: -3.3, y: 26.6 };
+  const ctx = createCanvas(512, 512).getContext("2d");
+  updateScenePressure(350);
+  refreshShadowCache();
+  try {
+    for (const [zoom, dpr, x] of [
+      [0.8, 2, -100],
+      [1.35, 1, 100],
+    ]) {
+      const enemy = {
+        ...enemies[1],
+        type: "archer",
+        hp: 20,
+        maxHp: 30,
+        spawnProgress: 1,
+        damageFlash: 100,
+        lastRangedAttack: 900,
+        attackTargetPos: { x, y: 0 },
+      };
+      const draw = (screen) => {
+        ctx.clearRect(0, 0, 512, 512);
+        renderEnemy(
+          ctx,
+          enemy,
+          512,
+          512,
+          dpr,
+          "poe",
+          1000,
+          "grassland",
+          offset,
+          zoom,
+          world,
+          screen
+        );
+        return ctx.canvas.toBuffer("image/png");
+      };
+      const expected = draw();
+      const projected = worldToScreenRounded(
+        world,
+        512,
+        512,
+        dpr,
+        offset,
+        zoom
+      );
+      assert.deepEqual(draw(projected), expected);
+      assert.notDeepEqual(draw({ x: 0, y: 0 }), expected);
+    }
+  } finally {
+    clearEnemySpriteCache();
+    updateScenePressure(0);
+    refreshShadowCache();
+    global.document = original;
+  }
 });
 
 test("all enemy body artwork fits inside the shared sprite bounds", () => {
@@ -469,5 +533,80 @@ test("attack poses reuse artwork independent of the live pulse and never replace
   } finally {
     clearEnemySpriteCache();
     global.document = original;
+  }
+});
+
+test("desktop wind-ups reuse prepared frames only for recently attacking types", async () => {
+  const { document, Worker, OffscreenCanvas } = global;
+  global.document = { createElement: () => createCanvas(1, 1) };
+  global.Worker = Object;
+  global.OffscreenCanvas = Object;
+  const sent = [];
+  const worker = {
+    addEventListener(name, listener) {
+      this[name] = listener;
+    },
+    postMessage(batch) {
+      sent.push(...batch);
+    },
+    terminate() {},
+  };
+  const stop = startPoseQueue(() => worker);
+  updateScenePressure(350);
+  refreshShadowCache();
+  const ctx = createCanvas(160, 160).getContext("2d");
+  let paints = 0;
+  const draw = (time, pose) =>
+    drawCachedEnemySprite(
+      ctx,
+      80,
+      80,
+      "frosh",
+      12,
+      1,
+      time,
+      "grassland",
+      () => {
+        paints++;
+      },
+      pose,
+      1,
+      1,
+      undefined,
+      "enemy"
+    );
+  try {
+    draw(1, 0);
+    await Promise.resolve();
+    assert.deepEqual(
+      sent.map((job) => job.art.pose),
+      [0]
+    );
+    draw(1.1, 14);
+    draw(2, 0);
+    await Promise.resolve();
+    const warm = sent.at(-1);
+    assert.equal(warm.art.pose, 14);
+    assert.ok(warm.time > 2 && warm.time < 2.13);
+    const bitmap = createCanvas(warm.side, warm.side);
+    bitmap.close = () => {};
+    worker.message({ data: [{ id: warm.id, bitmap }] });
+    const before = paints;
+    draw(warm.time + 0.001, 14);
+    assert.equal(paints, before);
+    await Promise.resolve();
+    sent.length = 0;
+    draw(6, 0);
+    await Promise.resolve();
+    assert.deepEqual(
+      sent.map((job) => job.art.pose),
+      [0]
+    );
+  } finally {
+    stop();
+    clearEnemySpriteCache();
+    updateScenePressure(0);
+    refreshShadowCache();
+    Object.assign(global, { document, Worker, OffscreenCanvas });
   }
 });

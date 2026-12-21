@@ -1,4 +1,5 @@
 import type { EnemyType, MapTheme } from "../../types";
+import { usesMobileRenderBudget } from "../deviceProfile";
 import {
   getScenePressure,
   getEffectiveShadowBlur,
@@ -39,6 +40,8 @@ export function enemySpritePadding(type: string, size: number): number {
 const MAX_ENTRIES = 96;
 const MAX_PIXELS = 4 * 1024 * 1024; // 16 MiB of RGBA backing stores.
 const ANIMATION_FPS = 30;
+const FIRST_SWING = 14;
+const swingPhase = (pose: number) => (pose * 0.618_034) % 1;
 let cachedPixels = 0;
 let nextPhase = 0;
 
@@ -81,6 +84,7 @@ export function drawCachedUnitBody(
   const resolution = Math.min(2, Math.max(1, dpr));
   const busy = getScenePressure().skipDecorativeEffects;
   const fps = !busy ? ANIMATION_FPS : action === undefined ? 12 : 24;
+  const desktopEnemy = prepare === "enemy" && busy && !usesMobileRenderBudget();
   const variant = `${type}:${size}:${zoom}:${region}:${resolution}:${getEffectiveShadowBlur(1)}:${fps}`;
   const key = `${variant}:${pose}`;
   let sprite = cache.get(key);
@@ -126,13 +130,16 @@ export function drawCachedUnitBody(
     interceptShadows(context);
     context.setTransform(resolution, 0, 0, resolution, 0, 0);
     sprite = {
-      alternateKey: prepare === "rider" ? key + ":odd" : undefined,
+      alternateKey:
+        prepare === "rider" || (desktopEnemy && pose === FIRST_SWING)
+          ? key + ":odd"
+          : undefined,
       canvas,
       context,
       frame: -1,
       padding,
       pixels,
-      phase: prepare === "enemy" && pose ? (pose * 0.618_034) % 1 : nextPhase,
+      phase: prepare === "enemy" && pose ? swingPhase(pose) : nextPhase,
       lastUse: -1,
     };
     // Spread expensive pose refreshes across display frames instead of
@@ -150,8 +157,8 @@ export function drawCachedUnitBody(
   const phase = busy ? sprite.phase : 0;
   const frame = Math.floor(time * fps + phase);
   if (sprite.frame !== frame || sprite.action !== action) {
-    // Clock-only mount layers are predictable for two ticks. Never predict
-    // the rider's actual aim or phase of a weapon swing this way.
+    // Separate even and odd ticks so speculative wind-ups cannot displace
+    // the current pose. Target direction and impact stay on the main canvas.
     const ahead = sprite.alternateKey ? 2 : 1;
     sprite.bitmap?.close();
     sprite.bitmap =
@@ -194,24 +201,33 @@ export function drawCachedUnitBody(
     }
     sprite.frame = frame;
     sprite.action = action;
-    // A swing advances every 450/7 ms, faster than the 12 Hz body refresh.
-    // Warm the next pose without replacing any already requested frame.
+    // Idle enemies have no attack timestamp yet. Warm the opening pose for
+    // the next body tick, but only for types that have actually attacked.
+    const opening = desktopEnemy && pose === 0;
     if (
-      nextSwingTime !== undefined &&
       prepare === "enemy" &&
-      pose > 2 &&
+      (opening || (nextSwingTime !== undefined && pose > 2)) &&
       getScenePressure().forceShadowsOff
     ) {
-      const next = pose - 2;
+      const next = opening ? FIRST_SWING : pose - 2;
       const nextKey = `${variant}:${next}`;
-      const nextFrame = Math.floor(
-        nextSwingTime * fps + ((next * 0.618_034) % 1)
-      );
-      if (cache.get(nextKey)?.frame !== nextFrame) {
+      const phaseOffset = swingPhase(next);
+      // Leave at least half a body tick for speculative work. A known
+      // swing, in contrast, must land on its actual animation boundary.
+      const nextFrame =
+        nextSwingTime === undefined
+          ? Math.ceil(time * fps + phaseOffset + 0.5)
+          : Math.floor(nextSwingTime * fps + phaseOffset);
+      const nextTime = nextSwingTime ?? (nextFrame - phaseOffset) / fps;
+      const target = cache.get(nextKey);
+      if (
+        (!opening || (target && time - target.lastUse < 3)) &&
+        target?.frame !== nextFrame
+      ) {
         preparePose(
-          nextKey,
+          target?.alternateKey && nextFrame % 2 ? target.alternateKey : nextKey,
           nextFrame,
-          nextSwingTime,
+          nextTime,
           sprite.canvas.width,
           resolution,
           {

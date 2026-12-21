@@ -296,7 +296,7 @@ export function getEnemyPosition(
   const currentIndex = Math.min(enemy.pathIndex, path.length - 1);
   const nextIndex = Math.min(currentIndex + 1, path.length - 1);
 
-  const { points } = getPathMetrics(path);
+  const { points, lengths } = getPathMetrics(path);
   const current = points[currentIndex];
   const next = points[nextIndex];
 
@@ -312,10 +312,7 @@ export function getEnemyPosition(
     return { x: baseX, y: baseY };
   }
 
-  const dx = next.x - current.x;
-  const dy = next.y - current.y;
-  const len = Math.sqrt(dx * dx + dy * dy);
-  if (len <= 0) {
+  if (lengths[currentIndex] <= 0) {
     return { x: baseX, y: baseY };
   }
 
