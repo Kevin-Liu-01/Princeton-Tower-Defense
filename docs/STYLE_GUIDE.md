@@ -31,7 +31,7 @@ projection ratios — always import and use the named constants.
 ### Rules
 
 1. **World-to-screen**: Use `worldToScreen()` from `utils/`. It already applies 2:1 isometric.
-2. **Prisms/Boxes**: Use `drawIsometricPrism()` (helpers or towers variant). Both use `ISO_PRISM_*` factors.
+2. **Prisms/Boxes**: Use equal width and depth for structural diamonds in `drawIsometricPrism()`. For a true rectangular plan, use `Iso.block` and `project(u, v, z)` in `rendering/towers/isometricSolids.ts`. They project each corner along the tile axes.
 3. **Pyramids**: Use `drawIsometricPyramid()` from helpers. Uses `ISO_COS`/`ISO_SIN`.
 4. **Cylinders**: Use `drawIsoCylinder()`. Y-radius = X-radius × `ISO_Y_RATIO`.
 5. **Ground ellipses**: Circles on the ground plane project to ellipses with `ry = rx * ISO_Y_RATIO`.
@@ -205,7 +205,7 @@ feedback, thematic consistency, and proper isometric construction.
 | **Theme integration**      | Must match the region's material/color vocabulary              |
 | **Animation**              | Subtle ambient animation (glowing windows, drifting particles) |
 
-### 3.9 Special Towers (Chrono Relay, Sentinel Nexus, Sunforge Orrery)
+### 3.9 Special Towers (all entries in SPECIAL_TOWER_ENCOUNTERS)
 
 | Requirement            | Standard                                                 |
 | ---------------------- | -------------------------------------------------------- |
@@ -301,6 +301,32 @@ algorithm depth ordering. Lower isoY renders first (farther from camera).
 | Effects            | By isoY                |                                     |
 | Sky decorations    | Above entities         | Clouds, high-altitude elements      |
 | UI overlays        | Top                    | Health bars, range indicators, text |
+
+### Within a model
+
+Scene sorting orders entities, not the parts of one entity. Sketch the
+occlusion order before drawing. A continuous shaft covers the center of
+its collar. A bell's narrower upper course covers the wider course's lid.
+An exposed roof or platform still needs its top. Use the same geometry
+for both sides of a join; never cover a mistake with a background-colored
+patch, heavy outline, transparency, or glow.
+
+Split wrapped details at the camera-facing boundary. Draw rear geometry,
+the body, then the near arc. Animate markers and dash offsets, not the
+boundary. Clip rising parts at the actual opening and keep attachments
+on the moving surface. Restore the Canvas state after clipping. A cached
+body belongs between the rear and near passes too.
+
+Use the [model prompts and review checks](MODEL_REVIEW.md) for every new
+model or changed joint. Compare both gameplay and portrait views.
+
+For actors, project the target onto the 2:1 plane first. Screen horizontal
+direction is the sign of world `dx - dy`; retain facing at a vertical tie.
+Reflect native artwork once. Undo the sprite origin, reflection and pulse
+before aiming a local weapon. Attack phase counts **down** from 1 to 0.
+Attach both hands to the same transformed weapon, not to its rest pose.
+Draw target-specific effects outside shared pose caches, rotating at the
+mouth, eye, staff or muzzle. Keep text readable when facing either way.
 
 ---
 

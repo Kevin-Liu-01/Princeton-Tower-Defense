@@ -1,7 +1,10 @@
 ---
-description: Enforce square footprints for drawIsometricPrism on structural elements
+description: Check 2:1 model footprints, occlusion, animation and portrait depth
 globs:
   - src/app/rendering/**/*.ts
+  - src/app/sprites/**/*.tsx
+  - scripts/*model*.cjs
+  - scripts/*actor*.cjs
 alwaysApply: false
 ---
 
@@ -51,3 +54,20 @@ When adding or reviewing a `drawIsometricPrism` call, ask:
 1. Is this a structural/base element? → **width must equal depth**
 2. Is this intentionally elongated (wall, beam, sign)? → rectangular is fine
 3. Does the foundation use symmetric overhang? → e.g., `(W + 2) * s` for both width and depth, not `(W + 2, D + 1)`
+
+## Check the assembled model
+
+The square rule above concerns the legacy diamond helper. The projected
+`Iso.block` in `towers/isometricSolids.ts` accepts independent half-extents
+along the tile axes; do not force rectangular equipment into a square.
+
+- Join solids at shared heights. Keep exposed ledges, not full diamonds
+  or ellipses cutting across a shaft. Clip intersecting walls at their join.
+- Draw rear arcs and attachments, then the opaque body, then near details.
+  Use camera depth, not a rotating screen split or a bobbing sprite's Y.
+- Check actors moving and striking on both sides, including high and low
+  aim. Project the target before mirroring. Keep the planted foot, grip
+  and muzzle attached through wind-up, contact and recovery. Split orbits
+  by signed depth, not by the height of a bouncing limb or particle.
+- Follow `docs/MODEL_REVIEW.md`. Run `pnpm models:check` and inspect the
+  relevant `pnpm models:audit` sheets before declaring a model correct.
