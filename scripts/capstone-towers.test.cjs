@@ -2,6 +2,11 @@ const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const { createCanvas } = require("@napi-rs/canvas");
 require("./register-typescript.cjs");
+const React = require("react");
+const { renderToStaticMarkup } = require("react-dom/server");
+const {
+  TowerUpgradePanel,
+} = require("../src/app/components/ui/TowerUpgradePanel.tsx");
 const { drawTowerSprite } = require("../src/app/rendering/towers/index.ts");
 const {
   drawCapstoneModel,
@@ -249,4 +254,60 @@ test("summon cooldown consumes simulation time and never goes negative", () => {
   assert.equal(golem.damage, 105);
   assert.equal(golem.spawnInterval, 14_000);
   assert.equal(getTowerGarrison({ ...tower, capstone: false }), null);
+});
+
+test("station and missile upgrade wheels keep actions in separate slots", (t) => {
+  const original = global.window;
+  t.after(() => {
+    global.window = original;
+  });
+  global.window = {
+    innerWidth: 1280,
+    innerHeight: 860,
+    matchMedia: () => ({ matches: false }),
+  };
+  const noop = () => {};
+  for (const [type, upgrade, level, count] of [
+    ["station", "B", 4, 3],
+    ["station", "A", 4, 3],
+    ["station", undefined, 3, 4],
+    ["mortar", "A", 4, 4],
+  ]) {
+    const markup = renderToStaticMarkup(
+      React.createElement(TowerUpgradePanel, {
+        tower: {
+          ...tower,
+          type,
+          upgrade,
+          level,
+          capstone: false,
+          currentTroopCount: 2,
+          mortarAutoAim: false,
+        },
+        cameraZoom: 0.4,
+        screenPos: { x: 640, y: 430 },
+        pawPoints: 5000,
+        onRallyTroops: noop,
+        onToggleMissileAutoAim: noop,
+        onRetargetMissile: noop,
+        upgradeTower: noop,
+        sellTower: noop,
+        onClose: noop,
+      })
+    );
+    const slots = [
+      ...markup.matchAll(
+        /left:([\d.]+)px;top:([\d.]+)px;transform:translateX\(-50%\)/g
+      ),
+    ];
+    assert.equal(slots.length, count);
+    for (const [i, [, x, y]] of slots.entries()) {
+      for (const [, otherX, otherY] of slots.slice(i + 1)) {
+        assert.ok(
+          Math.abs(y - otherY) >= 78 || Math.abs(x - otherX) >= 110,
+          type + " action overlap"
+        );
+      }
+    }
+  }
 });

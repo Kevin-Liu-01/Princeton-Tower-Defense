@@ -199,7 +199,7 @@ function buildActionButtons(
     const hasRetarget = onRetargetMissile && !isAutoAim;
     if (onToggleMissileAutoAim) {
       buttons.push({
-        angle: hasRetarget ? -60 : 30,
+        angle: hasRetarget ? -8 : 30,
         bgGradient: isAutoAim
           ? "linear-gradient(180deg, #3a2a1a 0%, #1a1008 100%)"
           : "linear-gradient(180deg, #1a3a1a 0%, #0a200a 100%)",
@@ -218,7 +218,7 @@ function buildActionButtons(
     }
     if (hasRetarget) {
       buttons.push({
-        angle: 60,
+        angle: 45,
         bgGradient: "linear-gradient(180deg, #4a2000 0%, #2a1000 100%)",
         borderColor: "rgba(255,100,0,0.6)",
         glowColor: "rgba(255,100,0,0.3)",
@@ -230,10 +230,10 @@ function buildActionButtons(
     }
   }
 
-  // --- Station deploy/rally button (top, swapped with upgrade) ---
+  // Upgrades occupy the upper arc at levels 3 and 4.
   if (getTowerGarrison(tower)) {
     buttons.push({
-      angle: -90,
+      angle: buttons.some((button) => button.angle < 0) ? 30 : -90,
       bgGradient: "linear-gradient(180deg, #064e3b 0%, #022c22 100%)",
       borderColor: "rgba(52,211,153,0.65)",
       glowColor: "rgba(52,211,153,0.3)",
@@ -867,7 +867,8 @@ export const TowerUpgradePanel: React.FC<TowerUpgradePanelProps> = ({
   const baseOrbit = Math.max(horizontalOrbit, verticalOrbit);
   const circleCenterX = screenPos.x;
   const circleCenterY = screenPos.y - visual.centerOffsetY * cameraZoom;
-  const circleRadius = Math.round(baseOrbit * cameraZoom);
+  // The tower scales with zoom, but action targets and labels stay in CSS pixels.
+  const circleRadius = Math.max(100, Math.round(baseOrbit * cameraZoom));
   const btnOrbitRadius = circleRadius;
   const btnSize = 44;
   const panelCircleGap = 8;
