@@ -180,6 +180,11 @@ export function nextPose(
   const previous = lane(owner).pending.get(owner);
   let ready: ImageBitmap | undefined;
   if (previous) {
+    // A different enemy may have warmed this swing for the following tick.
+    // Draw the current pose locally without throwing away that prediction.
+    if (previous.frame > frame && previous.frame <= frame + lookahead) {
+      return;
+    }
     if (previous.frame === frame && previous.bitmap) {
       ready = previous.bitmap;
       previous.bitmap = undefined;

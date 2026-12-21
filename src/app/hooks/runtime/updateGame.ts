@@ -80,7 +80,7 @@ import {
   getFacingRightFromDelta,
   stepTowardTarget,
   findAllyAlertTarget,
-  isEnemyReachableAlongPath,
+  createPathReachability,
 } from "../../game/movement";
 import {
   CAMPAIGN_LEVEL_UNLOCKS,
@@ -580,6 +580,7 @@ export function updateGameTick(
   // Cache enemy positions for this tick (keyed by object reference, not id).
   const enemyPosCache = createEnemyPosCache(getEnemyPosWithPath, selectedMap);
   const getEnemyPosCached = enemyPosCache.getPos;
+  const isReachable = createPathReachability(selectedMap);
   const getEnemyAimPosCached = enemyPosCache.getAimPos;
 
   const enemiesByProgress = [...enemies];
@@ -2909,12 +2910,7 @@ export function updateGameTick(
         if (ENEMY_DATA[enemy.type].flying) {
           return true;
         }
-        return isEnemyReachableAlongPath(
-          prev.pos,
-          ePos,
-          selectedMap,
-          d * PATH_REACHABILITY_RATIO
-        );
+        return isReachable(prev.pos, ePos, d * PATH_REACHABILITY_RATIO);
       };
 
       let closestEnemy = getClosestEnemy(
@@ -3265,12 +3261,7 @@ export function updateGameTick(
             if (
               dist >= PATH_REACHABILITY_MIN_EUCLIDEAN &&
               !ENEMY_DATA[enemy.type].flying &&
-              !isEnemyReachableAlongPath(
-                troop.pos,
-                enemyPos,
-                selectedMap,
-                dist * PATH_REACHABILITY_RATIO
-              )
+              !isReachable(troop.pos, enemyPos, dist * PATH_REACHABILITY_RATIO)
             ) {
               continue;
             }
@@ -3311,10 +3302,9 @@ export function updateGameTick(
             if (
               alertFlying ||
               alertResult.dist < PATH_REACHABILITY_MIN_EUCLIDEAN ||
-              isEnemyReachableAlongPath(
+              isReachable(
                 troop.pos,
                 alertEnemyPos,
-                selectedMap,
                 alertResult.dist * PATH_REACHABILITY_RATIO
               )
             ) {

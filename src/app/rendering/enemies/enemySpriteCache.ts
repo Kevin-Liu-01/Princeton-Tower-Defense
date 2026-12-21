@@ -8,6 +8,7 @@ import { discardPose, nextPose, preparePose } from "../poseQueue";
 import { clearHealthBars } from "./healthBar";
 
 interface CachedSprite {
+  alternateKey?: string;
   canvas: HTMLCanvasElement;
   bitmap?: ImageBitmap;
   context: CanvasRenderingContext2D;
@@ -106,6 +107,9 @@ export function drawCachedUnitBody(
       }
       cachedPixels -= oldest.pixels;
       discardPose(oldestKey);
+      if (oldest.alternateKey) {
+        discardPose(oldest.alternateKey);
+      }
       oldest.bitmap?.close();
       oldest.canvas.width = 1;
       oldest.canvas.height = 1;
@@ -122,6 +126,7 @@ export function drawCachedUnitBody(
     interceptShadows(context);
     context.setTransform(resolution, 0, 0, resolution, 0, 0);
     sprite = {
+      alternateKey: prepare === "rider" ? key + ":odd" : undefined,
       canvas,
       context,
       frame: -1,
@@ -145,13 +150,16 @@ export function drawCachedUnitBody(
   const phase = busy ? sprite.phase : 0;
   const frame = Math.floor(time * fps + phase);
   if (sprite.frame !== frame || sprite.action !== action) {
+    // Clock-only mount layers are predictable for two ticks. Never predict
+    // the rider's actual aim or phase of a weapon swing this way.
+    const ahead = sprite.alternateKey ? 2 : 1;
     sprite.bitmap?.close();
     sprite.bitmap =
       prepare && getScenePressure().forceShadowsOff
         ? nextPose(
-            key,
+            sprite.alternateKey && frame % 2 ? sprite.alternateKey : key,
             frame,
-            (frame + 1 - phase) / fps,
+            (frame + ahead - phase) / fps,
             sprite.canvas.width,
             resolution,
             prepare === "enemy"
@@ -164,7 +172,8 @@ export function drawCachedUnitBody(
                   pose,
                   center: sprite.padding,
                 }
-              : { kind: "rider", type, size, zoom, center: sprite.padding }
+              : { kind: "rider", type, size, zoom, center: sprite.padding },
+            ahead
           )
         : undefined;
     if (!sprite.bitmap) {
@@ -232,6 +241,9 @@ export const drawCachedEnemySprite = drawCachedUnitBody;
 export function clearEnemySpriteCache(): void {
   for (const [key, sprite] of cache) {
     discardPose(key);
+    if (sprite.alternateKey) {
+      discardPose(sprite.alternateKey);
+    }
     sprite.bitmap?.close();
     sprite.canvas.width = 1;
     sprite.canvas.height = 1;

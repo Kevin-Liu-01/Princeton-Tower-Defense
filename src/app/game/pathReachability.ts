@@ -1,229 +1,125 @@
 import { getLevelPaths } from "../constants";
 import type { Position } from "../types";
-import { distance, closestPointOnLine, gridToWorldPath } from "../utils";
+import { distance } from "../utils";
+import { getPathMetrics } from "../utils/pathLaneUtils";
 
-/**
- * Multi-path walk distance: for maps with shared nodes between paths
- * (e.g. paths that merge/split), measure the shortest along-path distance.
- * Falls back to Infinity when positions aren't connected along any single path.
- */
-function multiPathWalkDistance(
-  worldA: Position,
-  worldB: Position,
-  mapKey: string
-): number {
-  const paths = getLevelPaths(mapKey);
-  if (paths.length === 0) {
-    return Infinity;
-  }
+type Route = ReturnType<typeof getPathMetrics>;
 
-  let bestDist = Infinity;
+function projection() {
+  return { x: 0, y: 0, segment: 0, t: 0 };
+}
+type Projection = ReturnType<typeof projection>;
 
-  for (let pi = 0; pi < paths.length; pi++) {
-    const pts = paths[pi].points;
-    let bestA: { point: Position; segIdx: number; t: number } | null = null;
-    let bestADist = Infinity;
-    let bestB: { point: Position; segIdx: number; t: number } | null = null;
-    let bestBDist = Infinity;
-
-    for (let si = 0; si < pts.length - 1; si++) {
-      const p1 = gridToWorldPath(pts[si]);
-      const p2 = gridToWorldPath(pts[si + 1]);
-
-      const projA = closestPointOnLine(worldA, p1, p2);
-      const dA = distance(worldA, projA);
-      if (dA < bestADist) {
-        bestADist = dA;
-        const sLen = distance(p1, p2);
-        bestA = {
-          point: projA,
-          segIdx: si,
-          t: sLen > 0.0001 ? distance(p1, projA) / sLen : 0,
-        };
-      }
-
-      const projB = closestPointOnLine(worldB, p1, p2);
-      const dB = distance(worldB, projB);
-      if (dB < bestBDist) {
-        bestBDist = dB;
-        const sLen = distance(p1, p2);
-        bestB = {
-          point: projB,
-          segIdx: si,
-          t: sLen > 0.0001 ? distance(p1, projB) / sLen : 0,
-        };
-      }
-    }
-
-    if (!bestA || !bestB) {
-      continue;
-    }
-
-    let lo = bestA;
-    let hi = bestB;
-    if (lo.segIdx > hi.segIdx || (lo.segIdx === hi.segIdx && lo.t > hi.t)) {
-      lo = bestB;
-      hi = bestA;
-    }
-
-    let walk: number;
-    if (lo.segIdx === hi.segIdx) {
-      const p1 = gridToWorldPath(pts[lo.segIdx]);
-      const p2 = gridToWorldPath(pts[lo.segIdx + 1]);
-      walk = distance(p1, p2) * Math.abs(hi.t - lo.t);
-    } else {
-      walk = distance(lo.point, gridToWorldPath(pts[lo.segIdx + 1]));
-      for (let i = lo.segIdx + 1; i < hi.segIdx; i++) {
-        walk += distance(gridToWorldPath(pts[i]), gridToWorldPath(pts[i + 1]));
-      }
-      walk += distance(gridToWorldPath(pts[hi.segIdx]), hi.point);
-    }
-
-    if (walk < bestDist) {
-      bestDist = walk;
+// Keep the first segment on ties, including at junctions and zero-length bends.
+function project(path: Route, pos: Position, out: Projection) {
+  const { points, lengths } = path;
+  let best = Infinity;
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i];
+    const dx = points[i + 1].x - a.x;
+    const dy = points[i + 1].y - a.y;
+    const lengthSq = dx * dx + dy * dy;
+    const dot = (pos.x - a.x) * dx + (pos.y - a.y) * dy;
+    const t = lengthSq ? Math.max(0, Math.min(1, dot / lengthSq)) : 0;
+    const x = a.x + t * dx;
+    const y = a.y + t * dy;
+    const ex = pos.x - x;
+    const ey = pos.y - y;
+    const dist = Math.sqrt(ex * ex + ey * ey);
+    if (dist < best) {
+      best = dist;
+      out.x = x;
+      out.y = y;
+      out.segment = i;
     }
   }
-
-  return bestDist;
+  const length = lengths[out.segment];
+  out.t = length > 0.0001 ? distance(points[out.segment], out) / length : 0;
+  return best < Infinity;
 }
 
-/**
- * Check if an enemy is reachable from a unit's position by walking along the
- * path.  An enemy is reachable when the along-path distance is no more than
- * `maxPathRatio` times the Euclidean sight range.
- *
- * This prevents units from targeting enemies that are geometrically close
- * (across a U-bend) but unreachable along the road.
- */
+function walkDistance(path: Route, a: Projection, b: Projection): number {
+  const { lengths, points } = path;
+  if (a.segment === b.segment) {
+    return lengths[a.segment] * Math.abs(a.t - b.t);
+  }
+  const lo = a.segment < b.segment ? a : b;
+  const hi = lo === a ? b : a;
+  let walk = distance(lo, points[lo.segment + 1]);
+  for (let i = lo.segment + 1; i < hi.segment; i++) {
+    walk += lengths[i];
+  }
+  return walk + distance(points[hi.segment], hi);
+}
+
+/** Share resolved routes and projection scratch space across one combat tick. */
+export function createPathReachability(mapKey: string) {
+  const routes = getLevelPaths(mapKey).map(({ points }) =>
+    getPathMetrics(points)
+  );
+  const a = projection();
+  const b = projection();
+  return (unit: Position, enemy: Position, maxDistance: number) => {
+    for (const path of routes) {
+      if (
+        project(path, unit, a) &&
+        project(path, enemy, b) &&
+        walkDistance(path, a, b) <= maxDistance
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
+}
+
 export function isEnemyReachableAlongPath(
   unitPos: Position,
   enemyPos: Position,
   mapKey: string,
   maxPathDistance: number
 ): boolean {
-  const walkDist = multiPathWalkDistance(unitPos, enemyPos, mapKey);
-  return walkDist <= maxPathDistance;
+  return createPathReachability(mapKey)(unitPos, enemyPos, maxPathDistance);
 }
 
-/**
- * Build waypoints for walking along the path from `start` to `end`.
- * Returns an ordered list of positions the unit should visit.
- * The first entry is after `start` (the next path node or bend),
- * and the last entry is `end` itself.
- *
- * If start/end aren't on the same path, returns [end] (direct).
- */
+/** Return the intermediate bends of the shortest walk, followed by the target. */
 export function getPathWaypoints(
   start: Position,
   end: Position,
   mapKey: string
 ): Position[] {
-  const paths = getLevelPaths(mapKey);
-  if (paths.length === 0) {
-    return [end];
-  }
-
-  let bestPathIdx = -1;
-  let bestStartSeg = -1;
-  let bestStartT = 0;
-  let bestEndSeg = -1;
-  let bestEndT = 0;
-  let bestTotalDist = Infinity;
-
-  for (let pi = 0; pi < paths.length; pi++) {
-    const pts = paths[pi].points;
-    let sA: { segIdx: number; t: number; point: Position } | null = null;
-    let sADist = Infinity;
-    let sB: { segIdx: number; t: number; point: Position } | null = null;
-    let sBDist = Infinity;
-
-    for (let si = 0; si < pts.length - 1; si++) {
-      const p1 = gridToWorldPath(pts[si]);
-      const p2 = gridToWorldPath(pts[si + 1]);
-
-      const projA = closestPointOnLine(start, p1, p2);
-      const dA = distance(start, projA);
-      if (dA < sADist) {
-        sADist = dA;
-        const sLen = distance(p1, p2);
-        sA = {
-          point: projA,
-          segIdx: si,
-          t: sLen > 0.0001 ? distance(p1, projA) / sLen : 0,
-        };
-      }
-
-      const projB = closestPointOnLine(end, p1, p2);
-      const dB = distance(end, projB);
-      if (dB < sBDist) {
-        sBDist = dB;
-        const sLen = distance(p1, p2);
-        sB = {
-          point: projB,
-          segIdx: si,
-          t: sLen > 0.0001 ? distance(p1, projB) / sLen : 0,
-        };
-      }
-    }
-
-    if (!sA || !sB) {
+  let best: Route | undefined;
+  let bestDistance = Infinity;
+  let from = 0;
+  let to = 0;
+  const a = projection();
+  const b = projection();
+  for (const { points } of getLevelPaths(mapKey)) {
+    const path = getPathMetrics(points);
+    if (!project(path, start, a) || !project(path, end, b)) {
       continue;
     }
-
-    let lo = sA;
-    let hi = sB;
-    if (lo.segIdx > hi.segIdx || (lo.segIdx === hi.segIdx && lo.t > hi.t)) {
-      lo = sB;
-      hi = sA;
-    }
-
-    let walkLen: number;
-    if (lo.segIdx === hi.segIdx) {
-      const p1 = gridToWorldPath(pts[lo.segIdx]);
-      const p2 = gridToWorldPath(pts[lo.segIdx + 1]);
-      walkLen = distance(p1, p2) * Math.abs(hi.t - lo.t);
-    } else {
-      walkLen = distance(lo.point, gridToWorldPath(pts[lo.segIdx + 1]));
-      for (let i = lo.segIdx + 1; i < hi.segIdx; i++) {
-        walkLen += distance(
-          gridToWorldPath(pts[i]),
-          gridToWorldPath(pts[i + 1])
-        );
-      }
-      walkLen += distance(gridToWorldPath(pts[hi.segIdx]), hi.point);
-    }
-
-    if (walkLen < bestTotalDist) {
-      bestTotalDist = walkLen;
-      bestPathIdx = pi;
-      bestStartSeg = sA.segIdx;
-      bestStartT = sA.t;
-      bestEndSeg = sB.segIdx;
-      bestEndT = sB.t;
+    const distanceAlongPath = walkDistance(path, a, b);
+    if (distanceAlongPath < bestDistance) {
+      bestDistance = distanceAlongPath;
+      best = path;
+      from = a.segment;
+      to = b.segment;
     }
   }
-
-  if (bestPathIdx < 0) {
-    return [end];
-  }
-
-  const pts = paths[bestPathIdx].points;
   const waypoints: Position[] = [];
-
-  const forward =
-    bestStartSeg < bestEndSeg ||
-    (bestStartSeg === bestEndSeg && bestStartT <= bestEndT);
-
-  if (forward) {
-    for (let i = bestStartSeg + 1; i <= bestEndSeg; i++) {
-      waypoints.push(gridToWorldPath(pts[i]));
-    }
-  } else {
-    for (let i = bestStartSeg; i > bestEndSeg; i--) {
-      waypoints.push(gridToWorldPath(pts[i]));
+  if (best) {
+    // Do not expose the shared path points to mutable movement queues.
+    if (from < to) {
+      for (let i = from + 1; i <= to; i++) {
+        waypoints.push({ ...best.points[i] });
+      }
+    } else {
+      for (let i = from; i > to; i--) {
+        waypoints.push({ ...best.points[i] });
+      }
     }
   }
-
   waypoints.push(end);
   return waypoints;
 }

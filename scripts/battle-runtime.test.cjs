@@ -15,6 +15,42 @@ const {
   getEnemyPosition,
 } = require("../src/app/utils/index.ts");
 const { getSmoothedTangent } = require("../src/app/utils/pathLaneUtils.ts");
+const {
+  createPathReachability,
+  getPathWaypoints,
+} = require("../src/app/game/pathReachability.ts");
+
+test("targeting follows bends, shares distances and refreshes edited routes", () => {
+  const id = "test_reachability";
+  const start = { x: 0, y: 0 };
+  const end = { x: TILE_SIZE, y: 0 };
+  const left = { x: 0, y: 2 * TILE_SIZE };
+  const right = { x: TILE_SIZE, y: 2 * TILE_SIZE };
+  try {
+    MAP_PATHS[id] = [
+      { x: 0, y: 0 },
+      { x: 0, y: 2 },
+      { x: 1, y: 2 },
+      { x: 1, y: 0 },
+    ];
+    const reachable = createPathReachability(id);
+    assert.equal(reachable(start, end, TILE_SIZE), false);
+    assert.equal(reachable(end, start, 5 * TILE_SIZE), true);
+    assert.equal(reachable(left, right, TILE_SIZE), true);
+    const forward = getPathWaypoints(start, end, id);
+    assert.deepEqual(forward, [left, right, end]);
+    forward[0].x = -1;
+    assert.deepEqual(getPathWaypoints(end, start, id), [right, left, start]);
+    MAP_PATHS[id + "_b"] = [start, start, { x: 1, y: 0 }];
+    assert.equal(createPathReachability(id)(start, end, TILE_SIZE), true);
+    MAP_PATHS[id] = [start, { x: 1, y: 0 }];
+    delete MAP_PATHS[id + "_b"];
+    assert.deepEqual(getPathWaypoints(start, end, id), [end]);
+  } finally {
+    delete MAP_PATHS[id];
+    delete MAP_PATHS[id + "_b"];
+  }
+});
 
 test("ticks are synchronous and coherent; input and critical hero changes bypass HUD pacing", () => {
   const store = createBattleStore();

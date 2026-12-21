@@ -88,6 +88,7 @@ test("a missed or evicted pose never replaces current artwork", async () => {
     assert.equal(sent.length, 71);
     reply(69);
     const pose = reply(70);
+    assert.equal(nextPose("swing", 2, 0, 128, 1, art), undefined);
     assert.equal(nextPose("swing", 3, 0, 128, 1, art), pose);
     pose.close();
     startPoseQueue(() => worker);
