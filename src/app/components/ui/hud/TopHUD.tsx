@@ -348,7 +348,7 @@ export const TopHUD: React.FC<TopHUDProps> = ({
       : 0;
 
   const fallbackPausedRef = useRef(0);
-  const isDesktop = useMediaQuery("(min-width: 640px)");
+  const isDesktop = useMediaQuery("(min-width: 845px)");
 
   const exitInspectorOnSpeed = () => {
     if (inspectorActive && setInspectorActive) {
@@ -1003,9 +1003,9 @@ export const TopHUD: React.FC<TopHUDProps> = ({
       >
         {isDesktop ? (
           <HudSurface contentClassName="relative px-3 py-2.5">
-            <div className="flex items-center justify-between gap-3">
+            <div className="grid grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-2.5">
               <div className="flex items-center gap-3 min-w-0 shrink-0 pl-1">
-                <div className="flex items-center shrink-0">
+                <div className="hidden lg:flex items-center shrink-0">
                   <PrincetonTDLogo size="h-10 w-10" />
                   <div
                     className="ml-1.5 mr-2 h-7 w-px"
@@ -1016,14 +1016,12 @@ export const TopHUD: React.FC<TopHUDProps> = ({
                 </div>
                 {leftStatsContent}
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                {utilityControlsContent}
-                {gameControlsContent}
-              </div>
-            </div>
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <div className="flex items-center gap-1.5 pointer-events-auto">
                 {speedControlsContent}
+              </div>
+              <div className="flex items-center gap-2 justify-self-end">
+                {utilityControlsContent}
+                {gameControlsContent}
               </div>
             </div>
           </HudSurface>

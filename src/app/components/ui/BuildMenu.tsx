@@ -250,7 +250,7 @@ export const BuildMenu: React.FC<BuildMenuProps> = ({
               style={{ zIndex: 100 }}
             >
               <div className="flex items-center gap-1.5 sm:gap-2 w-full">
-                <h3 className="text-[10px] font-bold text-amber-300 tracking-wider hidden sm:flex flex-col justify-center gap-1 whitespace-nowrap px-1 flex-shrink-0">
+                <h3 className="text-[10px] font-bold text-amber-300 tracking-wider hidden xl:flex flex-col justify-center gap-1 whitespace-nowrap px-1 flex-shrink-0">
                   <div className="flex items-center gap-1">
                     <BrickWallShield size={14} /> <div>BUILD TOWERS</div>
                   </div>
@@ -277,6 +277,7 @@ export const BuildMenu: React.FC<BuildMenuProps> = ({
                     >
                       <button
                         type="button"
+                        aria-label={`${data.name}, ${data.cost} PP, ${towerCount} built`}
                         onPointerDown={(e) => {
                           if (!canUse) {
                             return;
@@ -407,8 +408,8 @@ export const BuildMenu: React.FC<BuildMenuProps> = ({
                           </span>
                         )}
 
-                        {/* ── Mobile: compact vertical card ── */}
-                        <div className="flex sm:hidden flex-col items-center py-1.5 px-1 gap-0.5 relative">
+                        {/* ── Tablet: compact vertical card ── */}
+                        <div className="flex min-[1152px]:hidden flex-col items-center py-1 px-1 gap-0.5 relative">
                           <div
                             className="w-6 h-12 flex items-center justify-center relative"
                             style={{
@@ -429,19 +430,22 @@ export const BuildMenu: React.FC<BuildMenuProps> = ({
                               />
                             </div>
                           </div>
-                          <span className="text-[7px] font-bold text-amber-400 flex items-center gap-0.5 leading-none">
-                            <PawPrint size={7} />
-                            {data.cost}
+                          <span className="text-[10px] font-bold text-amber-50">
+                            {data.name.split(" ")[0]}
                           </span>
-                          <div className="flex items-center gap-[2px]">
-                            {tags.map((tag) => (
-                              <TagIcon key={tag} tag={tag} size={8} />
-                            ))}
-                          </div>
+                          <span className="text-[10px] font-bold text-amber-300 flex items-center gap-1 leading-none">
+                            <PawPrint size={10} />
+                            {data.cost}
+                            {towerCount > 0 && (
+                              <span className="text-slate-300">
+                                x{towerCount}
+                              </span>
+                            )}
+                          </span>
                         </div>
 
                         {/* ── Desktop: horizontal detail card ── */}
-                        <div className="hidden sm:flex items-center gap-2.5 px-2.5 py-2">
+                        <div className="hidden min-[1152px]:flex items-center gap-2.5 px-2.5 py-2">
                           <div
                             className="flex-shrink-0 w-10 flex items-center justify-center relative"
                             style={{ height: sizes.towerIcon }}
