@@ -1,4 +1,4 @@
-import { STATION_TROOP_RANGE, TROOP_DATA } from "../constants";
+import { STATION_TROOP_RANGE, getTroopAppearance } from "../constants";
 import { calculateTowerStats } from "../constants/towerStats";
 import type { Tower, Troop } from "../types";
 
@@ -15,10 +15,12 @@ export function getTowerGarrison(tower: Tower) {
   if (!stats.spawnTroopType || !stats.maxTroops) {
     return null;
   }
-  const troop = TROOP_DATA[stats.spawnTroopType];
+  const visualTier = tower.capstone ? 5 : undefined;
+  const troop = getTroopAppearance(stats.spawnTroopType, visualTier);
   const veteran = tower.type === "station" && tower.capstone;
   return {
     type: stats.spawnTroopType,
+    visualTier,
     name: troop.name,
     description: troop.desc,
     hp: Math.round(troop.hp * (veteran ? 1.35 : 1)),

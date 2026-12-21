@@ -11,6 +11,17 @@ import {
 } from "./troopHelpers";
 import type { HorseLegColors, ArmColors } from "./troopHelpers";
 
+const cavArmColors: ArmColors = {
+  elbow: "#7a8698",
+  hand: "#6a7688",
+  trim: "rgba(179, 135, 63, 0.65)",
+  upper: "#5a6576",
+  upperDark: "#4b5564",
+  upperLight: "#6a7a8e",
+  vambrace: "#8693a8",
+  vambraceLight: "#9aa7be",
+};
+
 const royalPurpleDark = "#201334";
 const royalPurpleMid = "#4b2b74";
 const royalPurpleLight = "#7762b2";
@@ -1154,6 +1165,23 @@ export function drawArmor(
   const shimmer = Math.sin(time * 5) * 0.5 + 0.5;
   const gemPulse = Math.sin(time * 2.5) * 0.3 + 0.7;
   const riderBob = gallop * 0.1 + breathe;
+  const cavLShoulderX = x - size * 0.2;
+  const cavLShoulderY = y - size * 0.28 + riderBob * 0.55;
+
+  // Left arm → shield — articulated vambrace
+  const cavShieldX = x - size * 0.26;
+  const cavShieldY = y - size * 0.18 + gallop * 0.12;
+  const cavArmToShieldAngle = Math.atan2(
+    cavShieldY - cavLShoulderY,
+    cavShieldX - cavLShoulderX
+  );
+
+  ctx.save();
+  ctx.translate(cavLShoulderX, cavLShoulderY);
+  ctx.rotate(cavArmToShieldAngle);
+  drawDetailedArm(ctx, size, size * 0.17, zoom, cavArmColors);
+  ctx.restore();
+
   // === ROYAL TABARD (heraldic surcoat over cuirass) ===
   const tabTopY = y - size * 0.4 + gallop * 0.1;
   const tabBotY = y - size * 0.06 + gallop * 0.15;
@@ -2628,12 +2656,10 @@ export function drawCavalryTroop(
   // Arms connecting to weapons (lance + shield)
   const cavRShoulderX = x + size * 0.2;
   const cavRShoulderY = y - size * 0.28 + riderBob * 0.55;
-  const cavLShoulderX = x - size * 0.2;
-  const cavLShoulderY = y - size * 0.28 + riderBob * 0.55;
-
   // Anchor lance to hand — arm swing drives hand position
   const cavArmLen = size * 0.19;
-  const cavLanceGripLocalY = size * -0.25;
+  // Grip the wrapped section and extend the lance past the shield.
+  const cavLanceGripLocalY = size * 0.08 * 0.8;
   const cavArmSwing = isAttacking
     ? -0.5 + (1 - attackPhase) * 0.4
     : -0.25 + gallop * 0.01;
@@ -2647,40 +2673,15 @@ export function drawCavalryTroop(
     cavLanceBaseAngle,
     targetPos,
     Math.PI / 2,
-    isAttacking ? 1.05 : 0.58,
+    0.58 + lanceThrust * 0.78,
     WEAPON_LIMITS.lance
   );
-
-  const cavArmColors: ArmColors = {
-    elbow: "#7a8698",
-    hand: "#6a7688",
-    trim: "rgba(179, 135, 63, 0.65)",
-    upper: "#5a6576",
-    upperDark: "#4b5564",
-    upperLight: "#6a7a8e",
-    vambrace: "#8693a8",
-    vambraceLight: "#9aa7be",
-  };
 
   // Right arm → lance (anchored to hand)
   ctx.save();
   ctx.translate(cavRShoulderX, cavRShoulderY);
   ctx.rotate(cavArmSwing);
   drawDetailedArm(ctx, size, cavArmLen, zoom, cavArmColors);
-  ctx.restore();
-
-  // Left arm → shield — articulated vambrace
-  const cavShieldX = x - size * 0.26;
-  const cavShieldY = y - size * 0.18 + gallop * 0.12;
-  const cavArmToShieldAngle = Math.atan2(
-    cavShieldY - cavLShoulderY,
-    cavShieldX - cavLShoulderX
-  );
-
-  ctx.save();
-  ctx.translate(cavLShoulderX, cavLShoulderY);
-  ctx.rotate(cavArmToShieldAngle);
-  drawDetailedArm(ctx, size, size * 0.17, zoom, cavArmColors);
   ctx.restore();
 
   drawRiderLayer(
@@ -2886,6 +2887,30 @@ export function drawCavalryTroop(
   ctx.fillText("P", -size * 0.12 + pennantWave * 0.6, -size * 1.07);
   ctx.restore();
 
+  // The shield covers the lance but moves only with the horse.
+  drawRiderLayer(
+    ctx,
+    x,
+    y,
+    size,
+    time,
+    zoom,
+    cacheDpr,
+    "cavalry:shield",
+    drawShield
+  );
+}
+
+export function drawShield(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  time: number,
+  zoom: number
+) {
+  const gallop = Math.sin(time * 8.4) * 3.6;
+  const gemPulse = Math.sin(time * 2.5) * 0.3 + 0.7;
   // === ORNATE ROYAL SHIELD ===
   ctx.save();
   ctx.translate(x - size * 0.26, y - size * 0.18 + gallop * 0.12);

@@ -55,7 +55,7 @@ import {
   getTowerFoundationSize,
   getTowerVisualMetrics,
 } from "../../rendering/towers/towerHelpers";
-import { TowerSprite } from "../../sprites";
+import { TowerSprite, TroopSprite } from "../../sprites";
 import type { Tower, Position } from "../../types";
 import { CircleActionButton } from "./primitives/CircleActionButton";
 import { TagBadge } from "./primitives/TagBadge";
@@ -1575,7 +1575,16 @@ export const TowerUpgradePanel: React.FC<TowerUpgradePanelProps> = ({
                 aria-label="Tower defenders"
               >
                 <div className="flex items-center justify-between gap-2 text-xs font-bold text-emerald-200">
-                  <span>{garrison.name}</span>
+                  <span className="flex items-center gap-1">
+                    {garrison.visualTier === 5 && (
+                      <TroopSprite
+                        type={garrison.type}
+                        visualTier={garrison.visualTier}
+                        size={36}
+                      />
+                    )}
+                    {garrison.name}
+                  </span>
                   <span>
                     {tower.currentTroopCount ?? 0}/{garrison.maxTroops} active
                   </span>

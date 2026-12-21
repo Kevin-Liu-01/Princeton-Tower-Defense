@@ -254,7 +254,9 @@ test("executions spare bosses; rally cannot resurrect; veterans require the stat
   assert.equal(rallyTroop({ hp: 0, maxHp: 100 }).hp, 0);
   assert.equal(rallyTroop({ hp: 90, maxHp: 100 }).hp, 100);
   assert.equal(battle("club", "A").income, 106);
-  assert.equal(battle("club", "B").store.troops.current.length, 1);
+  const knights = battle("club", "B").store.troops.current;
+  assert.equal(knights.length, 1);
+  assert.equal(knights[0].visualTier, 5);
   const vet = { ownerType: "station", visualTier: 5 };
   assert.equal(veteranStrike({ ...vet, type: "centaur" }), "split");
   assert.equal(veteranStrike({ ...vet, type: "cavalry" }), "bash");

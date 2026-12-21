@@ -3900,7 +3900,7 @@ export function updateGameTick(
               targetPos,
               type: troopType,
               userTargetPos: targetPos,
-              visualTier: towerStats.spawnTroopType === "campus_golem" ? 5 : 4,
+              visualTier: 5,
             },
           ]);
           queueTowerPatch(tower.id, {

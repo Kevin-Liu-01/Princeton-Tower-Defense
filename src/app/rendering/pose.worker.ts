@@ -7,12 +7,19 @@ import {
   updateScenePressure,
 } from "./performance";
 import type { PoseRequest, PoseResult } from "./poseQueue";
-import { drawArmor, drawMount as drawHorse } from "./troops/cavalry";
+import {
+  drawArmor,
+  drawMount as drawHorse,
+  drawShield,
+} from "./troops/cavalry";
 import { drawHead, drawMount } from "./troops/centaur";
+import { veteranLayers } from "./troops/stationVeterans";
 
 const riderLayers = {
+  ...veteranLayers,
   "defender:cavalry:mount": drawHorse,
   "defender:cavalry:armor": drawArmor,
+  "defender:cavalry:shield": drawShield,
   "defender:centaur:mount": drawMount,
   "defender:centaur:head": drawHead,
 };

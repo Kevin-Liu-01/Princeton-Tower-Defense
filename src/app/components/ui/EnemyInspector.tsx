@@ -34,7 +34,7 @@ import {
   DEFAULT_ENEMY_TROOP_DAMAGE,
   ENEMY_DATA,
   HERO_DATA,
-  TROOP_DATA,
+  getTroopAppearance,
   ENEMY_TRAIT_META,
   ENEMY_ABILITY_META,
   deriveEnemyTags,
@@ -763,7 +763,7 @@ export const TroopDetailTooltip: React.FC<TroopDetailTooltipProps> = ({
   onClose,
 }) => {
   const troopType = troop.type || "footsoldier";
-  const tData = TROOP_DATA[troopType];
+  const tData = getTroopAppearance(troopType, troop.visualTier);
   if (!tData) {
     return null;
   }
@@ -788,7 +788,15 @@ export const TroopDetailTooltip: React.FC<TroopDetailTooltipProps> = ({
           }}
         />
         <div className="relative z-10">
-          <TroopSprite type={troopType} size={48} animated />
+          <TroopSprite
+            type={troopType}
+            visualTier={troop.visualTier}
+            ownerType={troop.ownerType}
+            knightVariant={troop.knightVariant}
+            troopId={troop.id}
+            size={48}
+            animated
+          />
         </div>
       </div>
       <div className="flex-1 min-w-0 pr-5">

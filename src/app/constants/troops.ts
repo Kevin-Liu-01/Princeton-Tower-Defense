@@ -12,9 +12,9 @@ export const TROOP_DATA: Record<TroopType, TroopData> = {
   },
   campus_golem: {
     attackSpeed: 1450,
-    color: "#8f8777",
+    color: "#50deb0",
     damage: 105,
-    desc: "A colossal guardian hewn from Nassau Hall stone. Ivy-bound fists pin the strongest invaders in place while orange runes burn between its ancient blocks.",
+    desc: "A colossal guardian hewn from Nassau Hall stone. An emerald core powers its brass-bound fists and lights the visor beneath its stone crown.",
     hp: 4200,
     name: "FitzRandolph Golem",
   },
@@ -121,3 +121,28 @@ export const TROOP_DATA: Record<TroopType, TroopData> = {
     range: 140,
   },
 };
+
+const masterworkTroops: Partial<Record<TroopType, TroopData>> = {
+  centaur: {
+    ...TROOP_DATA.centaur,
+    name: "P-rade Vanguard",
+    desc: "Jade-armored centaur archers loose paired arrows at two targets per volley, including flying enemies.",
+    color: "#54c99c",
+  },
+  cavalry: {
+    ...TROOP_DATA.cavalry,
+    name: "FitzRandolph Lancer",
+    desc: "A royal rider from the FitzRandolph gate. Each strike of the crystal lance stuns its target for 0.6 seconds.",
+    color: "#87aaff",
+  },
+  knight: {
+    ...TROOP_DATA.knight,
+    name: "Bicker Knight",
+    desc: "The Bicker Legion's sworn champion carries the Eating Club clock on a brass-rimmed shield.",
+    color: "#e9b555",
+  },
+};
+
+export function getTroopAppearance(type: TroopType, visualTier?: number) {
+  return (visualTier === 5 && masterworkTroops[type]) || TROOP_DATA[type];
+}

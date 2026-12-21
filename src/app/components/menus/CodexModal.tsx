@@ -57,6 +57,7 @@ import {
   ENEMY_DATA,
   HERO_ABILITY_COOLDOWNS,
   TROOP_DATA,
+  getTroopAppearance,
   LEVEL_DATA,
   LEVEL_WAVES,
   MAP_PATHS,
@@ -570,8 +571,11 @@ const normalizeHazardType = (type: HazardType): CodexHazardType | null => {
 const getHeroSpriteFrameTheme = (type: HeroType): SpriteFrameTheme =>
   buildThemeFromAccent(HERO_DATA[type].color || "#f59e0b");
 
-const getTroopSpriteFrameTheme = (type: TroopType): SpriteFrameTheme =>
-  buildThemeFromAccent(TROOP_DATA[type]?.color || "#708090");
+const getTroopSpriteFrameTheme = (
+  type: TroopType,
+  visualTier?: number
+): SpriteFrameTheme =>
+  buildThemeFromAccent(getTroopAppearance(type, visualTier).color);
 
 const TROOP_DISPLAY_ORDER: TroopType[] = [
   "footsoldier",
@@ -3094,29 +3098,37 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                                       )}
                                     </dl>
                                     {finalGarrison ? (
-                                      <p className="mt-3 text-xs leading-relaxed text-emerald-200">
-                                        {finalGarrison.maxTroops} ×{" "}
-                                        {finalGarrison.name} ·{" "}
-                                        {finalGarrison.hp.toLocaleString()} HP ·{" "}
-                                        {finalGarrison.damage} damage /{" "}
-                                        {(
-                                          finalGarrison.attackSpeed / 1000
-                                        ).toFixed(2)}
-                                        s · {finalGarrison.spawnInterval / 1000}
-                                        s deployment interval. Select a defender
-                                        or use Rally to relocate; replacements
-                                        return to that position.
-                                      </p>
-                                    ) : null}
-                                    {capstone.stats.spawnTroopType ? (
-                                      <div className="mt-2 flex items-center gap-2 rounded-md border border-orange-400/25 bg-black/20 px-2 py-1.5 text-xs text-orange-200">
-                                        <Users size={13} />
-                                        Summons{" "}
-                                        {
-                                          TROOP_DATA[
-                                            capstone.stats.spawnTroopType
-                                          ].name
-                                        }
+                                      <div className="mt-3 flex items-center gap-3 rounded-lg border border-emerald-400/20 bg-black/20 p-2">
+                                        <FramedCodexSprite
+                                          size={64}
+                                          theme={getTroopSpriteFrameTheme(
+                                            finalGarrison.type,
+                                            finalGarrison.visualTier
+                                          )}
+                                        >
+                                          <TroopSprite
+                                            type={finalGarrison.type}
+                                            size={54}
+                                            visualTier={
+                                              finalGarrison.visualTier
+                                            }
+                                            animated
+                                          />
+                                        </FramedCodexSprite>
+                                        <p className="text-xs leading-relaxed text-emerald-200">
+                                          {finalGarrison.maxTroops} ×{" "}
+                                          {finalGarrison.name} ·{" "}
+                                          {finalGarrison.hp.toLocaleString()} HP
+                                          · {finalGarrison.damage} damage /{" "}
+                                          {(
+                                            finalGarrison.attackSpeed / 1000
+                                          ).toFixed(2)}
+                                          s ·{" "}
+                                          {finalGarrison.spawnInterval / 1000}s
+                                          deployment interval. Select a defender
+                                          or use Rally to relocate; replacements
+                                          return to that position.
+                                        </p>
                                       </div>
                                     ) : null}
                                   </div>

@@ -5,6 +5,7 @@ import { worldToScreen, worldToScreenRounded } from "../../utils";
 import { drawCachedUnitBody } from "../enemies/enemySpriteCache";
 import { getPerformanceSettings, getScenePressure } from "../performance";
 import { drawArmoredTroop } from "./armored";
+import { drawBickerKnight } from "./bickerKnight";
 import { drawCampusGolemTroop } from "./campusGolem";
 import { drawCavalryTroop } from "./cavalry";
 import { drawCentaurTroop } from "./centaur";
@@ -15,6 +16,7 @@ import { drawKnightTroop } from "./knight";
 import { drawReinforcementTroop } from "./reinforcement";
 import { drawRowingTroop } from "./rowing";
 import { drawSoldierTroop } from "./soldier";
+import { drawStationVeteran } from "./stationVeterans";
 import { drawThesisTroop } from "./thesis";
 import { drawTroopRegionOverlay } from "./troopRegionThemes";
 import { drawTurretTroop } from "./turret";
@@ -242,7 +244,8 @@ export function renderTroop(
   // retargeting and the start/end of a swing invalidate it immediately.
   if (
     lowDetail &&
-    (troopType === "campus_golem" ||
+    ((troopType === "knight" && troop.visualTier === 5) ||
+      troopType === "campus_golem" ||
       troopType === "centaur" ||
       troopType === "cavalry")
   ) {
@@ -254,7 +257,7 @@ export function renderTroop(
       ctx,
       0,
       0,
-      `defender:${troopType}:${troop.moving ?? false}:${active ? troop.id : "idle"}`,
+      `defender:${troopType}:${troop.visualTier ?? 0}:${troop.moving ?? false}:${active ? troop.id : "idle"}`,
       size * 1.6,
       zoom,
       time,
@@ -338,6 +341,7 @@ export function renderTroop(
   if (getPerformanceSettings().showHealthBars && troop.hp < troop.maxHp) {
     const TROOP_HP_BAR_HEIGHT: Record<string, number> = {
       armored: 1.72,
+      campus_golem: 2.4,
       cavalry: 2.4,
       centaur: 2,
       elite: 1.75,
@@ -351,7 +355,10 @@ export function renderTroop(
       thesis: 1.4,
       turret: 1.75,
     };
-    const hpBarHeightMul = TROOP_HP_BAR_HEIGHT[troopType] ?? 1;
+    const hpBarHeightMul =
+      troop.visualTier === 5 && troopType === "cavalry"
+        ? 2.85
+        : (TROOP_HP_BAR_HEIGHT[troopType] ?? 1);
     const barWidth = 32 * zoom;
     const barHeight = 5 * zoom;
     const barY = screenPos.y - size * hpBarHeightMul - 10 * zoom;
@@ -522,23 +529,27 @@ export function drawTroopSprite(
       );
       break;
     }
-    case "cavalry": {
-      drawCavalryTroop(
-        ctx,
-        x,
-        scaledY,
-        scaledSize,
-        color,
-        time,
-        zoom,
-        attackPhase,
-        targetPos,
-        cacheDpr
-      );
-      break;
-    }
+    case "cavalry":
     case "centaur": {
-      drawCentaurTroop(
+      if (visualTier === 5) {
+        drawStationVeteran(
+          ctx,
+          x,
+          scaledY,
+          scaledSize,
+          time,
+          zoom,
+          type === "cavalry",
+          attackPhase,
+          targetPos,
+          moving,
+          cacheDpr
+        );
+        break;
+      }
+      const drawMounted =
+        type === "cavalry" ? drawCavalryTroop : drawCentaurTroop;
+      drawMounted(
         ctx,
         x,
         scaledY,
@@ -586,9 +597,7 @@ export function drawTroopSprite(
         x,
         scaledY,
         scaledSize,
-        color,
         time,
-        zoom,
         attackPhase,
         targetPos,
         moving
@@ -667,6 +676,19 @@ export function drawTroopSprite(
       break;
     }
     case "knight": {
+      if (visualTier === 5) {
+        drawBickerKnight(
+          ctx,
+          x,
+          scaledY,
+          scaledSize,
+          time,
+          attackPhase,
+          targetPos,
+          moving
+        );
+        break;
+      }
       drawKnightTroop(
         ctx,
         x,
