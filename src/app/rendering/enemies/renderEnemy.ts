@@ -358,13 +358,20 @@ export function renderEnemy(
     enemy.type,
     activeFacingRight
   );
-  ctx.save();
-  ctx.translate(screenPos.x, drawY);
-  ctx.scale(
-    attackScalePulse * hurtScalePulse * spriteFacingScale,
-    attackScalePulse * hurtScalePulse
-  );
-  ctx.translate(-screenPos.x, -drawY);
+  const pulse = attackScalePulse * hurtScalePulse;
+  const scaleX = pulse * spriteFacingScale;
+  const transformed = scaleX !== 1 || pulse !== 1;
+  if (transformed) {
+    ctx.save();
+    ctx.transform(
+      scaleX,
+      0,
+      0,
+      pulse,
+      screenPos.x * (1 - scaleX),
+      drawY * (1 - pulse)
+    );
+  }
 
   const enemyCategory = eData.category;
   if (enemyCategory && hasEnemyAura(enemyCategory)) {
@@ -419,7 +426,13 @@ export function renderEnemy(
         );
       },
       pose,
-      attackScalePulse * hurtScalePulse
+      pulse,
+      dpr,
+      undefined,
+      "enemy",
+      busy && pose > 2
+        ? (lastAttackTime + attackDuration * (1 - (pose - 2) / 14)) / 1000
+        : undefined
     );
   }
 
@@ -428,12 +441,9 @@ export function renderEnemy(
     const hurtAlpha = damageFlashIntensity * 0.24;
     ctx.save();
     ctx.globalCompositeOperation = "screen";
-    const hurtTint = flashProfile.innerColor.match(/\d+/g) || [
-      "255",
-      "210",
-      "190",
-    ];
-    ctx.fillStyle = `rgba(${hurtTint[0]}, ${hurtTint[1]}, ${hurtTint[2]}, ${hurtAlpha})`;
+    const alpha = ctx.globalAlpha * hurtAlpha;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = flashProfile.innerRgb;
     ctx.beginPath();
     ctx.ellipse(
       screenPos.x,
@@ -445,26 +455,20 @@ export function renderEnemy(
       Math.PI * 2
     );
     ctx.fill();
-    {
-      const rimTint = flashProfile.rimColor.match(/\d+/g) || [
-        "255",
-        "185",
-        "150",
-      ];
-      ctx.strokeStyle = `rgba(${rimTint[0]}, ${rimTint[1]}, ${rimTint[2]}, ${hurtAlpha * 0.8})`;
-      ctx.lineWidth = 1.2 * zoom;
-      ctx.beginPath();
-      ctx.ellipse(
-        screenPos.x,
-        drawY,
-        size * 0.62,
-        size * 0.42,
-        0,
-        0,
-        Math.PI * 2
-      );
-      ctx.stroke();
-    }
+    ctx.globalAlpha = alpha * 0.8;
+    ctx.strokeStyle = flashProfile.rimRgb;
+    ctx.lineWidth = 1.2 * zoom;
+    ctx.beginPath();
+    ctx.ellipse(
+      screenPos.x,
+      drawY,
+      size * 0.62,
+      size * 0.42,
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -507,7 +511,9 @@ export function renderEnemy(
     }
   }
 
-  ctx.restore();
+  if (transformed) {
+    ctx.restore();
+  }
 
   // Attack animation effects
   if (attackPhase > 0) {

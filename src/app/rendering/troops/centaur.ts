@@ -3,11 +3,22 @@ import { getScenePressure } from "../performance";
 import {
   resolveWeaponRotation,
   WEAPON_LIMITS,
+  drawRiderLayer,
   drawHorseTail,
   drawMuscularHorseBody,
   drawMuscularHorseLeg,
 } from "./troopHelpers";
 import type { HorseLegColors } from "./troopHelpers";
+
+const centaurBrownDark = "#2b1c13";
+const centaurBrownMid = "#5a3d24";
+const centaurBrownLight = "#7d5d3f";
+const centaurLeafDark = "#22331e";
+const centaurLeafMid = "#395536";
+const centaurLeafLight = "#61804f";
+const centaurGoldDark = "#685026";
+const centaurGoldMid = "#9f7a3a";
+const centaurGoldLight = "#ceb270";
 
 export function drawCentaurTroop(
   ctx: CanvasRenderingContext2D,
@@ -18,24 +29,12 @@ export function drawCentaurTroop(
   time: number,
   zoom: number,
   attackPhase: number = 0,
-  targetPos?: Position
+  targetPos?: Position,
+  cacheDpr?: number
 ) {
   // EPIC ORNATE CENTAUR ARCHER - Golden War Champion of Princeton
   const gallop = Math.sin(time * 7.4) * 4.4;
-  const legCycle = Math.sin(time * 7.4) * 0.44;
-  const breathe = Math.sin(time * 2) * 0.5;
-  const hairFlow = Math.sin(time * 4.6);
   const gemPulse = Math.sin(time * 2.5) * 0.3 + 0.7;
-  const centaurBrownDark = "#2b1c13";
-  const centaurBrownMid = "#5a3d24";
-  const centaurBrownLight = "#7d5d3f";
-  const centaurLeafDark = "#22331e";
-  const centaurLeafMid = "#395536";
-  const centaurLeafLight = "#61804f";
-  const centaurGoldDark = "#685026";
-  const centaurGoldMid = "#9f7a3a";
-  const centaurGoldLight = "#ceb270";
-
   // Attack animation - bow draw and release
   const isAttacking = attackPhase > 0;
   const bowDraw = isAttacking ? Math.sin(attackPhase * Math.PI) : 0;
@@ -143,6 +142,336 @@ export function drawCentaurTroop(
     }
   }
 
+  // Armor and hair animate with time only. Keep the arms sandwiched
+  // between those layers so each archer can aim and release independently.
+  drawRiderLayer(
+    ctx,
+    x,
+    y,
+    size,
+    time,
+    zoom,
+    cacheDpr,
+    "centaur:mount",
+    drawMount
+  );
+  // === POWERFUL ARMS WITH BRACERS (connecting to bow) ===
+
+  // Left arm → bow grip (holding the bow body)
+  const centLShoulderX = x - size * 0.26;
+  const centLShoulderY = y - size * 0.18 + gallop * 0.05;
+  const centArmLen = size * 0.24;
+  const centArmToBowAngle = Math.atan2(
+    bowY - centLShoulderY,
+    bowX - centLShoulderX
+  );
+
+  ctx.save();
+  ctx.translate(centLShoulderX, centLShoulderY);
+  ctx.rotate(centArmToBowAngle);
+  drawCentaurArm(
+    ctx,
+    size,
+    centArmLen,
+    zoom,
+    centaurGoldDark,
+    centaurGoldMid,
+    centaurLeafLight,
+    gemPulse
+  );
+  ctx.restore();
+
+  // Right arm → bowstring nock point (pulled back behind the centaur)
+  const centRShoulderX = x + size * 0.26;
+  const centRShoulderY = y - size * 0.18 + gallop * 0.05;
+  const nockX = bowX + size * (0.15 + bowDraw * 0.18);
+  const nockY = bowY;
+  const centArmToNockAngle = Math.atan2(
+    nockY - centRShoulderY,
+    nockX - centRShoulderX
+  );
+
+  ctx.save();
+  ctx.translate(centRShoulderX, centRShoulderY);
+  ctx.rotate(centArmToNockAngle);
+  drawCentaurArm(
+    ctx,
+    size,
+    size * 0.22,
+    zoom,
+    centaurGoldDark,
+    centaurGoldMid,
+    centaurLeafLight,
+    gemPulse
+  );
+  ctx.restore();
+
+  drawRiderLayer(
+    ctx,
+    x,
+    y,
+    size,
+    time,
+    zoom,
+    cacheDpr,
+    "centaur:head",
+    drawHead
+  );
+  // === MASTERWORK RECURVE BOW ===
+  ctx.save();
+  ctx.translate(bowX, bowY);
+  ctx.rotate(bowRotation);
+
+  const bowBend = isAttacking ? 0.64 + bowDraw * 0.25 : 0.62;
+  const bowRadius = size * 0.28;
+  const bendAmt = bowBend * Math.PI;
+  const arcStart = Math.PI - bendAmt;
+  const arcEnd = Math.PI + bendAmt;
+
+  // Tip positions on the arc
+  const topTipX = Math.cos(arcStart) * bowRadius;
+  const topTipY = Math.sin(arcStart) * bowRadius;
+  const botTipX = Math.cos(arcEnd) * bowRadius;
+  const botTipY = Math.sin(arcEnd) * bowRadius;
+
+  // Recurve horn kicks at tips
+  const recurveKick = size * 0.04;
+  const hornTopX = topTipX + recurveKick * 0.4;
+  const hornTopY = topTipY - recurveKick;
+  const hornBotX = botTipX + recurveKick * 0.4;
+  const hornBotY = botTipY + recurveKick;
+
+  // --- Bow arc body (clean arc) ---
+  // Dark outer edge
+  ctx.strokeStyle = "#2e1a0a";
+  ctx.lineWidth = 3 * zoom;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(0, 0, bowRadius, arcStart, arcEnd);
+  ctx.stroke();
+
+  // Wood core with gradient
+  const limbGrad = ctx.createLinearGradient(
+    -bowRadius,
+    -bowRadius * 0.5,
+    -bowRadius * 0.3,
+    bowRadius * 0.5
+  );
+  limbGrad.addColorStop(0, "#5c3818");
+  limbGrad.addColorStop(0.25, "#8a5e34");
+  limbGrad.addColorStop(0.5, "#7a5028");
+  limbGrad.addColorStop(0.75, "#8a5e34");
+  limbGrad.addColorStop(1, "#5c3818");
+  ctx.strokeStyle = limbGrad;
+  ctx.lineWidth = 2 * zoom;
+  ctx.beginPath();
+  ctx.arc(0, 0, bowRadius, arcStart, arcEnd);
+  ctx.stroke();
+
+  // Inner highlight along belly of the arc
+  ctx.strokeStyle = "rgba(196, 158, 96, 0.3)";
+  ctx.lineWidth = 0.8 * zoom;
+  ctx.beginPath();
+  ctx.arc(0, 0, bowRadius - size * 0.008, arcStart + 0.1, arcEnd - 0.1);
+  ctx.stroke();
+
+  // Gold inlay accent marks along the arc
+  ctx.strokeStyle = centaurGoldMid;
+  ctx.lineWidth = 1 * zoom;
+  for (let mark = 0; mark < 3; mark++) {
+    const markAngle = Math.PI + (mark - 1) * bendAmt * 0.45;
+    ctx.beginPath();
+    ctx.arc(0, 0, bowRadius, markAngle - 0.04, markAngle + 0.04);
+    ctx.stroke();
+  }
+
+  // --- Recurve horn tips ---
+  for (const side of [-1, 1] as const) {
+    const tipX = side === -1 ? topTipX : botTipX;
+    const tipY = side === -1 ? topTipY : botTipY;
+    const hornX = side === -1 ? hornTopX : hornBotX;
+    const hornY = side === -1 ? hornTopY : hornBotY;
+
+    ctx.strokeStyle = "#4a3018";
+    ctx.lineWidth = 1.8 * zoom;
+    ctx.beginPath();
+    ctx.moveTo(tipX, tipY);
+    ctx.quadraticCurveTo(
+      tipX + recurveKick * 0.7,
+      tipY - side * recurveKick * 0.5,
+      hornX,
+      hornY
+    );
+    ctx.stroke();
+
+    // Gold accent on horn
+    ctx.strokeStyle = centaurGoldMid;
+    ctx.lineWidth = 0.8 * zoom;
+    ctx.beginPath();
+    ctx.moveTo(tipX, tipY);
+    ctx.quadraticCurveTo(
+      tipX + recurveKick * 0.7,
+      tipY - side * recurveKick * 0.5,
+      hornX,
+      hornY
+    );
+    ctx.stroke();
+
+    // Nock notch
+    ctx.fillStyle = "#1a0f08";
+    ctx.beginPath();
+    ctx.arc(hornX, hornY, size * 0.005, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // --- Leather grip wrap ---
+  const gripCx = -bowRadius;
+  const gripH = size * 0.055;
+  const gripW = size * 0.05;
+  const gripGrad = ctx.createLinearGradient(
+    gripCx - gripW * 0.5,
+    -gripH,
+    gripCx + gripW * 0.5,
+    gripH
+  );
+  gripGrad.addColorStop(0, "#2e1c0f");
+  gripGrad.addColorStop(0.4, "#4a2a15");
+  gripGrad.addColorStop(1, "#24160b");
+  ctx.fillStyle = gripGrad;
+  ctx.beginPath();
+  ctx.roundRect(gripCx - gripW * 0.5, -gripH, gripW, gripH * 2, size * 0.008);
+  ctx.fill();
+  ctx.strokeStyle = centaurGoldMid;
+  ctx.lineWidth = 0.7 * zoom;
+  ctx.stroke();
+
+  // Wrap stitch lines
+  ctx.strokeStyle = "rgba(80, 50, 25, 0.55)";
+  ctx.lineWidth = 0.5 * zoom;
+  for (let w = 0; w < 3; w++) {
+    const wy = -gripH + ((w + 0.5) * (gripH * 2)) / 3;
+    ctx.beginPath();
+    ctx.moveTo(gripCx - gripW * 0.35, wy);
+    ctx.lineTo(gripCx + gripW * 0.35, wy + size * 0.006);
+    ctx.stroke();
+  }
+
+  // Grip gemstone
+  ctx.fillStyle = centaurGoldLight;
+  ctx.shadowColor = centaurGoldLight;
+  ctx.shadowBlur = 5 * zoom * gemPulse;
+  ctx.beginPath();
+  ctx.arc(gripCx, 0, size * 0.012, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = centaurLeafLight;
+  ctx.beginPath();
+  ctx.arc(gripCx, 0, size * 0.007, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // --- Bowstring - straight lines ---
+  const stringPull = -size * (0.2 + (isAttacking ? bowDraw * 0.24 : 0));
+  ctx.lineCap = "round";
+  if (isAttacking) {
+    ctx.shadowColor = "rgba(255, 215, 120, 0.6)";
+    ctx.shadowBlur = 4 * zoom * bowDraw;
+  }
+  ctx.strokeStyle = isAttacking ? "#f5ecd4" : "#ddd5be";
+  ctx.lineWidth = (isAttacking ? 1 : 0.8) * zoom;
+  ctx.beginPath();
+  ctx.moveTo(hornTopX, hornTopY);
+  ctx.lineTo(stringPull, 0);
+  ctx.lineTo(hornBotX, hornBotY);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Nocked arrow
+  if (!isAttacking || attackPhase < 0.52) {
+    const arrowOffset = isAttacking ? bowDraw * size * 0.11 : 0;
+    const shaftStart = stringPull + arrowOffset * 0.5 - size * 0.4;
+    const shaftEnd = stringPull + arrowOffset * 0.5;
+    const shaftW = size * 0.01;
+
+    // Arrow shaft
+    const shaftGrad = ctx.createLinearGradient(shaftStart, 0, shaftEnd, 0);
+    shaftGrad.addColorStop(0, "#3a2414");
+    shaftGrad.addColorStop(0.5, "#5c3e24");
+    shaftGrad.addColorStop(1, "#3a2414");
+    ctx.fillStyle = shaftGrad;
+    ctx.fillRect(shaftStart, -shaftW, shaftEnd - shaftStart, shaftW * 2);
+
+    // Fletching vanes (three angled feathers)
+    const fletchX = shaftEnd - size * 0.02;
+    for (let f = -1; f <= 1; f++) {
+      ctx.fillStyle = f === 0 ? centaurLeafLight : centaurLeafMid;
+      ctx.globalAlpha = f === 0 ? 0.9 : 0.7;
+      ctx.beginPath();
+      ctx.moveTo(fletchX, 0);
+      ctx.lineTo(fletchX + size * 0.055, f * size * 0.022 - size * 0.003);
+      ctx.lineTo(fletchX + size * 0.06, 0);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Nock (string notch)
+    ctx.fillStyle = "#221408";
+    ctx.fillRect(
+      shaftEnd - size * 0.004,
+      -shaftW * 1.3,
+      size * 0.008,
+      shaftW * 2.6
+    );
+
+    // Arrowhead - broadhead style
+    const headX = shaftStart;
+    if (isAttacking) {
+      ctx.shadowColor = "#ffcf74";
+      ctx.shadowBlur = 6 * zoom * bowDraw;
+    }
+    const headGrad = ctx.createLinearGradient(
+      headX - size * 0.06,
+      -size * 0.025,
+      headX - size * 0.06,
+      size * 0.025
+    );
+    headGrad.addColorStop(0, "#bcc4d4");
+    headGrad.addColorStop(0.5, isAttacking ? "#eef1fa" : "#dde2ec");
+    headGrad.addColorStop(1, "#96a0b2");
+    ctx.fillStyle = headGrad;
+    ctx.beginPath();
+    ctx.moveTo(headX - size * 0.065, 0);
+    ctx.lineTo(headX - size * 0.01, -size * 0.024);
+    ctx.lineTo(headX + size * 0.005, 0);
+    ctx.lineTo(headX - size * 0.01, size * 0.024);
+    ctx.closePath();
+    ctx.fill();
+
+    // Arrowhead edge highlight
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+    ctx.lineWidth = 0.5 * zoom;
+    ctx.beginPath();
+    ctx.moveTo(headX - size * 0.06, 0);
+    ctx.lineTo(headX - size * 0.012, -size * 0.02);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+  ctx.restore();
+}
+
+export function drawMount(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  time: number,
+  zoom: number
+) {
+  const gallop = Math.sin(time * 7.4) * 4.4;
+  const gemPulse = Math.sin(time * 2.5) * 0.3 + 0.7;
+  const legCycle = Math.sin(time * 7.4) * 0.44;
+  const breathe = Math.sin(time * 2) * 0.5;
+  const hairFlow = Math.sin(time * 4.6);
   // === POWERFUL HORSE BODY WITH DETAILED COAT ===
   const bodyY = y + size * 0.15 + gallop * 0.12;
   drawMuscularHorseBody(
@@ -1434,58 +1763,19 @@ export function drawCentaurTroop(
 
     ctx.restore();
   }
+}
 
-  // === POWERFUL ARMS WITH BRACERS (connecting to bow) ===
-
-  // Left arm → bow grip (holding the bow body)
-  const centLShoulderX = x - size * 0.26;
-  const centLShoulderY = y - size * 0.18 + gallop * 0.05;
-  const centArmLen = size * 0.24;
-  const centArmToBowAngle = Math.atan2(
-    bowY - centLShoulderY,
-    bowX - centLShoulderX
-  );
-
-  ctx.save();
-  ctx.translate(centLShoulderX, centLShoulderY);
-  ctx.rotate(centArmToBowAngle);
-  drawCentaurArm(
-    ctx,
-    size,
-    centArmLen,
-    zoom,
-    centaurGoldDark,
-    centaurGoldMid,
-    centaurLeafLight,
-    gemPulse
-  );
-  ctx.restore();
-
-  // Right arm → bowstring nock point (pulled back behind the centaur)
-  const centRShoulderX = x + size * 0.26;
-  const centRShoulderY = y - size * 0.18 + gallop * 0.05;
-  const nockX = bowX + size * (0.15 + bowDraw * 0.18);
-  const nockY = bowY;
-  const centArmToNockAngle = Math.atan2(
-    nockY - centRShoulderY,
-    nockX - centRShoulderX
-  );
-
-  ctx.save();
-  ctx.translate(centRShoulderX, centRShoulderY);
-  ctx.rotate(centArmToNockAngle);
-  drawCentaurArm(
-    ctx,
-    size,
-    size * 0.22,
-    zoom,
-    centaurGoldDark,
-    centaurGoldMid,
-    centaurLeafLight,
-    gemPulse
-  );
-  ctx.restore();
-
+export function drawHead(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  time: number,
+  zoom: number
+) {
+  const gallop = Math.sin(time * 7.4) * 4.4;
+  const gemPulse = Math.sin(time * 2.5) * 0.3 + 0.7;
+  const hairFlow = Math.sin(time * 4.6);
   // === ORNATE HEAD ===
   const headY = y - size * 0.52 + gallop * 0.04;
   const hairBaseY = headY + size * 0.04;
@@ -1745,10 +2035,10 @@ export function drawCentaurTroop(
     ctx.beginPath();
     ctx.moveTo(hRootX, hRootY);
     ctx.bezierCurveTo(
-      (hRootX + hTipX) * 0.42 + hWave * 0.28,
+      hRootX + (hTipX - hRootX) * 0.42 + hWave * 0.28,
       (hRootY + hTipY) * 0.5 - size * 0.03 + hKink,
-      (hRootX + hTipX) * 0.72 + hWave * 0.34 + hKink,
-      (hRootY + hTipY) * 0.62 - size * 0.008,
+      hRootX + (hTipX - hRootX) * 0.72 + hWave * 0.34 + hKink,
+      hRootY + (hTipY - hRootY) * 0.62 - size * 0.008,
       hTipX,
       hTipY
     );
@@ -1789,9 +2079,9 @@ export function drawCentaurTroop(
     ctx.beginPath();
     ctx.moveTo(fRootX, fRootY);
     ctx.bezierCurveTo(
-      (fRootX + fTipX) * 0.38 + size * 0.04,
+      fRootX + (fTipX - fRootX) * 0.38 + size * 0.04,
       fRootY - size * (0.05 + f * 0.015) + fKink,
-      (fRootX + fTipX) * 0.72 + size * 0.06,
+      fRootX + (fTipX - fRootX) * 0.72 + size * 0.06,
       fRootY + size * (0.01 + f * 0.02) - fKink * 0.4,
       fTipX,
       fTipY
@@ -2359,247 +2649,6 @@ export function drawCentaurTroop(
     Math.PI - 0.15
   );
   ctx.stroke();
-
-  // === MASTERWORK RECURVE BOW ===
-  ctx.save();
-  ctx.translate(bowX, bowY);
-  ctx.rotate(bowRotation);
-
-  const bowBend = isAttacking ? 0.64 + bowDraw * 0.25 : 0.62;
-  const bowRadius = size * 0.28;
-  const bendAmt = bowBend * Math.PI;
-  const arcStart = Math.PI - bendAmt;
-  const arcEnd = Math.PI + bendAmt;
-
-  // Tip positions on the arc
-  const topTipX = Math.cos(arcStart) * bowRadius;
-  const topTipY = Math.sin(arcStart) * bowRadius;
-  const botTipX = Math.cos(arcEnd) * bowRadius;
-  const botTipY = Math.sin(arcEnd) * bowRadius;
-
-  // Recurve horn kicks at tips
-  const recurveKick = size * 0.04;
-  const hornTopX = topTipX + recurveKick * 0.4;
-  const hornTopY = topTipY - recurveKick;
-  const hornBotX = botTipX + recurveKick * 0.4;
-  const hornBotY = botTipY + recurveKick;
-
-  // --- Bow arc body (clean arc) ---
-  // Dark outer edge
-  ctx.strokeStyle = "#2e1a0a";
-  ctx.lineWidth = 3 * zoom;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.arc(0, 0, bowRadius, arcStart, arcEnd);
-  ctx.stroke();
-
-  // Wood core with gradient
-  const limbGrad = ctx.createLinearGradient(
-    -bowRadius,
-    -bowRadius * 0.5,
-    -bowRadius * 0.3,
-    bowRadius * 0.5
-  );
-  limbGrad.addColorStop(0, "#5c3818");
-  limbGrad.addColorStop(0.25, "#8a5e34");
-  limbGrad.addColorStop(0.5, "#7a5028");
-  limbGrad.addColorStop(0.75, "#8a5e34");
-  limbGrad.addColorStop(1, "#5c3818");
-  ctx.strokeStyle = limbGrad;
-  ctx.lineWidth = 2 * zoom;
-  ctx.beginPath();
-  ctx.arc(0, 0, bowRadius, arcStart, arcEnd);
-  ctx.stroke();
-
-  // Inner highlight along belly of the arc
-  ctx.strokeStyle = "rgba(196, 158, 96, 0.3)";
-  ctx.lineWidth = 0.8 * zoom;
-  ctx.beginPath();
-  ctx.arc(0, 0, bowRadius - size * 0.008, arcStart + 0.1, arcEnd - 0.1);
-  ctx.stroke();
-
-  // Gold inlay accent marks along the arc
-  ctx.strokeStyle = centaurGoldMid;
-  ctx.lineWidth = 1 * zoom;
-  for (let mark = 0; mark < 3; mark++) {
-    const markAngle = Math.PI + (mark - 1) * bendAmt * 0.45;
-    ctx.beginPath();
-    ctx.arc(0, 0, bowRadius, markAngle - 0.04, markAngle + 0.04);
-    ctx.stroke();
-  }
-
-  // --- Recurve horn tips ---
-  for (const side of [-1, 1] as const) {
-    const tipX = side === -1 ? topTipX : botTipX;
-    const tipY = side === -1 ? topTipY : botTipY;
-    const hornX = side === -1 ? hornTopX : hornBotX;
-    const hornY = side === -1 ? hornTopY : hornBotY;
-
-    ctx.strokeStyle = "#4a3018";
-    ctx.lineWidth = 1.8 * zoom;
-    ctx.beginPath();
-    ctx.moveTo(tipX, tipY);
-    ctx.quadraticCurveTo(
-      tipX + recurveKick * 0.7,
-      tipY - side * recurveKick * 0.5,
-      hornX,
-      hornY
-    );
-    ctx.stroke();
-
-    // Gold accent on horn
-    ctx.strokeStyle = centaurGoldMid;
-    ctx.lineWidth = 0.8 * zoom;
-    ctx.beginPath();
-    ctx.moveTo(tipX, tipY);
-    ctx.quadraticCurveTo(
-      tipX + recurveKick * 0.7,
-      tipY - side * recurveKick * 0.5,
-      hornX,
-      hornY
-    );
-    ctx.stroke();
-
-    // Nock notch
-    ctx.fillStyle = "#1a0f08";
-    ctx.beginPath();
-    ctx.arc(hornX, hornY, size * 0.005, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // --- Leather grip wrap ---
-  const gripCx = -bowRadius;
-  const gripH = size * 0.055;
-  const gripW = size * 0.05;
-  const gripGrad = ctx.createLinearGradient(
-    gripCx - gripW * 0.5,
-    -gripH,
-    gripCx + gripW * 0.5,
-    gripH
-  );
-  gripGrad.addColorStop(0, "#2e1c0f");
-  gripGrad.addColorStop(0.4, "#4a2a15");
-  gripGrad.addColorStop(1, "#24160b");
-  ctx.fillStyle = gripGrad;
-  ctx.beginPath();
-  ctx.roundRect(gripCx - gripW * 0.5, -gripH, gripW, gripH * 2, size * 0.008);
-  ctx.fill();
-  ctx.strokeStyle = centaurGoldMid;
-  ctx.lineWidth = 0.7 * zoom;
-  ctx.stroke();
-
-  // Wrap stitch lines
-  ctx.strokeStyle = "rgba(80, 50, 25, 0.55)";
-  ctx.lineWidth = 0.5 * zoom;
-  for (let w = 0; w < 3; w++) {
-    const wy = -gripH + ((w + 0.5) * (gripH * 2)) / 3;
-    ctx.beginPath();
-    ctx.moveTo(gripCx - gripW * 0.35, wy);
-    ctx.lineTo(gripCx + gripW * 0.35, wy + size * 0.006);
-    ctx.stroke();
-  }
-
-  // Grip gemstone
-  ctx.fillStyle = centaurGoldLight;
-  ctx.shadowColor = centaurGoldLight;
-  ctx.shadowBlur = 5 * zoom * gemPulse;
-  ctx.beginPath();
-  ctx.arc(gripCx, 0, size * 0.012, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = centaurLeafLight;
-  ctx.beginPath();
-  ctx.arc(gripCx, 0, size * 0.007, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.shadowBlur = 0;
-
-  // --- Bowstring - straight lines ---
-  const stringPull = -size * (0.2 + (isAttacking ? bowDraw * 0.24 : 0));
-  ctx.lineCap = "round";
-  if (isAttacking) {
-    ctx.shadowColor = "rgba(255, 215, 120, 0.6)";
-    ctx.shadowBlur = 4 * zoom * bowDraw;
-  }
-  ctx.strokeStyle = isAttacking ? "#f5ecd4" : "#ddd5be";
-  ctx.lineWidth = (isAttacking ? 1 : 0.8) * zoom;
-  ctx.beginPath();
-  ctx.moveTo(hornTopX, hornTopY);
-  ctx.lineTo(stringPull, 0);
-  ctx.lineTo(hornBotX, hornBotY);
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-
-  // Nocked arrow
-  if (!isAttacking || attackPhase < 0.52) {
-    const arrowOffset = isAttacking ? bowDraw * size * 0.11 : 0;
-    const shaftStart = stringPull + arrowOffset * 0.5 - size * 0.4;
-    const shaftEnd = stringPull + arrowOffset * 0.5;
-    const shaftW = size * 0.01;
-
-    // Arrow shaft
-    const shaftGrad = ctx.createLinearGradient(shaftStart, 0, shaftEnd, 0);
-    shaftGrad.addColorStop(0, "#3a2414");
-    shaftGrad.addColorStop(0.5, "#5c3e24");
-    shaftGrad.addColorStop(1, "#3a2414");
-    ctx.fillStyle = shaftGrad;
-    ctx.fillRect(shaftStart, -shaftW, shaftEnd - shaftStart, shaftW * 2);
-
-    // Fletching vanes (three angled feathers)
-    const fletchX = shaftEnd - size * 0.02;
-    for (let f = -1; f <= 1; f++) {
-      ctx.fillStyle = f === 0 ? centaurLeafLight : centaurLeafMid;
-      ctx.globalAlpha = f === 0 ? 0.9 : 0.7;
-      ctx.beginPath();
-      ctx.moveTo(fletchX, 0);
-      ctx.lineTo(fletchX + size * 0.055, f * size * 0.022 - size * 0.003);
-      ctx.lineTo(fletchX + size * 0.06, 0);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-
-    // Nock (string notch)
-    ctx.fillStyle = "#221408";
-    ctx.fillRect(
-      shaftEnd - size * 0.004,
-      -shaftW * 1.3,
-      size * 0.008,
-      shaftW * 2.6
-    );
-
-    // Arrowhead - broadhead style
-    const headX = shaftStart;
-    if (isAttacking) {
-      ctx.shadowColor = "#ffcf74";
-      ctx.shadowBlur = 6 * zoom * bowDraw;
-    }
-    const headGrad = ctx.createLinearGradient(
-      headX - size * 0.06,
-      -size * 0.025,
-      headX - size * 0.06,
-      size * 0.025
-    );
-    headGrad.addColorStop(0, "#bcc4d4");
-    headGrad.addColorStop(0.5, isAttacking ? "#eef1fa" : "#dde2ec");
-    headGrad.addColorStop(1, "#96a0b2");
-    ctx.fillStyle = headGrad;
-    ctx.beginPath();
-    ctx.moveTo(headX - size * 0.065, 0);
-    ctx.lineTo(headX - size * 0.01, -size * 0.024);
-    ctx.lineTo(headX + size * 0.005, 0);
-    ctx.lineTo(headX - size * 0.01, size * 0.024);
-    ctx.closePath();
-    ctx.fill();
-
-    // Arrowhead edge highlight
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
-    ctx.lineWidth = 0.5 * zoom;
-    ctx.beginPath();
-    ctx.moveTo(headX - size * 0.06, 0);
-    ctx.lineTo(headX - size * 0.012, -size * 0.02);
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-  }
-  ctx.restore();
 }
 
 function drawCentaurArm(

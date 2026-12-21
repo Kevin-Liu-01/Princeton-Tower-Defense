@@ -228,34 +228,42 @@ export function renderTroop(
       frameTime,
       zoom,
       attackPhase,
-      localTargetPos,
+      localTargetPos && { x: localTargetPos.x + x, y: localTargetPos.y + y },
       troop.ownerType,
       troop.visualTier,
       mapTheme,
       troop.id,
       troop.knightVariant,
-      troop.moving
+      troop.moving,
+      lowDetail ? dpr : undefined
     );
   };
-  // Never freeze weapon direction or an active swing in shared artwork.
+  // Idle mounts share a pose. Aiming defenders own a single reusable slot;
+  // retargeting and the start/end of a swing invalidate it immediately.
   if (
     lowDetail &&
-    !attackPhase &&
-    !localTargetPos &&
     (troopType === "campus_golem" ||
       troopType === "centaur" ||
       troopType === "cavalry")
   ) {
+    const active = !!attackPhase || !!localTargetPos;
+    const action = active
+      ? `${troop.targetEnemy}:${!!attackPhase}:${effectiveFacingRight}:${!!localTargetPos}`
+      : undefined;
     drawCachedUnitBody(
       ctx,
       0,
       0,
-      `defender:${troopType}:${troop.moving ?? false}`,
+      `defender:${troopType}:${troop.moving ?? false}:${active ? troop.id : "idle"}`,
       size * 1.6,
       zoom,
       time,
       mapTheme ?? "grassland",
-      paintBody
+      paintBody,
+      0,
+      attackScale,
+      dpr,
+      action
     );
   } else {
     paintBody(ctx, 0, 0, time);
@@ -458,6 +466,23 @@ export function renderTroop(
   ctx.restore();
 }
 
+const TROOP_SPRITE_SCALES: Record<string, number> = {
+  armored: 1.65,
+  campus_golem: 2.25,
+  cavalry: 1.6,
+  centaur: 1.6,
+  elite: 1.7,
+  footsoldier: 1.15,
+  hexling: 1.2,
+  hexseer: 1.28,
+  knight: 1.55,
+  reinforcement: 1.55,
+  rowing: 1.15,
+  soldier: 1.25,
+  thesis: 1.35,
+  turret: 1.7,
+};
+
 export function drawTroopSprite(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -474,25 +499,9 @@ export function drawTroopSprite(
   mapTheme?: MapTheme,
   troopId?: string,
   knightVariant?: number,
-  moving = false
+  moving = false,
+  cacheDpr?: number
 ) {
-  const TROOP_SPRITE_SCALES: Record<string, number> = {
-    armored: 1.65,
-    campus_golem: 2.25,
-    cavalry: 1.6,
-    centaur: 1.6,
-    elite: 1.7,
-    footsoldier: 1.15,
-    hexling: 1.2,
-    hexseer: 1.28,
-    knight: 1.55,
-    reinforcement: 1.55,
-    rowing: 1.15,
-    soldier: 1.25,
-    thesis: 1.35,
-    turret: 1.7,
-  };
-
   const scale = TROOP_SPRITE_SCALES[type] ?? 1;
   const scaledSize = size * scale;
   const scaledY = y - size * (scale - 1) * 0.5;
@@ -523,7 +532,8 @@ export function drawTroopSprite(
         time,
         zoom,
         attackPhase,
-        targetPos
+        targetPos,
+        cacheDpr
       );
       break;
     }
@@ -537,7 +547,8 @@ export function drawTroopSprite(
         time,
         zoom,
         attackPhase,
-        targetPos
+        targetPos,
+        cacheDpr
       );
       break;
     }

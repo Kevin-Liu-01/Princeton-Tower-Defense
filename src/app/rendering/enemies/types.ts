@@ -303,18 +303,28 @@ function resolveEnemyFlashProfile(
   return DEFAULT_FLASH_PROFILE;
 }
 
-const enemyFlashProfileCache = new Map<string, EnemyFlashProfile>();
+type FlashPaint = EnemyFlashProfile & { innerRgb: string; rimRgb: string };
+const enemyFlashProfileCache = new Map<string, FlashPaint>();
+
+function opaqueTint(rgba: string) {
+  return rgba.slice(0, rgba.lastIndexOf(",")) + ",1)";
+}
 
 export function getEnemyFlashProfile(
   enemyType: Enemy["type"],
   category?: string
-): EnemyFlashProfile {
+): FlashPaint {
   const cacheKey = `${enemyType}|${category ?? ""}`;
   const cached = enemyFlashProfileCache.get(cacheKey);
   if (cached) {
     return cached;
   }
-  const profile = resolveEnemyFlashProfile(enemyType, category);
+  const colors = resolveEnemyFlashProfile(enemyType, category);
+  const profile = {
+    ...colors,
+    innerRgb: opaqueTint(colors.innerColor),
+    rimRgb: opaqueTint(colors.rimColor),
+  };
   enemyFlashProfileCache.set(cacheKey, profile);
   return profile;
 }

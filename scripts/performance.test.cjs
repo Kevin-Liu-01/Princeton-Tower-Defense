@@ -16,8 +16,11 @@ const {
 const {
   refreshShadowCache,
   setPerformanceSettings,
+  updateScenePressure,
 } = require("../src/app/rendering/performance.ts");
-
+const { renderTroop } = require("../src/app/rendering/troops/index.ts");
+const { drawCentaurTroop } = require("../src/app/rendering/troops/centaur.ts");
+const { drawCavalryTroop } = require("../src/app/rendering/troops/cavalry.ts");
 const {
   drawEnemySprite,
 } = require("../src/app/rendering/enemies/renderEnemy.ts");
@@ -204,6 +207,82 @@ test("all enemy body artwork fits inside the shared sprite bounds", () => {
         assert.ok(pixels[i] <= 2, `${type} artwork exceeds cached bounds`);
       }
     }
+  }
+});
+
+test("a busy defender reuses its buffer but immediately tracks a new target and swing", () => {
+  const original = global.document;
+  const buffers = [];
+  global.document = {
+    createElement: () => {
+      const canvas = createCanvas(1, 1);
+      buffers.push(canvas);
+      return canvas;
+    },
+  };
+  clearEnemySpriteCache();
+  updateScenePressure(350);
+  refreshShadowCache();
+  try {
+    const ctx = createCanvas(400, 400).getContext("2d");
+    const troop = {
+      id: "rider",
+      pos: { x: 0, y: 0 },
+      type: "centaur",
+      targetEnemy: "a",
+      hp: 100,
+      maxHp: 100,
+      facingRight: false,
+      attackAnim: 270,
+    };
+    const draw = (y, ms = 1000) => {
+      renderTroop(ctx, troop, 400, 400, 1, ms, undefined, 1, { x: -100, y });
+      return buffers[0].toBuffer("image/png");
+    };
+    const first = draw(-60);
+    assert.deepEqual(first, draw(-61, 1001));
+    troop.targetEnemy = "b";
+    const retargeted = draw(50, 1002);
+    assert.notDeepEqual(first, retargeted);
+    troop.attackAnim = 0;
+    assert.notDeepEqual(retargeted, draw(50, 1003));
+    assert.equal(buffers.length, 3); // The rider pose plus shared mount and head.
+  } finally {
+    clearEnemySpriteCache();
+    updateScenePressure(0);
+    refreshShadowCache();
+    global.document = original;
+  }
+});
+
+test("mounted layers preserve the rider silhouette across origins and weapon poses", () => {
+  const original = global.document;
+  global.document = { createElement: () => createCanvas(1, 1) };
+  updateScenePressure(350);
+  refreshShadowCache();
+  try {
+    for (const paint of [drawCentaurTroop, drawCavalryTroop]) {
+      for (const phase of [0, 0.45, 0.96]) {
+        const draw = (dpr) => {
+          const ctx = createCanvas(360, 360).getContext("2d");
+          paint(ctx, 180, 180, 70, "#fff", 3, 2, phase, { x: 80, y: 70 }, dpr);
+          return ctx.getImageData(0, 0, 360, 360).data;
+        };
+        const live = draw();
+        const layered = draw(1);
+        let diff = 0;
+        for (let i = 3; i < live.length; i += 4) {
+          diff += Math.abs(live[i] - layered[i]);
+        }
+        // Rasterizing layers separately can change antialiasing by a few pixels.
+        assert.ok(diff < 255 * 30, `${paint.name}: ${diff / 255} alpha pixels`);
+      }
+    }
+  } finally {
+    clearEnemySpriteCache();
+    updateScenePressure(0);
+    refreshShadowCache();
+    global.document = original;
   }
 });
 

@@ -1,4 +1,6 @@
 import type { Position } from "../../types";
+import { drawCachedUnitBody } from "../enemies/enemySpriteCache";
+import { resolveWeaponRotation as _resolveWeaponRotation } from "../weaponRotation";
 
 export {
   normalizeSignedAngle,
@@ -6,7 +8,46 @@ export {
   WEAPON_LIMITS,
 } from "../weaponRotation";
 
-import { resolveWeaponRotation as _resolveWeaponRotation } from "../weaponRotation";
+// Share time-only artwork between riders, never their weapons or targets.
+export function drawRiderLayer(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  time: number,
+  zoom: number,
+  dpr: number | undefined,
+  key: string,
+  draw: (
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    size: number,
+    time: number,
+    zoom: number
+  ) => void
+) {
+  if (dpr === undefined) {
+    draw(ctx, x, y, size, time, zoom);
+    return;
+  }
+  drawCachedUnitBody(
+    ctx,
+    x,
+    y,
+    "defender:" + key,
+    size,
+    zoom,
+    time,
+    "mounted",
+    (c, cx, cy, t) => draw(c, cx, cy, size, t, zoom),
+    0,
+    1,
+    dpr,
+    "gallop",
+    "rider"
+  );
+}
 
 export interface AnchoredWeapon {
   handX: number;

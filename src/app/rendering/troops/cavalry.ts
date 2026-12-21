@@ -1,7 +1,7 @@
 import type { Position } from "../../types";
 import { getScenePressure } from "../performance";
 import {
-  resolveWeaponRotation,
+  drawRiderLayer,
   WEAPON_LIMITS,
   anchorWeaponToHand,
   drawHorseTail,
@@ -11,129 +11,68 @@ import {
 } from "./troopHelpers";
 import type { HorseLegColors, ArmColors } from "./troopHelpers";
 
-export function drawCavalryTroop(
+const royalPurpleDark = "#201334";
+const royalPurpleMid = "#4b2b74";
+const royalPurpleLight = "#7762b2";
+const brassDark = "#5f4312";
+const brassMid = "#b98b36";
+const brassLight = "#e2c984";
+const horseCoatDark = "#23150b";
+const horseCoatMid = "#3a2516";
+const horseCoatLight = "#5a3d24";
+
+function collarPaint(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   size: number,
-  color: string,
-  time: number,
-  zoom: number,
-  attackPhase: number = 0,
-  targetPos?: Position
+  riderBob: number
 ) {
-  // ROYAL CAVALRY CHAMPION - Epic Knight of Princeton with Ornate Detail
+  const gorgetY = y - size * 0.52 + riderBob * 0.55 + size * 0.01;
+  const gorgetGrad = ctx.createLinearGradient(
+    x - size * 0.12,
+    gorgetY - size * 0.04,
+    x + size * 0.12,
+    gorgetY
+  );
+  gorgetGrad.addColorStop(0, "#4b5564");
+  gorgetGrad.addColorStop(0.5, "#6a7a8e");
+  gorgetGrad.addColorStop(1, "#4b5564");
+  const collarPlateGrad = ctx.createLinearGradient(
+    x - size * 0.11,
+    gorgetY - size * 0.05,
+    x + size * 0.11,
+    gorgetY + size * 0.005
+  );
+  collarPlateGrad.addColorStop(0, "#566273");
+  collarPlateGrad.addColorStop(0.5, "#8a97aa");
+  collarPlateGrad.addColorStop(1, "#4e596a");
+  const bevorGrad = ctx.createLinearGradient(
+    x - size * 0.024,
+    gorgetY - size * 0.06,
+    x + size * 0.024,
+    gorgetY + size * 0.045
+  );
+  bevorGrad.addColorStop(0, "#95a2b5");
+  bevorGrad.addColorStop(0.45, "#6f7b8d");
+  bevorGrad.addColorStop(1, "#46505f");
+  return { gorgetY, gorgetGrad, collarPlateGrad, bevorGrad };
+}
+
+export function drawMount(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  time: number,
+  zoom: number
+) {
   const gallop = Math.sin(time * 8.4) * 3.6;
   const legCycle = Math.sin(time * 8.4) * 0.4;
   const headBob = Math.sin(time * 8.4 + 0.5) * 2.4;
   const breathe = Math.sin(time * 2) * 0.3;
   const shimmer = Math.sin(time * 5) * 0.5 + 0.5;
   const gemPulse = Math.sin(time * 2.5) * 0.3 + 0.7;
-  const royalPurpleDark = "#201334";
-  const royalPurpleMid = "#4b2b74";
-  const royalPurpleLight = "#7762b2";
-  const brassDark = "#5f4312";
-  const brassMid = "#b98b36";
-  const brassLight = "#e2c984";
-  const horseCoatDark = "#23150b";
-  const horseCoatMid = "#3a2516";
-  const horseCoatLight = "#5a3d24";
-
-  // Attack animation
-  const isAttacking = attackPhase > 0;
-  const lanceThrust = isAttacking ? Math.sin(attackPhase * Math.PI) * 2.5 : 0;
-  const attackIntensity = attackPhase; // Linear decay from 1 (attack start) to 0
-
-  // === MULTI-LAYERED ROYAL AURA ===
-  const auraIntensity = isAttacking ? 0.65 : 0.4;
-  const auraPulse = 0.85 + Math.sin(time * 3) * 0.15;
-
-  // Multiple layered aura for depth
-  const cavPressure = getScenePressure();
-  const cavAuraLayers = cavPressure.skipNonEssentialParticles
-    ? 0
-    : cavPressure.skipDecorativeEffects
-      ? 1
-      : 3;
-  for (let auraLayer = 0; auraLayer < cavAuraLayers; auraLayer++) {
-    const layerOffset = auraLayer * 0.12;
-    const auraGrad = ctx.createRadialGradient(
-      x,
-      y + size * 0.1,
-      size * (0.08 + layerOffset),
-      x,
-      y + size * 0.1,
-      size * (0.9 + layerOffset * 0.3)
-    );
-    auraGrad.addColorStop(
-      0,
-      `rgba(146, 98, 235, ${auraIntensity * auraPulse * (0.5 - auraLayer * 0.12)})`
-    );
-    auraGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = auraGrad;
-    ctx.beginPath();
-    ctx.ellipse(
-      x,
-      y + size * 0.15,
-      size * (0.8 + layerOffset * 0.2),
-      size * (0.52 + layerOffset * 0.12),
-      0,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-  }
-
-  // Floating royal rune particles
-  for (let p = 0; p < 8; p++) {
-    const pAngle = (time * 1.8 + p * Math.PI * 0.25) % (Math.PI * 2);
-    const pDist = size * 0.55 + Math.sin(time * 2.5 + p * 0.8) * size * 0.12;
-    const px = x + Math.cos(pAngle) * pDist;
-    const py = y + size * 0.1 + Math.sin(pAngle) * pDist * 0.35;
-    const pAlpha = 0.5 + Math.sin(time * 3.5 + p * 0.5) * 0.3;
-    ctx.fillStyle = `rgba(175, 133, 255, ${pAlpha})`;
-    ctx.beginPath();
-    ctx.arc(px, py, size * 0.018, 0, Math.PI * 2);
-    ctx.fill();
-    // Inner glow
-    ctx.fillStyle = `rgba(225, 211, 255, ${pAlpha * 0.6})`;
-    ctx.beginPath();
-    ctx.arc(px, py, size * 0.008, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Attack energy rings with spark trails
-  if (isAttacking) {
-    for (let ring = 0; ring < 4; ring++) {
-      const ringPhase = (attackPhase * 2.5 + ring * 0.12) % 1;
-      const ringAlpha = (1 - ringPhase) * 0.6 * attackIntensity;
-      ctx.strokeStyle = `rgba(161, 110, 244, ${ringAlpha})`;
-      ctx.lineWidth = (3.5 - ring * 0.5) * zoom;
-      ctx.beginPath();
-      ctx.ellipse(
-        x,
-        y + size * 0.1,
-        size * (0.45 + ringPhase * 0.45),
-        size * (0.3 + ringPhase * 0.28),
-        0,
-        0,
-        Math.PI * 2
-      );
-      ctx.stroke();
-    }
-    // Spark particles during attack
-    for (let sp = 0; sp < 6; sp++) {
-      const spAngle = time * 8 + (sp * Math.PI) / 3;
-      const spDist = size * 0.4 + attackIntensity * size * 0.3;
-      const spX = x + Math.cos(spAngle) * spDist;
-      const spY = y + size * 0.1 + Math.sin(spAngle) * spDist * 0.4;
-      ctx.fillStyle = `rgba(220, 190, 255, ${attackIntensity * 0.7})`;
-      ctx.beginPath();
-      ctx.arc(spX, spY, size * 0.012, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
   // === MAJESTIC ROYAL WAR STEED ===
   const bodyY = y + size * 0.18 + gallop * 0.15;
   drawMuscularHorseBody(ctx, x, bodyY, size * 0.48, size * 0.31, size, zoom, {
@@ -1069,16 +1008,13 @@ export function drawCavalryTroop(
   }
 
   // Gorget (neck guard) — layered collar above cuirass
-  const gorgetY = cuirassTop + size * 0.01;
-  const gorgetGrad = ctx.createLinearGradient(
-    x - size * 0.12,
-    gorgetY - size * 0.04,
-    x + size * 0.12,
-    gorgetY
+  const { gorgetY, gorgetGrad, collarPlateGrad, bevorGrad } = collarPaint(
+    ctx,
+    x,
+    y,
+    size,
+    riderBob
   );
-  gorgetGrad.addColorStop(0, "#4b5564");
-  gorgetGrad.addColorStop(0.5, "#6a7a8e");
-  gorgetGrad.addColorStop(1, "#4b5564");
   ctx.fillStyle = gorgetGrad;
   ctx.beginPath();
   ctx.moveTo(x - size * 0.15, gorgetY);
@@ -1091,15 +1027,6 @@ export function drawCavalryTroop(
   ctx.stroke();
 
   // Raised collar plate so the gorget reads more like layered neck armor.
-  const collarPlateGrad = ctx.createLinearGradient(
-    x - size * 0.11,
-    gorgetY - size * 0.05,
-    x + size * 0.11,
-    gorgetY + size * 0.005
-  );
-  collarPlateGrad.addColorStop(0, "#566273");
-  collarPlateGrad.addColorStop(0.5, "#8a97aa");
-  collarPlateGrad.addColorStop(1, "#4e596a");
   ctx.fillStyle = collarPlateGrad;
   ctx.beginPath();
   ctx.moveTo(x - size * 0.115, gorgetY - size * 0.002);
@@ -1122,15 +1049,6 @@ export function drawCavalryTroop(
   ctx.stroke();
 
   // Central throat lame / bevor
-  const bevorGrad = ctx.createLinearGradient(
-    x - size * 0.024,
-    gorgetY - size * 0.06,
-    x + size * 0.024,
-    gorgetY + size * 0.045
-  );
-  bevorGrad.addColorStop(0, "#95a2b5");
-  bevorGrad.addColorStop(0.45, "#6f7b8d");
-  bevorGrad.addColorStop(1, "#46505f");
   ctx.fillStyle = bevorGrad;
   ctx.beginPath();
   ctx.moveTo(x - size * 0.022, gorgetY - size * 0.055);
@@ -1221,65 +1139,21 @@ export function drawCavalryTroop(
   );
   ctx.lineTo(x + size * 0.22, cuirassBot);
   ctx.stroke();
+}
 
-  // Arms connecting to weapons (lance + shield)
-  const cavRShoulderX = x + size * 0.2;
-  const cavRShoulderY = y - size * 0.28 + riderBob * 0.55;
-  const cavLShoulderX = x - size * 0.2;
-  const cavLShoulderY = y - size * 0.28 + riderBob * 0.55;
-
-  // Anchor lance to hand — arm swing drives hand position
-  const cavArmLen = size * 0.19;
-  const cavLanceGripLocalY = size * -0.25;
-  const cavArmSwing = isAttacking
-    ? -0.5 + (1 - attackPhase) * 0.4
-    : -0.25 + gallop * 0.01;
-  const cavLanceBaseAngle = isAttacking ? -0.35 - lanceThrust * 0.35 : -0.35;
-  const cavLanceAnchor = anchorWeaponToHand(
-    cavRShoulderX,
-    cavRShoulderY,
-    cavArmLen,
-    cavArmSwing,
-    cavLanceGripLocalY,
-    cavLanceBaseAngle,
-    targetPos,
-    Math.PI / 2,
-    isAttacking ? 1.05 : 0.58,
-    WEAPON_LIMITS.lance
-  );
-
-  const cavArmColors: ArmColors = {
-    elbow: "#7a8698",
-    hand: "#6a7688",
-    trim: "rgba(179, 135, 63, 0.65)",
-    upper: "#5a6576",
-    upperDark: "#4b5564",
-    upperLight: "#6a7a8e",
-    vambrace: "#8693a8",
-    vambraceLight: "#9aa7be",
-  };
-
-  // Right arm → lance (anchored to hand)
-  ctx.save();
-  ctx.translate(cavRShoulderX, cavRShoulderY);
-  ctx.rotate(cavArmSwing);
-  drawDetailedArm(ctx, size, cavArmLen, zoom, cavArmColors);
-  ctx.restore();
-
-  // Left arm → shield — articulated vambrace
-  const cavShieldX = x - size * 0.26;
-  const cavShieldY = y - size * 0.18 + gallop * 0.12;
-  const cavArmToShieldAngle = Math.atan2(
-    cavShieldY - cavLShoulderY,
-    cavShieldX - cavLShoulderX
-  );
-
-  ctx.save();
-  ctx.translate(cavLShoulderX, cavLShoulderY);
-  ctx.rotate(cavArmToShieldAngle);
-  drawDetailedArm(ctx, size, size * 0.17, zoom, cavArmColors);
-  ctx.restore();
-
+export function drawArmor(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  time: number,
+  zoom: number
+) {
+  const gallop = Math.sin(time * 8.4) * 3.6;
+  const breathe = Math.sin(time * 2) * 0.3;
+  const shimmer = Math.sin(time * 5) * 0.5 + 0.5;
+  const gemPulse = Math.sin(time * 2.5) * 0.3 + 0.7;
+  const riderBob = gallop * 0.1 + breathe;
   // === ROYAL TABARD (heraldic surcoat over cuirass) ===
   const tabTopY = y - size * 0.4 + gallop * 0.1;
   const tabBotY = y - size * 0.06 + gallop * 0.15;
@@ -1387,6 +1261,13 @@ export function drawCavalryTroop(
     ctx.fill();
   }
 
+  const { gorgetY, gorgetGrad, collarPlateGrad, bevorGrad } = collarPaint(
+    ctx,
+    x,
+    y,
+    size,
+    riderBob
+  );
   // Repaint the collar stack after the tabard so it stays visible,
   // but still remains underneath the later pauldrons.
   ctx.fillStyle = gorgetGrad;
@@ -2619,7 +2500,200 @@ export function drawCavalryTroop(
   ctx.arc(x, plumeBaseY + size * 0.005, size * 0.008, 0, Math.PI * 2);
   ctx.fill();
   ctx.shadowBlur = 0;
+}
 
+export function drawCavalryTroop(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  color: string,
+  time: number,
+  zoom: number,
+  attackPhase: number = 0,
+  targetPos?: Position,
+  cacheDpr?: number
+) {
+  // ROYAL CAVALRY CHAMPION - Epic Knight of Princeton with Ornate Detail
+  const gallop = Math.sin(time * 8.4) * 3.6;
+  const breathe = Math.sin(time * 2) * 0.3;
+  const gemPulse = Math.sin(time * 2.5) * 0.3 + 0.7;
+  const riderBob = gallop * 0.1 + breathe;
+  // Attack animation
+  const isAttacking = attackPhase > 0;
+  const lanceThrust = isAttacking ? Math.sin(attackPhase * Math.PI) * 2.5 : 0;
+  const attackIntensity = attackPhase; // Linear decay from 1 (attack start) to 0
+
+  // === MULTI-LAYERED ROYAL AURA ===
+  const auraIntensity = isAttacking ? 0.65 : 0.4;
+  const auraPulse = 0.85 + Math.sin(time * 3) * 0.15;
+
+  // Multiple layered aura for depth
+  const cavPressure = getScenePressure();
+  const cavAuraLayers = cavPressure.skipNonEssentialParticles
+    ? 0
+    : cavPressure.skipDecorativeEffects
+      ? 1
+      : 3;
+  for (let auraLayer = 0; auraLayer < cavAuraLayers; auraLayer++) {
+    const layerOffset = auraLayer * 0.12;
+    const auraGrad = ctx.createRadialGradient(
+      x,
+      y + size * 0.1,
+      size * (0.08 + layerOffset),
+      x,
+      y + size * 0.1,
+      size * (0.9 + layerOffset * 0.3)
+    );
+    auraGrad.addColorStop(
+      0,
+      `rgba(146, 98, 235, ${auraIntensity * auraPulse * (0.5 - auraLayer * 0.12)})`
+    );
+    auraGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = auraGrad;
+    ctx.beginPath();
+    ctx.ellipse(
+      x,
+      y + size * 0.15,
+      size * (0.8 + layerOffset * 0.2),
+      size * (0.52 + layerOffset * 0.12),
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+  }
+
+  // Floating royal rune particles
+  for (let p = 0; p < 8; p++) {
+    const pAngle = (time * 1.8 + p * Math.PI * 0.25) % (Math.PI * 2);
+    const pDist = size * 0.55 + Math.sin(time * 2.5 + p * 0.8) * size * 0.12;
+    const px = x + Math.cos(pAngle) * pDist;
+    const py = y + size * 0.1 + Math.sin(pAngle) * pDist * 0.35;
+    const pAlpha = 0.5 + Math.sin(time * 3.5 + p * 0.5) * 0.3;
+    ctx.fillStyle = `rgba(175, 133, 255, ${pAlpha})`;
+    ctx.beginPath();
+    ctx.arc(px, py, size * 0.018, 0, Math.PI * 2);
+    ctx.fill();
+    // Inner glow
+    ctx.fillStyle = `rgba(225, 211, 255, ${pAlpha * 0.6})`;
+    ctx.beginPath();
+    ctx.arc(px, py, size * 0.008, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Attack energy rings with spark trails
+  if (isAttacking) {
+    for (let ring = 0; ring < 4; ring++) {
+      const ringPhase = (attackPhase * 2.5 + ring * 0.12) % 1;
+      const ringAlpha = (1 - ringPhase) * 0.6 * attackIntensity;
+      ctx.strokeStyle = `rgba(161, 110, 244, ${ringAlpha})`;
+      ctx.lineWidth = (3.5 - ring * 0.5) * zoom;
+      ctx.beginPath();
+      ctx.ellipse(
+        x,
+        y + size * 0.1,
+        size * (0.45 + ringPhase * 0.45),
+        size * (0.3 + ringPhase * 0.28),
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.stroke();
+    }
+    // Spark particles during attack
+    for (let sp = 0; sp < 6; sp++) {
+      const spAngle = time * 8 + (sp * Math.PI) / 3;
+      const spDist = size * 0.4 + attackIntensity * size * 0.3;
+      const spX = x + Math.cos(spAngle) * spDist;
+      const spY = y + size * 0.1 + Math.sin(spAngle) * spDist * 0.4;
+      ctx.fillStyle = `rgba(220, 190, 255, ${attackIntensity * 0.7})`;
+      ctx.beginPath();
+      ctx.arc(spX, spY, size * 0.012, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  drawRiderLayer(
+    ctx,
+    x,
+    y,
+    size,
+    time,
+    zoom,
+    cacheDpr,
+    "cavalry:mount",
+    drawMount
+  );
+  // Arms connecting to weapons (lance + shield)
+  const cavRShoulderX = x + size * 0.2;
+  const cavRShoulderY = y - size * 0.28 + riderBob * 0.55;
+  const cavLShoulderX = x - size * 0.2;
+  const cavLShoulderY = y - size * 0.28 + riderBob * 0.55;
+
+  // Anchor lance to hand — arm swing drives hand position
+  const cavArmLen = size * 0.19;
+  const cavLanceGripLocalY = size * -0.25;
+  const cavArmSwing = isAttacking
+    ? -0.5 + (1 - attackPhase) * 0.4
+    : -0.25 + gallop * 0.01;
+  const cavLanceBaseAngle = isAttacking ? -0.35 - lanceThrust * 0.35 : -0.35;
+  const cavLanceAnchor = anchorWeaponToHand(
+    cavRShoulderX,
+    cavRShoulderY,
+    cavArmLen,
+    cavArmSwing,
+    cavLanceGripLocalY,
+    cavLanceBaseAngle,
+    targetPos,
+    Math.PI / 2,
+    isAttacking ? 1.05 : 0.58,
+    WEAPON_LIMITS.lance
+  );
+
+  const cavArmColors: ArmColors = {
+    elbow: "#7a8698",
+    hand: "#6a7688",
+    trim: "rgba(179, 135, 63, 0.65)",
+    upper: "#5a6576",
+    upperDark: "#4b5564",
+    upperLight: "#6a7a8e",
+    vambrace: "#8693a8",
+    vambraceLight: "#9aa7be",
+  };
+
+  // Right arm → lance (anchored to hand)
+  ctx.save();
+  ctx.translate(cavRShoulderX, cavRShoulderY);
+  ctx.rotate(cavArmSwing);
+  drawDetailedArm(ctx, size, cavArmLen, zoom, cavArmColors);
+  ctx.restore();
+
+  // Left arm → shield — articulated vambrace
+  const cavShieldX = x - size * 0.26;
+  const cavShieldY = y - size * 0.18 + gallop * 0.12;
+  const cavArmToShieldAngle = Math.atan2(
+    cavShieldY - cavLShoulderY,
+    cavShieldX - cavLShoulderX
+  );
+
+  ctx.save();
+  ctx.translate(cavLShoulderX, cavLShoulderY);
+  ctx.rotate(cavArmToShieldAngle);
+  drawDetailedArm(ctx, size, size * 0.17, zoom, cavArmColors);
+  ctx.restore();
+
+  drawRiderLayer(
+    ctx,
+    x,
+    y,
+    size,
+    time,
+    zoom,
+    cacheDpr,
+    "cavalry:armor",
+    drawArmor
+  );
   // === ORNATE ROYAL LANCE (anchored to hand) ===
   ctx.save();
   ctx.translate(cavLanceAnchor.weaponX, cavLanceAnchor.weaponY);

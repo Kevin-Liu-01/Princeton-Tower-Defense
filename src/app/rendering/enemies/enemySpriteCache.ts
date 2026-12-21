@@ -1,14 +1,20 @@
+import type { EnemyType, MapTheme } from "../../types";
 import {
   getScenePressure,
   getEffectiveShadowBlur,
   interceptShadows,
 } from "../performance";
+import { discardPose, nextPose, preparePose } from "../poseQueue";
 import { clearHealthBars } from "./healthBar";
 
 interface CachedSprite {
   canvas: HTMLCanvasElement;
+  bitmap?: ImageBitmap;
   context: CanvasRenderingContext2D;
   frame: number;
+  phase: number;
+  lastUse: number;
+  action?: string;
   padding: number;
   pixels: number;
 }
@@ -33,6 +39,7 @@ const MAX_ENTRIES = 96;
 const MAX_PIXELS = 4 * 1024 * 1024; // 16 MiB of RGBA backing stores.
 const ANIMATION_FPS = 30;
 let cachedPixels = 0;
+let nextPhase = 0;
 
 /**
  * Share matching body poses. World movement, facing, shadows, attack effects,
@@ -57,21 +64,24 @@ export function drawCachedUnitBody(
     spriteTime: number
   ) => void,
   pose = 0,
-  pulseScale = 1
+  pulseScale = 1,
+  dpr?: number,
+  action?: string,
+  prepare?: "rider" | "enemy",
+  nextSwingTime?: number
 ): void {
-  // Match the destination's backing resolution, including Retina canvases.
-  const transform = ctx.getTransform();
-  const resolution = Math.min(
-    2,
-    Math.max(
-      1,
+  // Gameplay already knows the backing scale; avoid reading a DOMMatrix per unit.
+  if (dpr === undefined) {
+    const transform = ctx.getTransform();
+    dpr =
       Math.round((Math.hypot(transform.a, transform.b) / pulseScale) * 1000) /
-        1000
-    )
-  );
-  const key = `${type}:${pose}:${size}:${zoom}:${region}:${resolution}:${getEffectiveShadowBlur(1)}`;
-  const fps = getScenePressure().skipDecorativeEffects ? 12 : ANIMATION_FPS;
-  const frame = Math.floor(time * fps);
+      1000;
+  }
+  const resolution = Math.min(2, Math.max(1, dpr));
+  const busy = getScenePressure().skipDecorativeEffects;
+  const fps = !busy ? ANIMATION_FPS : action === undefined ? 12 : 24;
+  const variant = `${type}:${size}:${zoom}:${region}:${resolution}:${getEffectiveShadowBlur(1)}:${fps}`;
+  const key = `${variant}:${pose}`;
   let sprite = cache.get(key);
 
   if (!sprite) {
@@ -90,11 +100,13 @@ export function drawCachedUnitBody(
       const [oldestKey, oldest] = oldestEntry;
       // A busy frame can exceed the budget. Never churn the entire cache
       // to make room for a one-off attack or a zoomed-in boss.
-      if (oldest.frame === frame) {
+      if (oldest.lastUse === time) {
         drawSprite(ctx, x, y, time);
         return;
       }
       cachedPixels -= oldest.pixels;
+      discardPose(oldestKey);
+      oldest.bitmap?.close();
       oldest.canvas.width = 1;
       oldest.canvas.height = 1;
       cache.delete(oldestKey);
@@ -109,27 +121,105 @@ export function drawCachedUnitBody(
     }
     interceptShadows(context);
     context.setTransform(resolution, 0, 0, resolution, 0, 0);
-    sprite = { canvas, context, frame: -1, padding, pixels };
+    sprite = {
+      canvas,
+      context,
+      frame: -1,
+      padding,
+      pixels,
+      phase: prepare === "enemy" && pose ? (pose * 0.618_034) % 1 : nextPhase,
+      lastUse: -1,
+    };
+    // Spread expensive pose refreshes across display frames instead of
+    // repainting every variant in a wave on the same 12 Hz tick.
+    nextPhase = (nextPhase + 0.618_034) % 1;
     cachedPixels += pixels;
   }
 
   // Keep frequently drawn variants resident as types enter and leave the wave.
-  cache.delete(key);
-  cache.set(key, sprite);
-  if (sprite.frame !== frame) {
-    sprite.context.clearRect(
-      0,
-      0,
-      sprite.canvas.width / resolution,
-      sprite.canvas.height / resolution
-    );
-    sprite.context.save();
-    drawSprite(sprite.context, sprite.padding, sprite.padding, frame / fps);
-    sprite.context.restore();
+  if (sprite.lastUse !== time) {
+    sprite.lastUse = time;
+    cache.delete(key);
+    cache.set(key, sprite);
+  }
+  const phase = busy ? sprite.phase : 0;
+  const frame = Math.floor(time * fps + phase);
+  if (sprite.frame !== frame || sprite.action !== action) {
+    sprite.bitmap?.close();
+    sprite.bitmap =
+      prepare && getScenePressure().forceShadowsOff
+        ? nextPose(
+            key,
+            frame,
+            (frame + 1 - phase) / fps,
+            sprite.canvas.width,
+            resolution,
+            prepare === "enemy"
+              ? {
+                  kind: "enemy",
+                  type: type as EnemyType,
+                  region: region as MapTheme,
+                  size,
+                  zoom,
+                  pose,
+                  center: sprite.padding,
+                }
+              : { kind: "rider", type, size, zoom, center: sprite.padding }
+          )
+        : undefined;
+    if (!sprite.bitmap) {
+      sprite.context.clearRect(
+        0,
+        0,
+        sprite.canvas.width / resolution,
+        sprite.canvas.height / resolution
+      );
+      sprite.context.save();
+      drawSprite(
+        sprite.context,
+        sprite.padding,
+        sprite.padding,
+        busy ? time : frame / fps
+      );
+      sprite.context.restore();
+    }
     sprite.frame = frame;
+    sprite.action = action;
+    // A swing advances every 450/7 ms, faster than the 12 Hz body refresh.
+    // Warm the next pose without replacing any already requested frame.
+    if (
+      nextSwingTime !== undefined &&
+      prepare === "enemy" &&
+      pose > 2 &&
+      getScenePressure().forceShadowsOff
+    ) {
+      const next = pose - 2;
+      const nextKey = `${variant}:${next}`;
+      const nextFrame = Math.floor(
+        nextSwingTime * fps + ((next * 0.618_034) % 1)
+      );
+      if (cache.get(nextKey)?.frame !== nextFrame) {
+        preparePose(
+          nextKey,
+          nextFrame,
+          nextSwingTime,
+          sprite.canvas.width,
+          resolution,
+          {
+            kind: "enemy",
+            type: type as EnemyType,
+            region: region as MapTheme,
+            size,
+            zoom,
+            pose: next,
+            center: sprite.padding,
+          }
+        );
+      }
+    }
   }
   ctx.drawImage(
-    sprite.canvas,
+    sprite.bitmap ?? sprite.canvas,
     x - sprite.padding,
     y - sprite.padding,
     sprite.canvas.width / resolution,
@@ -140,11 +230,14 @@ export function drawCachedUnitBody(
 export const drawCachedEnemySprite = drawCachedUnitBody;
 
 export function clearEnemySpriteCache(): void {
-  for (const sprite of cache.values()) {
+  for (const [key, sprite] of cache) {
+    discardPose(key);
+    sprite.bitmap?.close();
     sprite.canvas.width = 1;
     sprite.canvas.height = 1;
   }
   clearHealthBars();
   cache.clear();
   cachedPixels = 0;
+  nextPhase = 0;
 }
