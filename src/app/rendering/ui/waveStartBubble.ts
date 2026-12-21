@@ -427,15 +427,11 @@ export function drawWaveStartBubble(params: DrawWaveStartBubbleParams): void {
     0,
     radius * 1.04
   );
-  bodyGradient.addColorStop(0, "rgba(214, 214, 224, 0.98)");
-  bodyGradient.addColorStop(
-    0.18,
-    isWaveStartHovered
-      ? "rgba(138, 138, 152, 0.99)"
-      : "rgba(122, 122, 136, 0.98)"
-  );
-  bodyGradient.addColorStop(0.55, "rgba(50, 50, 58, 0.98)");
-  bodyGradient.addColorStop(1, "rgba(18, 18, 24, 0.98)");
+  bodyGradient.addColorStop(0, "#fff3bc");
+  bodyGradient.addColorStop(0.28, isWaveStartHovered ? "#ffdf79" : "#d79d48");
+  bodyGradient.addColorStop(0.6, "#714121");
+  bodyGradient.addColorStop(0.9, "#361f1d");
+  bodyGradient.addColorStop(1, "#1a121a");
   ctx.fillStyle = bodyGradient;
   ctx.beginPath();
   ctx.arc(0, 0, radius, 0, Math.PI * 2);
@@ -448,26 +444,30 @@ export function drawWaveStartBubble(params: DrawWaveStartBubbleParams): void {
     0,
     radius * 0.65
   );
-  emblemGradient.addColorStop(0, "rgba(30, 30, 36, 1)");
-  emblemGradient.addColorStop(1, "rgba(8, 8, 10, 1)");
+  emblemGradient.addColorStop(0, isWaveStartPrimed ? "#923a2a" : "#344866");
+  emblemGradient.addColorStop(1, "#090f20");
   ctx.fillStyle = emblemGradient;
   ctx.beginPath();
-  ctx.arc(0, 0, radius * 0.62, 0, Math.PI * 2);
+  ctx.arc(0, 0, radius * 0.76, 0, Math.PI * 2);
   ctx.fill();
 
-  // Stylized skull emblem
-  ctx.fillStyle = "rgba(236, 236, 240, 0.96)";
+  // Use local coordinates so the teeth and eye sockets stay legible at map scale.
+  ctx.save();
+  ctx.scale(radius / 20, radius / 20);
+  ctx.fillStyle = "#fff3ce";
   ctx.beginPath();
-  ctx.arc(0, -radius * 0.03, radius * 0.21, 0, Math.PI * 2);
+  ctx.arc(0, -2, 8, 0, 2 * Math.PI);
+  ctx.rect(-5, 1, 10, 8);
   ctx.fill();
+  ctx.fillStyle = "#151328";
   ctx.beginPath();
-  ctx.rect(-radius * 0.115, radius * 0.03, radius * 0.23, radius * 0.09);
+  for (const side of [-1, 1]) {
+    ctx.moveTo(side * 3.4, -1);
+    ctx.arc(side * 3.4, -1, 2.5, 0, 2 * Math.PI);
+    ctx.rect(side * 1.75 - 0.65, 6, 1.3, 3);
+  }
   ctx.fill();
-  ctx.fillStyle = "rgba(16, 16, 20, 0.95)";
-  ctx.beginPath();
-  ctx.arc(-radius * 0.072, -radius * 0.05, radius * 0.055, 0, Math.PI * 2);
-  ctx.arc(radius * 0.072, -radius * 0.05, radius * 0.055, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.restore();
 
   // Countdown ring track
   ctx.lineWidth = Math.max(2, radius * (0.18 + hoverBoost * 0.05));
