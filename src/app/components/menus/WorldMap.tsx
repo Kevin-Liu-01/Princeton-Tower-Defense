@@ -64,6 +64,7 @@ import { MobileLevelSheet } from "./MobileLevelSheet";
 import { MobileLoadoutBar } from "./MobileLoadoutBar";
 import { ShareLevelButton } from "./shared/ShareLevelButton";
 import { getCampaignLevels } from "./shared/worldMapRegions";
+import { createMapPainter } from "./world-map/mapPainter";
 import { drawWorldMapCanvas } from "./world-map/worldMapCanvasRenderer";
 import {
   WORLD_LEVELS,
@@ -172,7 +173,6 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   const [showBattlefieldPreview, setShowBattlefieldPreview] = useState<
     boolean | null
   >(null);
-  const [animTime, setAnimTime] = useState(0);
   const animTimeRef = useRef(0);
   const [mapHeight, setMapHeight] = useState(500);
   const [containerWidth, setContainerWidth] = useState(MAP_WIDTH);
@@ -184,30 +184,34 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   );
   const imageCache = useRef<Record<string, HTMLImageElement>>({});
   const lastCanvasSizeRef = useRef({ h: 0, w: 0 });
-  const staticBgCacheRef = useRef<{
-    canvas: HTMLCanvasElement | null;
-    w: number;
-    h: number;
-  }>({ canvas: null, h: 0, w: 0 });
-  const decorationCacheRef = useRef<{
-    groundCanvas: HTMLCanvasElement | null;
-    structureCanvas: HTMLCanvasElement | null;
-    w: number;
-    h: number;
-    timeBucket: number;
-  }>({ groundCanvas: null, h: 0, structureCanvas: null, timeBucket: -1, w: 0 });
+  const backgroundRef = useRef<HTMLCanvasElement>(null);
+  const painter = useRef<ReturnType<typeof createMapPainter> | null>(null);
+  const [mapReady, setMapReady] = useState(false);
+  useEffect(() => {
+    const canvas = backgroundRef.current;
+    if (!canvas) {
+      return;
+    }
+    const instance = createMapPainter(
+      canvas,
+      () =>
+        // oxlint-disable-next-line unicorn/relative-url-style -- Turbopack needs a relative module specifier.
+        new Worker(new URL("./world-map/backdrop.worker.ts", import.meta.url), {
+          type: "module",
+        }),
+      () => setMapReady(true)
+    );
+    painter.current = instance;
+    return () => {
+      instance.dispose();
+      painter.current = null;
+    };
+  }, []);
   const fogOverlayCacheRef = useRef<{
     canvas: HTMLCanvasElement | null;
     w: number;
     h: number;
   }>({ canvas: null, h: 0, w: 0 });
-  const pathCacheRef = useRef<{
-    canvas: HTMLCanvasElement | null;
-    w: number;
-    h: number;
-    timeBucket: number;
-    unlockedKey: string;
-  }>({ canvas: null, h: 0, timeBucket: -1, unlockedKey: "", w: 0 });
   const nodeCacheRef = useRef<{
     canvas: HTMLCanvasElement | null;
     w: number;
@@ -529,10 +533,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   drawMapRef.current = () => {
     drawWorldMapCanvas({
       animTimeRef,
+      background: painter.current ?? undefined,
       atmosphereCache: atmosphereCacheRef,
       canvasRef,
       containerWidth,
-      decorationCache: decorationCacheRef,
       fogOverlayCache: fogOverlayCacheRef,
       heroFacingRight: heroFacingRightRef,
       heroMapPos: heroMapPosRef,
@@ -547,9 +551,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       mapHeight,
       nodeCache: nodeCacheRef,
       paintKeyRef,
-      pathCache: pathCacheRef,
       selectedLevel,
-      staticBgCache: staticBgCacheRef,
       unlockedMaps,
     });
   };
@@ -569,19 +571,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     };
   }, []);
 
-  // Track whether the preview overlay needs animTime state updates.
-  // Reading a ref inside rAF avoids coupling the effect to React state.
-  // (assigned after showPreview is derived, below)
-  const showPreviewRef = useRef(false);
   const mapCovered = showCodex || showCreator || showSettings || showCredits;
 
   useEffect(() => {
-    if (mapCovered) {
+    if (mapCovered && mapReady) {
       return;
     }
     let animationId = 0;
     let lastDrawTime = 0;
-    let lastPreviewTime = 0;
     const mobile = usesMobileRenderBudget();
     const frameInterval = 1000 / (mobile ? 12 : 30);
 
@@ -616,22 +613,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       }
 
       if (
-        timestamp - lastDrawTime >=
+        timestamp - lastDrawTime + 0.75 >=
         (heroMovingRef.current ? 1000 / (mobile ? 30 : 60) : frameInterval)
       ) {
         animTimeRef.current = timestamp / 1000;
         lastDrawTime = timestamp;
         drawMapRef.current();
-      }
-
-      // React state for BattlefieldPreview (~10fps)
-      if (
-        !mobile &&
-        showPreviewRef.current &&
-        timestamp - lastPreviewTime > 100
-      ) {
-        setAnimTime(timestamp / 1000);
-        lastPreviewTime = timestamp;
       }
 
       animationId = requestAnimationFrame(animate);
@@ -649,7 +636,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       cancelAnimationFrame(animationId);
       document.removeEventListener("visibilitychange", resume);
     };
-  }, [isMobile, mapCovered]);
+  }, [isMobile, mapCovered, mapReady]);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (dragRef.current.isDragging) {
@@ -840,7 +827,6 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     (showBattlefieldPreview !== null
       ? showBattlefieldPreview
       : postHydrationRef.current && !hasBattles);
-  showPreviewRef.current = showPreview;
 
   const canStart = selectedLevel && selectedHero && selectedSpells.length === 3;
   const currentLevel = selectedLevel ? getLevelById(selectedLevel) : null;
@@ -1703,7 +1689,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   {showPreview && (
                     <div className="absolute h-full inset-0 z-20 bg-[#0a0806]">
                       <BattlefieldPreview
-                        animTime={animTime}
+                        paused={mapCovered || usesMobileRenderBudget()}
                         onSelectFarthestLevel={() => {
                           const unlockedLevelsList = visibleWorldLevels.filter(
                             (l) => isLevelUnlocked(l.id)
@@ -1754,7 +1740,19 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               sideBorderScale={0.6}
               topBottomBorderScale={0.75}
             >
-              <div ref={containerRef} className="absolute inset-0">
+              <div
+                ref={containerRef}
+                className="absolute inset-0"
+                aria-busy={!mapReady}
+              >
+                {!mapReady && (
+                  <div
+                    className="absolute inset-0 z-20 grid place-content-center bg-stone-950 text-amber-200 text-xs font-bold uppercase tracking-widest"
+                    role="status"
+                  >
+                    Charting the realm
+                  </div>
+                )}
                 <div
                   ref={scrollContainerRef}
                   className="absolute h-full inset-0 overflow-x-auto overflow-y-hidden z-10"
@@ -1781,8 +1779,13 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                     }}
                   >
                     <canvas
+                      ref={backgroundRef}
+                      aria-hidden="true"
+                      className="absolute inset-0 w-full h-full pointer-events-none"
+                    />
+                    <canvas
                       ref={canvasRef}
-                      className="block"
+                      className="relative block"
                       style={{ cursor: dragCursor ? "grabbing" : "grab" }}
                       onMouseMove={handleMouseMove}
                       onMouseLeave={() => setHoveredLevel(null)}

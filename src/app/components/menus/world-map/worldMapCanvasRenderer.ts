@@ -4,15 +4,10 @@ import {
   interceptShadows,
   refreshShadowCache,
 } from "../../../rendering/performance";
-import { drawDecorationGroundLayer } from "./rendering/decorationGroundLayer";
-import type { WorldMapDrawContext } from "./rendering/drawContext";
 import { drawLevelBattlePreview } from "./rendering/levelBattlePreview";
 import { drawLevelNodes } from "./rendering/levelNodes";
-import { drawPathConnections } from "./rendering/pathConnections";
+import { drawFogEdges } from "./rendering/mapBackdrop";
 import { prepareLayer } from "./rendering/prepareLayer";
-import { drawRoads } from "./rendering/roads";
-import { drawStructureLandmarkLayer } from "./rendering/structureLandmarkLayer";
-import { drawTerrainBackdrop } from "./rendering/terrainBackdrop";
 import type { DrawWorldMapParams } from "./rendering/types";
 import { drawWorldMapHero } from "./rendering/worldMapHero";
 import { MAP_WIDTH, WORLD_LEVELS } from "./worldMapData";
@@ -26,6 +21,7 @@ import {
 
 export const drawWorldMapCanvas = ({
   canvasRef,
+  background,
   mapHeight,
   containerWidth,
   hoveredLevel,
@@ -37,10 +33,7 @@ export const drawWorldMapCanvas = ({
   animTimeRef,
   levels: levelsOverride,
   isMobile = false,
-  staticBgCache,
-  decorationCache,
   fogOverlayCache,
-  pathCache,
   nodeCache,
   atmosphereCache,
   heroType,
@@ -63,7 +56,7 @@ export const drawWorldMapCanvas = ({
   if (!rawCtx) {
     return;
   }
-  let ctx: CanvasRenderingContext2D = rawCtx;
+  const ctx: CanvasRenderingContext2D = rawCtx;
 
   const mobile = isMobile || usesMobileRenderBudget();
   if (mobile) {
@@ -90,14 +83,7 @@ export const drawWorldMapCanvas = ({
     canvas.style.width = `${displayW}px`;
     canvas.style.height = `${displayH}px`;
     lastCanvasSizeRef.current = { h: displayH, w: displayW };
-    for (const cache of [
-      staticBgCache,
-      decorationCache,
-      fogOverlayCache,
-      pathCache,
-      nodeCache,
-      atmosphereCache,
-    ]) {
+    for (const cache of [fogOverlayCache, nodeCache, atmosphereCache]) {
       if (cache) {
         cache.current.w = 0;
       }
@@ -112,17 +98,25 @@ export const drawWorldMapCanvas = ({
 
   // Phone maps retain their scenery layers; only selection and the moving hero
   // need animation. Repainting all seven map-sized layers dominated touch latency.
-  const DECOR_FPS = mobile ? 0 : 15;
-  const PATH_FPS = mobile ? 0 : 15;
   const NODE_FPS = mobile ? 0 : 15;
   const ATMOS_FPS = mobile ? 0 : 15;
   const HERO_IDLE_FPS = mobile ? 12 : 30;
   const BATTLE_PREVIEW_FPS = mobile ? 12 : 30;
 
-  const decorTimeBucket = Math.floor(time * DECOR_FPS);
-  const pathTimeBucket = Math.floor(time * PATH_FPS);
   const nodeTimeBucket = Math.floor(time * NODE_FPS);
   const atmosTimeBucket = ATMOS_FPS > 0 ? Math.floor(time * ATMOS_FPS) : -1;
+
+  background?.request({
+    width: canvas.width,
+    height: canvas.height,
+    mapHeight,
+    scale: mapScale * dpr,
+    time,
+    isMobile,
+    mobile,
+    levels: allLevels,
+    unlockedMaps,
+  });
 
   // --- FRAME SKIP ------------------------------------------------------------
   // Most world-map animation is deliberately bucketed. If no bucket or state
@@ -144,7 +138,7 @@ export const drawWorldMapCanvas = ({
 
     const composedPaintKey =
       `${displayW}x${displayH}|` +
-      `d${decorTimeBucket}|p${pathTimeBucket}|n${nodeTimeBucket}|a${atmosTimeBucket}|` +
+      `l${allLevels.length}|n${nodeTimeBucket}|a${atmosTimeBucket}|` +
       `h:${hoveredLevel ?? ""}|s:${selectedLevel ?? ""}|` +
       `sk:${JSON.stringify(levelStars)}|uk:${unlockedMaps.join(",")}|` +
       `ht:${heroType ?? ""}|hm:${heroMovingNow ? 1 : 0}|` +
@@ -157,214 +151,9 @@ export const drawWorldMapCanvas = ({
     paintKeyRef.current = composedPaintKey;
   }
 
-  // Clear canvas (cheaper than resizing) — scale map coordinates to display
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(mapScale * dpr, 0, 0, mapScale * dpr, 0, 0);
-
-  // --- Static background caching ---
-  // Everything through the castle labels is static (depends only on dimensions).
-  // Cache to an offscreen canvas so we skip ~8500 lines of drawing per frame.
-  let _savedCtx: CanvasRenderingContext2D | undefined;
-  const bgCacheValid =
-    staticBgCache != null &&
-    staticBgCache.current.canvas !== null &&
-    staticBgCache.current.w === displayW &&
-    staticBgCache.current.h === displayH;
-
-  if (staticBgCache && !bgCacheValid) {
-    const bgCanvas =
-      staticBgCache.current.canvas ?? document.createElement("canvas");
-    const bgCtx = prepareLayer(bgCanvas, displayW * dpr, displayH * dpr);
-    if (bgCtx) {
-      _savedCtx = ctx;
-      ctx = bgCtx;
-      ctx.setTransform(mapScale * dpr, 0, 0, mapScale * dpr, 0, 0);
-      staticBgCache.current = { canvas: bgCanvas, h: displayH, w: displayW };
-    }
-  }
-
-  if (!bgCacheValid) {
-    drawTerrainBackdrop({
-      ctx,
-      height,
-      time,
-      width,
-    });
-
-    drawRoads({
-      ctx,
-      getLevelY,
-      getY,
-      height,
-      isMobile,
-      seededRandom,
-      time,
-      width,
-    });
-
-    // On mobile, bake fog directly into the static bg cache to save a drawImage blit per frame
-    if (isMobile) {
-      drawFogEdges(ctx, width, height);
-    }
-  } // end !bgCacheValid (static background section)
-
-  if (_savedCtx) {
-    ctx = _savedCtx;
-  }
-  if (staticBgCache?.current.canvas) {
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(staticBgCache.current.canvas, 0, 0);
-    ctx.restore();
-    ctx.setTransform(mapScale * dpr, 0, 0, mapScale * dpr, 0, 0);
-  }
-
-  // Draw context shared by all decoration modules
-  const dc: WorldMapDrawContext = {
-    ctx,
-    getLevelY,
-    getY,
-    height,
-    isMobile,
-    seededRandom,
-    time,
-    width,
-  };
-
-  // --- Decoration layer caching ---
-  // Ambient layers update less often than hero movement and pointer feedback.
-  // (DECOR_FPS / decorTimeBucket computed at the top of the function.)
-  const decorCacheValid =
-    decorationCache != null &&
-    decorationCache.current.groundCanvas !== null &&
-    decorationCache.current.w === displayW &&
-    decorationCache.current.h === displayH &&
-    decorationCache.current.timeBucket === decorTimeBucket;
-
-  let _decorSavedCtx: CanvasRenderingContext2D | undefined;
-
-  if (decorationCache && !decorCacheValid) {
-    const gc =
-      decorationCache.current.groundCanvas ?? document.createElement("canvas");
-    const gcCtx = prepareLayer(gc, displayW * dpr, displayH * dpr);
-    if (gcCtx) {
-      gcCtx.clearRect(0, 0, gc.width, gc.height);
-      _decorSavedCtx = ctx;
-      ctx = gcCtx;
-      ctx.setTransform(mapScale * dpr, 0, 0, mapScale * dpr, 0, 0);
-      decorationCache.current.groundCanvas = gc;
-      decorationCache.current.w = displayW;
-      decorationCache.current.h = displayH;
-    }
-  }
-
-  if (!decorCacheValid) {
-    dc.ctx = ctx;
-    drawDecorationGroundLayer(dc);
-  } // end !decorCacheValid (ground layer)
-
-  if (_decorSavedCtx) {
-    ctx = _decorSavedCtx;
-    _decorSavedCtx = undefined;
-  }
-  if (decorationCache?.current.groundCanvas) {
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(decorationCache.current.groundCanvas, 0, 0);
-    ctx.restore();
-    ctx.setTransform(mapScale * dpr, 0, 0, mapScale * dpr, 0, 0);
-  }
-
-  // --- Cached path connections ---
-  // (PATH_FPS / pathTimeBucket computed at the top of the function.)
-  const pathUnlockedKey = unlockedMaps.join(",");
-  const pathCacheValid =
-    pathCache != null &&
-    pathCache.current.canvas !== null &&
-    pathCache.current.w === displayW &&
-    pathCache.current.h === displayH &&
-    pathCache.current.timeBucket === pathTimeBucket &&
-    pathCache.current.unlockedKey === pathUnlockedKey;
-
-  let _pathSavedCtx: CanvasRenderingContext2D | undefined;
-
-  if (pathCache && !pathCacheValid) {
-    const pc = pathCache.current.canvas ?? document.createElement("canvas");
-    const pCtx = prepareLayer(pc, displayW * dpr, displayH * dpr);
-    if (pCtx) {
-      pCtx.clearRect(0, 0, pc.width, pc.height);
-      _pathSavedCtx = ctx;
-      ctx = pCtx;
-      ctx.setTransform(mapScale * dpr, 0, 0, mapScale * dpr, 0, 0);
-      pathCache.current = {
-        canvas: pc,
-        h: displayH,
-        timeBucket: pathTimeBucket,
-        unlockedKey: pathUnlockedKey,
-        w: displayW,
-      };
-    }
-  }
-
-  if (!pathCacheValid) {
-    drawPathConnections({
-      allLevels,
-      ctx,
-      getLevelById,
-      getLevelY,
-      height,
-      isLevelUnlocked,
-      time,
-    });
-  } // end !pathCacheValid
-
-  if (_pathSavedCtx) {
-    ctx = _pathSavedCtx;
-  }
-  if (pathCache?.current.canvas) {
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(pathCache.current.canvas, 0, 0);
-    ctx.restore();
-    ctx.setTransform(mapScale * dpr, 0, 0, mapScale * dpr, 0, 0);
-  }
-
-  // --- Structure + landmark layer caching ---
-  let _structSavedCtx: CanvasRenderingContext2D | undefined;
-
-  if (decorationCache && !decorCacheValid) {
-    const sc =
-      decorationCache.current.structureCanvas ??
-      document.createElement("canvas");
-    const scCtx = prepareLayer(sc, displayW * dpr, displayH * dpr);
-    if (scCtx) {
-      scCtx.clearRect(0, 0, sc.width, sc.height);
-      _structSavedCtx = ctx;
-      ctx = scCtx;
-      ctx.setTransform(mapScale * dpr, 0, 0, mapScale * dpr, 0, 0);
-      decorationCache.current.structureCanvas = sc;
-    }
-  }
-
-  if (!decorCacheValid) {
-    dc.ctx = ctx;
-    drawStructureLandmarkLayer(dc);
-  } // end !decorCacheValid (structure + landmark layer)
-
-  if (decorationCache && !decorCacheValid) {
-    decorationCache.current.timeBucket = decorTimeBucket;
-  }
-
-  if (_structSavedCtx) {
-    ctx = _structSavedCtx;
-    _structSavedCtx = undefined;
-  }
-  if (decorationCache?.current.structureCanvas) {
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(decorationCache.current.structureCanvas, 0, 0);
-    ctx.restore();
-    ctx.setTransform(mapScale * dpr, 0, 0, mapScale * dpr, 0, 0);
-  }
 
   // --- LEVEL NODES (cached at reduced fps + state invalidation) ---
   drawLevelNodes({
@@ -562,7 +351,6 @@ export const drawWorldMapCanvas = ({
     atmosphereCache.current.timeBucket === atmosTimeBucket;
 
   let atmosCtx: CanvasRenderingContext2D = ctx;
-  let _atmosSavedCtx: CanvasRenderingContext2D | undefined;
 
   if (ATMOS_FPS > 0 && atmosphereCache && !atmosCacheValid) {
     const ac =
@@ -571,7 +359,6 @@ export const drawWorldMapCanvas = ({
     if (acCtx) {
       acCtx.clearRect(0, 0, ac.width, ac.height);
       acCtx.setTransform(mapScale * dpr, 0, 0, mapScale * dpr, 0, 0);
-      _atmosSavedCtx = ctx;
       atmosCtx = acCtx;
       atmosphereCache.current = {
         canvas: ac,
@@ -695,9 +482,6 @@ export const drawWorldMapCanvas = ({
     atmosCtx.restore();
   } // end !atmosCacheValid
 
-  if (_atmosSavedCtx) {
-    ctx = _atmosSavedCtx;
-  }
   if (ATMOS_FPS > 0 && atmosphereCache?.current.canvas) {
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -736,71 +520,3 @@ export const drawWorldMapCanvas = ({
     }
   }
 };
-
-function drawFogEdges(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number
-) {
-  const leftFog = ctx.createLinearGradient(0, 0, 70, 0);
-  leftFog.addColorStop(0, "rgba(15, 20, 8, 0.98)");
-  leftFog.addColorStop(0.4, "rgba(20, 25, 10, 0.6)");
-  leftFog.addColorStop(0.7, "rgba(25, 30, 12, 0.25)");
-  leftFog.addColorStop(1, "rgba(25, 30, 12, 0)");
-  ctx.fillStyle = leftFog;
-  ctx.fillRect(0, 0, 70, height);
-
-  const rightFog = ctx.createLinearGradient(width - 70, 0, width, 0);
-  rightFog.addColorStop(0, "rgba(30, 10, 5, 0)");
-  rightFog.addColorStop(0.3, "rgba(35, 12, 5, 0.25)");
-  rightFog.addColorStop(0.6, "rgba(40, 15, 8, 0.6)");
-  rightFog.addColorStop(1, "rgba(30, 8, 3, 0.98)");
-  ctx.fillStyle = rightFog;
-  ctx.fillRect(width - 70, 0, 70, height);
-
-  const topFog = ctx.createLinearGradient(0, 0, 0, 45);
-  topFog.addColorStop(0, "rgba(10, 5, 2, 0.85)");
-  topFog.addColorStop(0.5, "rgba(15, 8, 4, 0.35)");
-  topFog.addColorStop(1, "rgba(20, 10, 5, 0)");
-  ctx.fillStyle = topFog;
-  ctx.fillRect(0, 0, width, 45);
-
-  const bottomFog = ctx.createLinearGradient(0, height - 25, 0, height);
-  bottomFog.addColorStop(0, "rgba(15, 8, 3, 0)");
-  bottomFog.addColorStop(0.5, "rgba(12, 6, 2, 0.35)");
-  bottomFog.addColorStop(1, "rgba(10, 5, 2, 0.85)");
-  ctx.fillStyle = bottomFog;
-  ctx.fillRect(0, height - 25, width, 45);
-
-  const cornerSize = 120;
-  const tlGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, cornerSize);
-  tlGrad.addColorStop(0, "rgba(5,3,1,0.5)");
-  tlGrad.addColorStop(1, "rgba(5,3,1,0)");
-  ctx.fillStyle = tlGrad;
-  ctx.fillRect(0, 0, cornerSize, cornerSize);
-
-  const trGrad = ctx.createRadialGradient(width, 0, 0, width, 0, cornerSize);
-  trGrad.addColorStop(0, "rgba(5,3,1,0.5)");
-  trGrad.addColorStop(1, "rgba(5,3,1,0)");
-  ctx.fillStyle = trGrad;
-  ctx.fillRect(width - cornerSize, 0, cornerSize, cornerSize);
-
-  const blGrad = ctx.createRadialGradient(0, height, 0, 0, height, cornerSize);
-  blGrad.addColorStop(0, "rgba(5,3,1,0.5)");
-  blGrad.addColorStop(1, "rgba(5,3,1,0)");
-  ctx.fillStyle = blGrad;
-  ctx.fillRect(0, height - cornerSize, cornerSize, cornerSize);
-
-  const brGrad = ctx.createRadialGradient(
-    width,
-    height,
-    0,
-    width,
-    height,
-    cornerSize
-  );
-  brGrad.addColorStop(0, "rgba(5,3,1,0.5)");
-  brGrad.addColorStop(1, "rgba(5,3,1,0)");
-  ctx.fillStyle = brGrad;
-  ctx.fillRect(width - cornerSize, height - cornerSize, cornerSize, cornerSize);
-}

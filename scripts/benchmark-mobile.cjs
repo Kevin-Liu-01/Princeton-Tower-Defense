@@ -1,4 +1,5 @@
 /* Native canvas workload, not a phone FPS estimate. Compare identical map scenes. */
+const { mapScenery } = require("./benchmark-map-scenery.cjs");
 const path = require("node:path");
 const { performance } = require("node:perf_hooks");
 const { createCanvas } = require("@napi-rs/canvas");
@@ -27,6 +28,7 @@ const { drawWorldMapCanvas } = require(
 const ref = (current) => ({ current });
 const canvas = document.createElement("canvas");
 const params = {
+  ...mapScenery(root),
   canvasRef: ref(canvas),
   mapHeight: 760,
   containerWidth: 390,
@@ -38,10 +40,7 @@ const params = {
   lastCanvasSizeRef: ref({ w: 0, h: 0 }),
   animTimeRef: ref(0),
   isMobile: true,
-  staticBgCache: ref({}),
-  decorationCache: ref({}),
   fogOverlayCache: ref({}),
-  pathCache: ref({}),
   nodeCache: ref({}),
   atmosphereCache: ref({}),
   paintKeyRef: ref(""),

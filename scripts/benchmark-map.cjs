@@ -1,3 +1,4 @@
+const { mapScenery } = require("./benchmark-map-scenery.cjs");
 const path = require("node:path");
 const { performance } = require("node:perf_hooks");
 const { createCanvas } = require("@napi-rs/canvas");
@@ -16,6 +17,7 @@ const canvas = createCanvas(1, 1);
 canvas.style = {};
 const cache = () => ref({ canvas: null, w: 0, h: 0, timeBucket: -1 });
 const params = {
+  ...mapScenery(root),
   canvasRef: ref(canvas),
   mapHeight: 650,
   containerWidth: 1400,
@@ -26,16 +28,7 @@ const params = {
   imageCache: ref({}),
   lastCanvasSizeRef: ref({ w: 0, h: 0 }),
   animTimeRef: ref(0),
-  staticBgCache: cache(),
-  decorationCache: ref({
-    groundCanvas: null,
-    structureCanvas: null,
-    w: 0,
-    h: 0,
-    timeBucket: -1,
-  }),
   fogOverlayCache: cache(),
-  pathCache: cache(),
   nodeCache: cache(),
   atmosphereCache: cache(),
   paintKeyRef: ref(""),

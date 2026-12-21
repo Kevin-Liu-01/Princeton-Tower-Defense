@@ -8,6 +8,10 @@ const {
   preloadImagesWithProgress,
 } = require("../src/app/hooks/useImagePreloader.ts");
 
+const {
+  createMapPainter,
+} = require("../src/app/components/menus/world-map/mapPainter.ts");
+
 test("map layers reuse dimensions and reset drawing state on every redraw", () => {
   let writes = 0,
     resets = 0,
@@ -93,4 +97,63 @@ test("failed images advance progress and can be retried; empty lists complete", 
   } finally {
     global.Image = original;
   }
+});
+
+test("map worker coalesces requests, rejects stale sizes and releases every frame", (t) => {
+  const globals = {
+    Worker: global.Worker,
+    OffscreenCanvas: global.OffscreenCanvas,
+  };
+  global.Worker = EventTarget;
+  global.OffscreenCanvas = Object;
+  t.after(() => Object.assign(global, globals));
+  const calls = [];
+  let closed = 0,
+    presented = 0,
+    ready = 0,
+    terminated = 0;
+  const worker = new EventTarget();
+  worker.postMessage = (frame) => calls.push(frame.width);
+  worker.terminate = () => terminated++;
+  const respond = (width) =>
+    worker.dispatchEvent(
+      new MessageEvent("message", {
+        data: { width, height: 100, close: () => closed++ },
+      })
+    );
+  const canvas = { getContext: () => ({ drawImage: () => presented++ }) };
+  const painter = createMapPainter(
+    canvas,
+    () => worker,
+    () => ready++
+  );
+  const request = (width, time) =>
+    painter.request({
+      width,
+      height: 100,
+      mapHeight: 100,
+      scale: 1,
+      levels: [],
+      unlockedMaps: [],
+      isMobile: false,
+      mobile: false,
+      time,
+    });
+  request(100, 0);
+  request(150, 0.1);
+  request(200, 0.2);
+  assert.deepEqual(calls, [100]);
+  respond(100);
+  assert.equal(ready, 0);
+  assert.deepEqual(calls, [100, 200]);
+  respond(200);
+  request(200, 0.21);
+  assert.equal(calls.length, 2);
+  request(200, 0.3);
+  painter.dispose();
+  respond(200);
+  assert.equal(terminated, 1);
+  assert.equal(ready, 1);
+  assert.equal(presented, 1);
+  assert.equal(closed, 3);
 });

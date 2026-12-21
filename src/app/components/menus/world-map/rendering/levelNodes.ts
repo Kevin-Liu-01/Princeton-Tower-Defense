@@ -228,7 +228,7 @@ export function drawLevelNodes({
   const NODE_FPS = 15;
   const nodeTimeBucket = Math.floor(time * NODE_FPS);
   const nodeStarsKey = JSON.stringify(levelStars);
-  const nodeUnlockedKey = unlockedMaps.join(",");
+  const nodeUnlockedKey = `${allLevels.length}:${unlockedMaps.join(",")}`;
   const nodeCacheValid =
     nodeCache != null &&
     nodeCache.current.canvas !== null &&

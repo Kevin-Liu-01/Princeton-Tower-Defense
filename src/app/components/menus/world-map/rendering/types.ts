@@ -1,21 +1,8 @@
 import type { MutableRefObject, RefObject } from "react";
 
 import type { HeroType, LevelStars } from "../../../../types";
+import type { createMapPainter } from "../mapPainter";
 import type { LevelNode } from "../worldMapData";
-
-export interface StaticBgCache {
-  canvas: HTMLCanvasElement | null;
-  w: number;
-  h: number;
-}
-
-export interface DecorationCache {
-  groundCanvas: HTMLCanvasElement | null;
-  structureCanvas: HTMLCanvasElement | null;
-  w: number;
-  h: number;
-  timeBucket: number;
-}
 
 export interface FogOverlayCache {
   canvas: HTMLCanvasElement | null;
@@ -30,14 +17,6 @@ export interface AtmosphereCache {
   timeBucket: number;
 }
 
-export interface PathCache {
-  canvas: HTMLCanvasElement | null;
-  w: number;
-  h: number;
-  timeBucket: number;
-  unlockedKey: string;
-}
-
 export interface NodeCache {
   canvas: HTMLCanvasElement | null;
   w: number;
@@ -50,6 +29,7 @@ export interface NodeCache {
 }
 
 export interface DrawWorldMapParams {
+  background?: ReturnType<typeof createMapPainter>;
   canvasRef: RefObject<HTMLCanvasElement | null>;
   mapHeight: number;
   containerWidth: number;
@@ -62,10 +42,7 @@ export interface DrawWorldMapParams {
   animTimeRef: MutableRefObject<number>;
   levels?: LevelNode[];
   isMobile?: boolean;
-  staticBgCache?: MutableRefObject<StaticBgCache>;
-  decorationCache?: MutableRefObject<DecorationCache>;
   fogOverlayCache?: MutableRefObject<FogOverlayCache>;
-  pathCache?: MutableRefObject<PathCache>;
   nodeCache?: MutableRefObject<NodeCache>;
   atmosphereCache?: MutableRefObject<AtmosphereCache>;
   heroType?: HeroType | null;
