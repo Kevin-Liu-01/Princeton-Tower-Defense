@@ -180,9 +180,10 @@ export class Iso {
     h: number,
     m: Material,
     cut = 0,
-    topScale = 1
+    topScale = 1,
+    topOffsetV = 0
   ) {
-    const ring = (level: number, k: number): Point[] => {
+    const ring = (level: number, k: number, centerV: number): Point[] => {
       const a = w * k,
         b = d * k,
         l = cut * k;
@@ -195,10 +196,10 @@ export class Iso {
         [-a + l, b],
         [-a, b - l],
         [-a, -b + l],
-      ].map(([i, j]) => project(u + i, v + j, level));
+      ].map(([i, j]) => project(u + i, centerV + j, level));
     };
-    const base = ring(z, 1);
-    const top = ring(z + h, topScale);
+    const base = ring(z, 1, v);
+    const top = ring(z + h, topScale, v + topOffsetV);
     // Paint through shared edges. Adjacent antialiased polygons otherwise
     // expose the background, and outlining both makes a dark grid.
     this.poly(
@@ -217,6 +218,12 @@ export class Iso {
       m[2]
     );
     this.poly([base[2], base[3], top[3], top[2]], m[1]);
+    // On a slanted joint one of the normally edge-on bevels turns into view.
+    if (topOffsetV > 0) {
+      this.poly([base[1], base[2], top[2], top[1]], m[1]);
+    } else if (topOffsetV < 0) {
+      this.poly([base[5], base[6], top[6], top[5]], m[2]);
+    }
     if (topScale > 0) {
       this.poly(top, m[3]);
       this.line([top[6], top[5], top[4], top[3]], m[4], 0.65);

@@ -1,4 +1,4 @@
-import { ISO_PRISM_D_FACTOR } from "../../constants";
+import { ISO_PRISM_D_FACTOR, ISO_Y_RATIO } from "../../constants";
 import type { Tower, Enemy, Position } from "../../types";
 import { drawIsometricRailing } from "./towerHelpers";
 
@@ -200,6 +200,129 @@ export function renderTeslaCoil(
     }
   }
 
+  // Precompute ring render parameters for two-pass rendering
+  const blueShift = isAttacking ? attackIntensity * 60 : 0;
+  const ringRenderData: {
+    copper: CanvasGradient;
+    ringY: number;
+    ringSize: number;
+    energyPulse: number;
+    ringRotation: number;
+    sizePulse: number;
+  }[] = [];
+  for (let i = 0; i < ringCount; i++) {
+    const ringBob =
+      Math.sin(time * 3 + i * 0.8) * 0.6 * zoom +
+      (isAttacking
+        ? Math.sin(time * 12 + i * 1.5) * 1.5 * zoom * attackIntensity
+        : 0);
+    const ringY = ringPositions[i].y + ringBob;
+    const ringSizeBase = ringPositions[i].size;
+    const sizePulse =
+      1 +
+      Math.sin(time * 4 + i * 0.6) * 0.03 +
+      (isAttacking ? Math.sin(time * 10 + i) * 0.08 * attackIntensity : 0);
+    const ringSize = ringSizeBase * sizePulse;
+    const energyPulse =
+      Math.sin(time * 6 - i * 0.5) * 0.4 +
+      (isAttacking ? Math.sin(time * 15 + i) * 0.3 * attackIntensity : 0);
+    const ringRotation =
+      time * (0.8 + (isAttacking ? 2.5 * attackIntensity : 0)) + i * 0.4;
+    // Main ring body - copper with 3D effect and rotation animation
+    const rotOffset =
+      Math.sin(ringRotation) *
+      (1.5 + (isAttacking ? 2.5 * attackIntensity : 0)) *
+      zoom;
+    const ringGrad = ctx.createLinearGradient(
+      screenPos.x - ringSize * zoom + rotOffset,
+      ringY,
+      screenPos.x + ringSize * zoom + rotOffset,
+      ringY
+    );
+    ringGrad.addColorStop(
+      0,
+      `rgb(${120 + energyPulse * 25 - blueShift * 0.3}, ${75 + energyPulse * 15 + blueShift * 0.5}, ${35 + blueShift})`
+    );
+    ringGrad.addColorStop(
+      0.3,
+      `rgb(${180 + energyPulse * 40 - blueShift * 0.3}, ${120 + energyPulse * 25 + blueShift * 0.5}, ${55 + blueShift})`
+    );
+    ringGrad.addColorStop(
+      0.5,
+      `rgb(${220 + energyPulse * 35 - blueShift * 0.3}, ${160 + energyPulse * 30 + blueShift * 0.5}, ${80 + blueShift})`
+    );
+    ringGrad.addColorStop(
+      0.7,
+      `rgb(${180 + energyPulse * 40 - blueShift * 0.3}, ${120 + energyPulse * 25 + blueShift * 0.5}, ${55 + blueShift})`
+    );
+    ringGrad.addColorStop(
+      1,
+      `rgb(${120 + energyPulse * 25 - blueShift * 0.3}, ${75 + energyPulse * 15 + blueShift * 0.5}, ${35 + blueShift})`
+    );
+
+    ringRenderData.push({
+      copper: ringGrad,
+      energyPulse,
+      ringRotation,
+      ringSize,
+      ringY,
+      sizePulse,
+    });
+  }
+
+  // The shaft occludes the rear winding, including its moving tick marks.
+  const winding = (i: number, front: boolean) => {
+    const { ringY, ringSize, energyPulse, ringRotation } = ringRenderData[i];
+    const r = ringSize * zoom;
+    const start = front ? 0 : Math.PI;
+    ctx.beginPath();
+    ctx.ellipse(
+      screenPos.x,
+      ringY,
+      r,
+      r * ISO_Y_RATIO,
+      0,
+      start,
+      start + Math.PI
+    );
+    ctx.strokeStyle = `rgb(${80 + energyPulse * 15}, ${50 + energyPulse * 10}, 25)`;
+    ctx.lineWidth = 3.4 * zoom;
+    ctx.stroke();
+    ctx.strokeStyle = front ? ringRenderData[i].copper : "#b87432";
+    ctx.lineWidth = 2.5 * zoom;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(
+      screenPos.x,
+      ringY - 0.8 * zoom,
+      r,
+      r * ISO_Y_RATIO,
+      0,
+      start,
+      start + Math.PI
+    );
+    ctx.strokeStyle = `rgba(255, ${200 + energyPulse * 55}, ${120 + energyPulse * 30 + blueShift}, ${0.6 + energyPulse * 0.2})`;
+    ctx.lineWidth = zoom;
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(255, 215, 160, ${0.45 + energyPulse * 0.1 + attackIntensity * 0.25})`;
+    ctx.lineWidth = 0.8 * zoom;
+    ctx.beginPath();
+    for (let t = 0; t < 8; t++) {
+      const a = ringRotation + (t * Math.PI) / 4;
+      const dy = Math.sin(a) * ISO_Y_RATIO;
+      if (dy >= 0 !== front) {
+        continue;
+      }
+      const dx = Math.cos(a);
+      ctx.moveTo(screenPos.x + dx * (r - zoom), ringY + dy * (r - zoom));
+      ctx.lineTo(screenPos.x + dx * (r + zoom), ringY + dy * (r + zoom));
+    }
+    ctx.stroke();
+  };
+  for (let i = 0; i < ringCount; i++) {
+    winding(i, false);
+  }
+
   // Central coil column - Enhanced 3D cylindrical structure
   const columnGrad = ctx.createLinearGradient(
     screenPos.x - 10 * zoom,
@@ -339,44 +462,9 @@ export function renderTeslaCoil(
     }
   }
 
-  // Precompute ring render parameters for two-pass rendering
-  const ringRenderData: {
-    ringY: number;
-    ringSize: number;
-    energyPulse: number;
-    ringRotation: number;
-    sizePulse: number;
-  }[] = [];
+  // Near turns, glow and field effects.
   for (let i = 0; i < ringCount; i++) {
-    const ringBob =
-      Math.sin(time * 3 + i * 0.8) * 0.6 * zoom +
-      (isAttacking
-        ? Math.sin(time * 12 + i * 1.5) * 1.5 * zoom * attackIntensity
-        : 0);
-    const ringY = ringPositions[i].y + ringBob;
-    const ringSizeBase = ringPositions[i].size;
-    const sizePulse =
-      1 +
-      Math.sin(time * 4 + i * 0.6) * 0.03 +
-      (isAttacking ? Math.sin(time * 10 + i) * 0.08 * attackIntensity : 0);
-    const ringSize = ringSizeBase * sizePulse;
-    const energyPulse =
-      Math.sin(time * 6 - i * 0.5) * 0.4 +
-      (isAttacking ? Math.sin(time * 15 + i) * 0.3 * attackIntensity : 0);
-    const ringRotation =
-      time * (0.8 + (isAttacking ? 2.5 * attackIntensity : 0)) + i * 0.4;
-    ringRenderData.push({
-      energyPulse,
-      ringRotation,
-      ringSize,
-      ringY,
-      sizePulse,
-    });
-  }
-
-  // Pass 1: Ring shadows and attack glows (behind gold bodies)
-  for (let i = 0; i < ringCount; i++) {
-    const { ringY, ringSize, energyPulse } = ringRenderData[i];
+    const { ringY, ringSize, sizePulse, energyPulse } = ringRenderData[i];
 
     if (isAttacking) {
       ctx.shadowColor = "#00aaff";
@@ -396,117 +484,7 @@ export function renderTeslaCoil(
       ctx.shadowBlur = 0;
     }
 
-    ctx.fillStyle = `rgb(${80 + energyPulse * 15}, ${50 + energyPulse * 10}, ${25})`;
-    ctx.beginPath();
-    ctx.ellipse(
-      screenPos.x,
-      ringY + 2.5 * zoom,
-      ringSize * zoom,
-      ringSize * zoom * 0.4,
-      0,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-  }
-
-  // Pass 2: Ring bodies and details (on top of all shadows)
-  for (let i = 0; i < ringCount; i++) {
-    const { ringY, ringSize, energyPulse, ringRotation, sizePulse } =
-      ringRenderData[i];
-
-    // Main ring body - copper with 3D effect and rotation animation
-    const rotOffset =
-      Math.sin(ringRotation) *
-      (1.5 + (isAttacking ? 2.5 * attackIntensity : 0)) *
-      zoom;
-    const ringGrad = ctx.createLinearGradient(
-      screenPos.x - ringSize * zoom + rotOffset,
-      ringY,
-      screenPos.x + ringSize * zoom + rotOffset,
-      ringY
-    );
-    const blueShift = isAttacking ? attackIntensity * 60 : 0;
-    ringGrad.addColorStop(
-      0,
-      `rgb(${120 + energyPulse * 25 - blueShift * 0.3}, ${75 + energyPulse * 15 + blueShift * 0.5}, ${35 + blueShift})`
-    );
-    ringGrad.addColorStop(
-      0.3,
-      `rgb(${180 + energyPulse * 40 - blueShift * 0.3}, ${120 + energyPulse * 25 + blueShift * 0.5}, ${55 + blueShift})`
-    );
-    ringGrad.addColorStop(
-      0.5,
-      `rgb(${220 + energyPulse * 35 - blueShift * 0.3}, ${160 + energyPulse * 30 + blueShift * 0.5}, ${80 + blueShift})`
-    );
-    ringGrad.addColorStop(
-      0.7,
-      `rgb(${180 + energyPulse * 40 - blueShift * 0.3}, ${120 + energyPulse * 25 + blueShift * 0.5}, ${55 + blueShift})`
-    );
-    ringGrad.addColorStop(
-      1,
-      `rgb(${120 + energyPulse * 25 - blueShift * 0.3}, ${75 + energyPulse * 15 + blueShift * 0.5}, ${35 + blueShift})`
-    );
-
-    ctx.fillStyle = ringGrad;
-    ctx.beginPath();
-    ctx.ellipse(
-      screenPos.x,
-      ringY,
-      ringSize * zoom,
-      ringSize * zoom * 0.4,
-      0,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-
-    // Ring highlight with rotation shift
-    ctx.strokeStyle = `rgba(255, ${200 + energyPulse * 55}, ${120 + energyPulse * 30 + blueShift}, ${0.6 + energyPulse * 0.2})`;
-    ctx.lineWidth = 2 * zoom;
-    ctx.beginPath();
-    ctx.ellipse(
-      screenPos.x + rotOffset * 0.3,
-      ringY - 1 * zoom,
-      ringSize * zoom * 0.85,
-      ringSize * zoom * 0.35,
-      0,
-      0,
-      Math.PI * 2
-    );
-    ctx.stroke();
-
-    // Rotating tick marks around ring (gauge-like dial marks)
-    for (let t = 0; t < 8; t++) {
-      const tAngle = ringRotation + (t / 8) * Math.PI * 2;
-      const tInR = ringSize * 0.6 * zoom;
-      const tOutR = ringSize * 0.82 * zoom;
-      const tx1 = screenPos.x + Math.cos(tAngle) * tInR;
-      const ty1 = ringY + Math.sin(tAngle) * tInR * 0.4;
-      const tx2 = screenPos.x + Math.cos(tAngle) * tOutR;
-      const ty2 = ringY + Math.sin(tAngle) * tOutR * 0.4;
-      ctx.strokeStyle = `rgba(255, 200, 120, ${0.2 + energyPulse * 0.1 + (isAttacking ? attackIntensity * 0.25 : 0)})`;
-      ctx.lineWidth = 0.8 * zoom;
-      ctx.beginPath();
-      ctx.moveTo(tx1, ty1);
-      ctx.lineTo(tx2, ty2);
-      ctx.stroke();
-    }
-
-    // Inner ring detail ellipse
-    ctx.strokeStyle = `rgba(200, 150, 80, ${0.18 + energyPulse * 0.08})`;
-    ctx.lineWidth = 0.7 * zoom;
-    ctx.beginPath();
-    ctx.ellipse(
-      screenPos.x,
-      ringY,
-      ringSize * zoom * 0.55,
-      ringSize * zoom * 0.22,
-      0,
-      0,
-      Math.PI * 2
-    );
-    ctx.stroke();
+    winding(i, true);
 
     // Energy glow between rings (every other ring)
     if (i > 0 && i % 2 === 0) {
@@ -532,7 +510,7 @@ export function renderTeslaCoil(
       ctx.shadowBlur = 12 * zoom;
       const flowAngle = time * 10 + i * 0.7;
       const flowX = screenPos.x + Math.cos(flowAngle) * ringSize * zoom;
-      const flowY = ringY + Math.sin(flowAngle) * ringSize * zoom * 0.4;
+      const flowY = ringY + Math.sin(flowAngle) * ringSize * zoom * ISO_Y_RATIO;
       ctx.fillStyle = "rgba(100, 220, 255, 0.95)";
       ctx.beginPath();
       ctx.arc(flowX, flowY, 3 * zoom, 0, Math.PI * 2);
@@ -541,7 +519,8 @@ export function renderTeslaCoil(
       // Secondary flow particle
       const flow2Angle = flowAngle + Math.PI;
       const flow2X = screenPos.x + Math.cos(flow2Angle) * ringSize * zoom;
-      const flow2Y = ringY + Math.sin(flow2Angle) * ringSize * zoom * 0.4;
+      const flow2Y =
+        ringY + Math.sin(flow2Angle) * ringSize * zoom * ISO_Y_RATIO;
       ctx.fillStyle = "rgba(50, 180, 255, 0.85)";
       ctx.beginPath();
       ctx.arc(flow2X, flow2Y, 2.5 * zoom, 0, Math.PI * 2);
@@ -550,7 +529,8 @@ export function renderTeslaCoil(
       // Third flow particle for more dramatic effect
       const flow3Angle = flowAngle + Math.PI * 0.5;
       const flow3X = screenPos.x + Math.cos(flow3Angle) * ringSize * zoom;
-      const flow3Y = ringY + Math.sin(flow3Angle) * ringSize * zoom * 0.4;
+      const flow3Y =
+        ringY + Math.sin(flow3Angle) * ringSize * zoom * ISO_Y_RATIO;
       ctx.fillStyle = "rgba(150, 255, 255, 0.7)";
       ctx.beginPath();
       ctx.arc(flow3X, flow3Y, 2 * zoom, 0, Math.PI * 2);
@@ -595,7 +575,8 @@ export function renderTeslaCoil(
       for (let es = 0; es < numEdgeSparks; es++) {
         const spkAngle = time * (12 + es * 7) + i * 2.3 + es * Math.PI;
         const spkEdgeX = screenPos.x + Math.cos(spkAngle) * ringSize * zoom;
-        const spkEdgeY = ringY + Math.sin(spkAngle) * ringSize * zoom * 0.4;
+        const spkEdgeY =
+          ringY + Math.sin(spkAngle) * ringSize * zoom * ISO_Y_RATIO;
         const spkAlpha = 0.5 + attackIntensity * 0.5;
 
         ctx.shadowColor = "#00ffff";
@@ -1260,150 +1241,174 @@ export function renderFocusedBeam(
     }
   }
 
-  // === COIL AMPLIFIERS - BACK PASS (behind pylons) ===
-  for (let i = 0; i < 4; i++) {
-    const coilAngle = (i / 4) * Math.PI * 2 + time;
-    if (Math.sin(coilAngle) >= 0) {
-      continue;
+  const drawAmplifiers = (front: boolean) => {
+    // --- CAPACITOR BANK under dish with charge-up ---
+    for (let cb = 0; cb < 5; cb++) {
+      const cbAngle = (cb / 5) * Math.PI * 2 + time * 0.3;
+      if (Math.sin(cbAngle) >= 0 !== front) {
+        continue;
+      }
+      const cbR = 14 * zoom;
+      const cbX = screenPos.x + Math.cos(cbAngle) * cbR;
+      const cbY = topY - coilHeight * 0.55 + Math.sin(cbAngle) * cbR * 0.5;
+      const charge = Math.max(
+        0,
+        Math.min(1, 0.3 + Math.sin(time * 2.5 + cb) * 0.25 + attackPulse * 0.5)
+      );
+      ctx.fillStyle = "#2a2010";
+      ctx.beginPath();
+      ctx.ellipse(cbX, cbY, 2.5 * zoom, 4 * zoom, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `rgba(255, 200, 100, ${charge * 0.6})`;
+      ctx.beginPath();
+      ctx.ellipse(
+        cbX,
+        cbY + (1 - charge) * 3 * zoom,
+        1.8 * zoom,
+        charge * 3 * zoom,
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+      ctx.fillStyle = "#b87333";
+      ctx.beginPath();
+      ctx.arc(cbX, cbY - 4 * zoom, 0.7 * zoom, 0, Math.PI * 2);
+      ctx.fill();
     }
-    const coilX = screenPos.x + Math.cos(coilAngle) * 16 * zoom;
-    const coilY = topY - 4 * zoom + Math.sin(coilAngle) * 8 * zoom;
 
-    // Amplifier base
-    ctx.fillStyle = "#4d3a1b";
-    ctx.beginPath();
-    ctx.ellipse(coilX, coilY, 4 * zoom, 8 * zoom, 0, 0, Math.PI * 2);
-    ctx.fill();
+    for (let i = 0; i < 4; i++) {
+      const coilAngle = (i / 4) * Math.PI * 2 + time;
+      if (Math.sin(coilAngle) >= 0 !== front) {
+        continue;
+      }
+      const coilX = screenPos.x + Math.cos(coilAngle) * 16 * zoom;
+      const coilY = topY - 4 * zoom + Math.sin(coilAngle) * 8 * zoom;
 
-    // Copper coil rings (gradient-filled like Tesla coil rings)
-    const coilRingH = 12 * zoom;
-    const coilRingR = 5.5 * zoom;
-    for (let ct = 0; ct < 4; ct++) {
-      const turnY = coilY - 2 * zoom - ct * (coilRingH / 4);
-      // Ring shadow (back edge)
-      ctx.fillStyle = "rgb(80, 50, 25)";
-      ctx.beginPath();
-      ctx.ellipse(
+      const coilRingH = 12 * zoom;
+      const r = 5.5 * zoom;
+      const copper = ctx.createLinearGradient(coilX - r, 0, coilX + r, 0);
+      copper.addColorStop(0, "#784b23");
+      copper.addColorStop(0.5, "#ffbd63");
+      copper.addColorStop(1, "#784b23");
+      for (const near of [false, true]) {
+        if (near) {
+          ctx.fillStyle = "#4d3a1b";
+          ctx.fillRect(
+            coilX - 3.6 * zoom,
+            coilY - coilRingH - 2 * zoom,
+            7.2 * zoom,
+            coilRingH + 8 * zoom
+          );
+        }
+        const start = near ? 0 : Math.PI;
+        for (let turn = 0; turn < 4; turn++) {
+          const y = coilY - (2 + turn * 3) * zoom;
+          ctx.beginPath();
+          ctx.ellipse(coilX, y, r, r * ISO_Y_RATIO, 0, start, start + Math.PI);
+          ctx.lineWidth = 2.9 * zoom;
+          ctx.strokeStyle = "#503219";
+          ctx.stroke();
+          ctx.lineWidth = 1.9 * zoom;
+          ctx.strokeStyle = near ? copper : "#8d5826";
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.ellipse(
+          coilX,
+          coilY + 6 * zoom,
+          6 * zoom,
+          3 * zoom,
+          0,
+          start,
+          start + Math.PI
+        );
+        ctx.lineWidth = 1.6 * zoom;
+        ctx.strokeStyle = `rgba(255,200,100,${0.4 + Math.sin(time * 3) * 0.2 + attackPulse * 0.5})`;
+        ctx.stroke();
+      }
+
+      // Glowing energy sphere on top of coil
+      const sphereY = coilY - 2 * zoom - coilRingH - 3 * zoom;
+      const spherePulse =
+        0.7 + Math.sin(time * 5 + i * 1.5) * 0.3 + attackPulse * 0.3;
+      ctx.save();
+      ctx.shadowColor = "#00ccff";
+      ctx.shadowBlur = (10 + attackPulse * 12) * zoom;
+      const sphereGrad = ctx.createRadialGradient(
         coilX,
-        turnY + 1.5 * zoom,
-        coilRingR,
-        coilRingR * 0.4,
+        sphereY,
         0,
-        0,
-        Math.PI * 2
+        coilX,
+        sphereY,
+        4.5 * zoom
       );
-      ctx.fill();
-      // Main ring body with copper gradient
-      const rGrad = ctx.createLinearGradient(
-        coilX - coilRingR,
-        turnY,
-        coilX + coilRingR,
-        turnY
-      );
-      rGrad.addColorStop(0, "rgb(120, 75, 35)");
-      rGrad.addColorStop(0.3, "rgb(180, 120, 55)");
-      rGrad.addColorStop(0.5, "rgb(220, 160, 80)");
-      rGrad.addColorStop(0.7, "rgb(180, 120, 55)");
-      rGrad.addColorStop(1, "rgb(120, 75, 35)");
-      ctx.fillStyle = rGrad;
+      sphereGrad.addColorStop(0, "#ffffff");
+      sphereGrad.addColorStop(0.3, "#aaeeff");
+      sphereGrad.addColorStop(0.7, "#2299dd");
+      sphereGrad.addColorStop(1, "rgba(0, 100, 200, 0.3)");
+      ctx.fillStyle = sphereGrad;
       ctx.beginPath();
-      ctx.ellipse(coilX, turnY, coilRingR, coilRingR * 0.4, 0, 0, Math.PI * 2);
+      ctx.arc(coilX, sphereY, 4.5 * zoom * spherePulse, 0, Math.PI * 2);
       ctx.fill();
-      // Ring highlight
-      ctx.strokeStyle = "rgba(255, 200, 120, 0.7)";
+      ctx.restore();
+
+      // 3D layered lightning from amplifier to dish
+      const ampSegCnt = 5;
+      const ampEndX = screenPos.x;
+      const ampEndY = topY - coilHeight + 12 * zoom;
+      const ampBoltPts: { x: number; y: number }[] = [
+        { x: coilX, y: coilY - 6 * zoom },
+      ];
+      for (let s = 1; s <= ampSegCnt; s++) {
+        const t = s / ampSegCnt;
+        const jAmp = (1 - t * 0.3) * 7 * zoom;
+        ampBoltPts.push({
+          x:
+            coilX +
+            (ampEndX - coilX) * t +
+            Math.sin(time * 20 + i * 5.1 + s * 6.3) * jAmp,
+          y:
+            coilY -
+            6 * zoom +
+            (ampEndY - (coilY - 6 * zoom)) * t +
+            Math.cos(time * 16 + i * 3.7 + s * 8.9) * jAmp * 0.4,
+        });
+      }
+      ctx.save();
+      ctx.shadowColor = "#ffaa44";
+      ctx.shadowBlur = 8 * zoom;
+      ctx.strokeStyle = `rgba(255, 180, 80, ${0.18 + attackPulse * 0.15})`;
+      ctx.lineWidth = 3.5 * zoom;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(ampBoltPts[0].x, ampBoltPts[0].y);
+      for (let p = 1; p < ampBoltPts.length; p++) {
+        ctx.lineTo(ampBoltPts[p].x, ampBoltPts[p].y);
+      }
+      ctx.stroke();
+      ctx.restore();
+      ctx.strokeStyle = `rgba(255, 220, 130, ${0.45 + attackPulse * 0.35})`;
       ctx.lineWidth = 1.5 * zoom;
+      ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.ellipse(
-        coilX,
-        turnY - 0.8 * zoom,
-        coilRingR * 0.85,
-        coilRingR * 0.32,
-        0,
-        0,
-        Math.PI * 2
-      );
+      ctx.moveTo(ampBoltPts[0].x, ampBoltPts[0].y);
+      for (let p = 1; p < ampBoltPts.length; p++) {
+        ctx.lineTo(ampBoltPts[p].x, ampBoltPts[p].y);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(255, 255, 220, ${0.4 + attackPulse * 0.3})`;
+      ctx.lineWidth = 0.6 * zoom;
+      ctx.beginPath();
+      ctx.moveTo(ampBoltPts[0].x, ampBoltPts[0].y);
+      for (let p = 1; p < ampBoltPts.length; p++) {
+        ctx.lineTo(ampBoltPts[p].x, ampBoltPts[p].y);
+      }
       ctx.stroke();
     }
-
-    // Glowing energy sphere on top of coil
-    const sphereY = coilY - 2 * zoom - coilRingH - 3 * zoom;
-    const spherePulse =
-      0.7 + Math.sin(time * 5 + i * 1.5) * 0.3 + attackPulse * 0.3;
-    ctx.save();
-    ctx.shadowColor = "#00ccff";
-    ctx.shadowBlur = (10 + attackPulse * 12) * zoom;
-    const sphereGrad = ctx.createRadialGradient(
-      coilX,
-      sphereY,
-      0,
-      coilX,
-      sphereY,
-      4.5 * zoom
-    );
-    sphereGrad.addColorStop(0, "#ffffff");
-    sphereGrad.addColorStop(0.3, "#aaeeff");
-    sphereGrad.addColorStop(0.7, "#2299dd");
-    sphereGrad.addColorStop(1, "rgba(0, 100, 200, 0.3)");
-    ctx.fillStyle = sphereGrad;
-    ctx.beginPath();
-    ctx.arc(coilX, sphereY, 4.5 * zoom * spherePulse, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // 3D layered lightning from amplifier to dish
-    const ampSegCnt = 5;
-    const ampEndX = screenPos.x;
-    const ampEndY = topY - coilHeight + 12 * zoom;
-    const ampBoltPts: { x: number; y: number }[] = [
-      { x: coilX, y: coilY - 6 * zoom },
-    ];
-    for (let s = 1; s <= ampSegCnt; s++) {
-      const t = s / ampSegCnt;
-      const jAmp = (1 - t * 0.3) * 7 * zoom;
-      ampBoltPts.push({
-        x:
-          coilX +
-          (ampEndX - coilX) * t +
-          Math.sin(time * 20 + i * 5.1 + s * 6.3) * jAmp,
-        y:
-          coilY -
-          6 * zoom +
-          (ampEndY - (coilY - 6 * zoom)) * t +
-          Math.cos(time * 16 + i * 3.7 + s * 8.9) * jAmp * 0.4,
-      });
-    }
-    ctx.save();
-    ctx.shadowColor = "#ffaa44";
-    ctx.shadowBlur = 8 * zoom;
-    ctx.strokeStyle = `rgba(255, 180, 80, ${0.18 + attackPulse * 0.15})`;
-    ctx.lineWidth = 3.5 * zoom;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.beginPath();
-    ctx.moveTo(ampBoltPts[0].x, ampBoltPts[0].y);
-    for (let p = 1; p < ampBoltPts.length; p++) {
-      ctx.lineTo(ampBoltPts[p].x, ampBoltPts[p].y);
-    }
-    ctx.stroke();
-    ctx.restore();
-    ctx.strokeStyle = `rgba(255, 220, 130, ${0.45 + attackPulse * 0.35})`;
-    ctx.lineWidth = 1.5 * zoom;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(ampBoltPts[0].x, ampBoltPts[0].y);
-    for (let p = 1; p < ampBoltPts.length; p++) {
-      ctx.lineTo(ampBoltPts[p].x, ampBoltPts[p].y);
-    }
-    ctx.stroke();
-    ctx.strokeStyle = `rgba(255, 255, 220, ${0.4 + attackPulse * 0.3})`;
-    ctx.lineWidth = 0.6 * zoom;
-    ctx.beginPath();
-    ctx.moveTo(ampBoltPts[0].x, ampBoltPts[0].y);
-    for (let p = 1; p < ampBoltPts.length; p++) {
-      ctx.lineTo(ampBoltPts[p].x, ampBoltPts[p].y);
-    }
-    ctx.stroke();
-  }
+  };
+  drawAmplifiers(false);
 
   // === SUPPORT PYLONS with PISTONS & SUSPENSION INSULATORS ===
   for (let i = -1; i <= 1; i += 2) {
@@ -1598,195 +1603,7 @@ export function renderFocusedBeam(
     ctx.shadowBlur = 0;
   }
 
-  // === COIL AMPLIFIERS - FRONT PASS (in front of pylons) ===
-  for (let i = 0; i < 4; i++) {
-    const coilAngle = (i / 4) * Math.PI * 2 + time;
-    if (Math.sin(coilAngle) < 0) {
-      continue;
-    }
-    const coilX = screenPos.x + Math.cos(coilAngle) * 16 * zoom;
-    const coilY = topY - 4 * zoom + Math.sin(coilAngle) * 8 * zoom;
-
-    // Amplifier base
-    ctx.fillStyle = "#4d3a1b";
-    ctx.beginPath();
-    ctx.ellipse(coilX, coilY, 4 * zoom, 8 * zoom, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Copper coil rings (gradient-filled like Tesla coil rings)
-    const coilRingH = 12 * zoom;
-    const coilRingR = 5.5 * zoom;
-    for (let ct = 0; ct < 4; ct++) {
-      const turnY = coilY - 2 * zoom - ct * (coilRingH / 4);
-      // Ring shadow (back edge)
-      ctx.fillStyle = "rgb(80, 50, 25)";
-      ctx.beginPath();
-      ctx.ellipse(
-        coilX,
-        turnY + 1.5 * zoom,
-        coilRingR,
-        coilRingR * 0.4,
-        0,
-        0,
-        Math.PI * 2
-      );
-      ctx.fill();
-      // Main ring body with copper gradient
-      const rGrad = ctx.createLinearGradient(
-        coilX - coilRingR,
-        turnY,
-        coilX + coilRingR,
-        turnY
-      );
-      rGrad.addColorStop(0, "rgb(120, 75, 35)");
-      rGrad.addColorStop(0.3, "rgb(180, 120, 55)");
-      rGrad.addColorStop(0.5, "rgb(220, 160, 80)");
-      rGrad.addColorStop(0.7, "rgb(180, 120, 55)");
-      rGrad.addColorStop(1, "rgb(120, 75, 35)");
-      ctx.fillStyle = rGrad;
-      ctx.beginPath();
-      ctx.ellipse(coilX, turnY, coilRingR, coilRingR * 0.4, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Ring highlight
-      ctx.strokeStyle = "rgba(255, 200, 120, 0.7)";
-      ctx.lineWidth = 1.5 * zoom;
-      ctx.beginPath();
-      ctx.ellipse(
-        coilX,
-        turnY - 0.8 * zoom,
-        coilRingR * 0.85,
-        coilRingR * 0.32,
-        0,
-        0,
-        Math.PI * 2
-      );
-      ctx.stroke();
-    }
-
-    // Glowing energy sphere on top of coil
-    const sphereY = coilY - 2 * zoom - coilRingH - 3 * zoom;
-    const spherePulse =
-      0.7 + Math.sin(time * 5 + i * 1.5) * 0.3 + attackPulse * 0.3;
-    ctx.save();
-    ctx.shadowColor = "#00ccff";
-    ctx.shadowBlur = (10 + attackPulse * 12) * zoom;
-    const sphereGrad = ctx.createRadialGradient(
-      coilX,
-      sphereY,
-      0,
-      coilX,
-      sphereY,
-      4.5 * zoom
-    );
-    sphereGrad.addColorStop(0, "#ffffff");
-    sphereGrad.addColorStop(0.3, "#aaeeff");
-    sphereGrad.addColorStop(0.7, "#2299dd");
-    sphereGrad.addColorStop(1, "rgba(0, 100, 200, 0.3)");
-    ctx.fillStyle = sphereGrad;
-    ctx.beginPath();
-    ctx.arc(coilX, sphereY, 4.5 * zoom * spherePulse, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // 3D layered lightning from amplifier to dish
-    const ampSegCnt = 5;
-    const ampEndX = screenPos.x;
-    const ampEndY = topY - coilHeight + 12 * zoom;
-    const ampBoltPts: { x: number; y: number }[] = [
-      { x: coilX, y: coilY - 6 * zoom },
-    ];
-    for (let s = 1; s <= ampSegCnt; s++) {
-      const t = s / ampSegCnt;
-      const jAmp = (1 - t * 0.3) * 7 * zoom;
-      ampBoltPts.push({
-        x:
-          coilX +
-          (ampEndX - coilX) * t +
-          Math.sin(time * 20 + i * 5.1 + s * 6.3) * jAmp,
-        y:
-          coilY -
-          6 * zoom +
-          (ampEndY - (coilY - 6 * zoom)) * t +
-          Math.cos(time * 16 + i * 3.7 + s * 8.9) * jAmp * 0.4,
-      });
-    }
-    ctx.save();
-    ctx.shadowColor = "#ffaa44";
-    ctx.shadowBlur = 8 * zoom;
-    ctx.strokeStyle = `rgba(255, 180, 80, ${0.18 + attackPulse * 0.15})`;
-    ctx.lineWidth = 3.5 * zoom;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.beginPath();
-    ctx.moveTo(ampBoltPts[0].x, ampBoltPts[0].y);
-    for (let p = 1; p < ampBoltPts.length; p++) {
-      ctx.lineTo(ampBoltPts[p].x, ampBoltPts[p].y);
-    }
-    ctx.stroke();
-    ctx.restore();
-    ctx.strokeStyle = `rgba(255, 220, 130, ${0.45 + attackPulse * 0.35})`;
-    ctx.lineWidth = 1.5 * zoom;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(ampBoltPts[0].x, ampBoltPts[0].y);
-    for (let p = 1; p < ampBoltPts.length; p++) {
-      ctx.lineTo(ampBoltPts[p].x, ampBoltPts[p].y);
-    }
-    ctx.stroke();
-    ctx.strokeStyle = `rgba(255, 255, 220, ${0.4 + attackPulse * 0.3})`;
-    ctx.lineWidth = 0.6 * zoom;
-    ctx.beginPath();
-    ctx.moveTo(ampBoltPts[0].x, ampBoltPts[0].y);
-    for (let p = 1; p < ampBoltPts.length; p++) {
-      ctx.lineTo(ampBoltPts[p].x, ampBoltPts[p].y);
-    }
-    ctx.stroke();
-  }
-
-  // --- CAPACITOR BANK under dish with charge-up ---
-  for (let cb = 0; cb < 5; cb++) {
-    const cbAngle = (cb / 5) * Math.PI * 2 + time * 0.3;
-    const cbR = 14 * zoom;
-    const cbX = screenPos.x + Math.cos(cbAngle) * cbR;
-    const cbY = topY - coilHeight * 0.55 + Math.sin(cbAngle) * cbR * 0.5;
-    const charge = Math.max(
-      0,
-      Math.min(1, 0.3 + Math.sin(time * 2.5 + cb) * 0.25 + attackPulse * 0.5)
-    );
-    ctx.fillStyle = "#2a2010";
-    ctx.beginPath();
-    ctx.ellipse(cbX, cbY, 2.5 * zoom, 4 * zoom, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = `rgba(255, 200, 100, ${charge * 0.6})`;
-    ctx.beginPath();
-    ctx.ellipse(
-      cbX,
-      cbY + (1 - charge) * 3 * zoom,
-      1.8 * zoom,
-      charge * 3 * zoom,
-      0,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-    ctx.fillStyle = "#b87333";
-    ctx.beginPath();
-    ctx.arc(cbX, cbY - 4 * zoom, 0.7 * zoom, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Ring below pylon amplifiers
-  const ringGlow = 0.4 + Math.sin(time * 3) * 0.2 + attackPulse * 0.5;
-  ctx.strokeStyle = `rgba(255, 200, 100, ${ringGlow})`;
-  ctx.lineWidth = 2 * zoom;
-  for (let i = 0; i < 4; i++) {
-    const ringAngle = (i / 4) * Math.PI * 2 + time;
-    const ringX = screenPos.x + Math.cos(ringAngle) * 16 * zoom;
-    const ringY = topY + 2 * zoom + Math.sin(ringAngle) * 8 * zoom;
-    ctx.beginPath();
-    ctx.ellipse(ringX, ringY, 6 * zoom, 3 * zoom, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  }
+  drawAmplifiers(true);
 
   // --- TENSION / STRAIN ASSEMBLIES on dish supports ---
   for (let ta = 0; ta < 2; ta++) {

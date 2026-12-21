@@ -1,4 +1,4 @@
-import { ISO_PRISM_D_FACTOR } from "../../constants";
+import { ISO_PRISM_D_FACTOR, ISO_Y_RATIO } from "../../constants";
 import type { Tower, Enemy, Position } from "../../types";
 import { drawIsoFlushVent, traceIsoFlushRect } from "../isoFlush";
 import {
@@ -246,6 +246,92 @@ export function renderLabTower(
     ctx.fill();
   }
 
+  // Rotate the nodes in the tile plane, not the projected ellipse on screen.
+  const drawFields = (front: boolean) => {
+    const start = front ? 0 : Math.PI;
+    // ========== ROTATING ENERGY RINGS ==========
+    const ringRotation = time * 2;
+    for (let ring = 0; ring < 2 + tower.level; ring++) {
+      const ringY = screenPos.y - h * (0.3 + ring * 0.15);
+      const ringRadius = baseWidth / 2 + 2 + ring * 0.4;
+      const ringAlpha = 0.3 + Math.sin(time * 4 + ring) * 0.15;
+
+      ctx.strokeStyle = `rgba(${eR2}, ${ringAlpha})`;
+      ctx.lineWidth = 1.5 * zoom;
+      ctx.beginPath();
+      ctx.ellipse(
+        screenPos.x,
+        ringY,
+        ringRadius * zoom,
+        ringRadius * ISO_Y_RATIO * zoom,
+        0,
+        start,
+        start + Math.PI
+      );
+      ctx.stroke();
+
+      // Ring energy nodes
+      for (let node = 0; node < 4; node++) {
+        const nodeAngle = ringRotation + ring * 0.5 + (node / 4) * Math.PI * 2;
+        if (Math.sin(nodeAngle) >= 0 !== front) {
+          continue;
+        }
+        const nodeX = screenPos.x + Math.cos(nodeAngle) * ringRadius * zoom;
+        const nodeY =
+          ringY + Math.sin(nodeAngle) * ringRadius * ISO_Y_RATIO * zoom;
+        ctx.fillStyle = `rgba(${eR2}, ${ringAlpha + 0.2})`;
+        ctx.beginPath();
+        ctx.arc(nodeX, nodeY, 1.5 * zoom, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    if (tower.level >= 3) {
+      // Rotating plasma field around main tower
+      for (let ring = 0; ring < 2; ring++) {
+        ctx.save();
+        ctx.setLineDash([6 * zoom, 4 * zoom]);
+        ctx.lineDashOffset =
+          (start - time * 2 - ring * Math.PI) * (w + (3 + ring * 2) * zoom);
+        const ringRadius = w + (3 + ring * 2) * zoom;
+        const ringAlpha = 0.25 + Math.sin(time * 4 + ring) * 0.15;
+
+        ctx.strokeStyle = `rgba(${eRPlasma}, ${ringAlpha})`;
+        ctx.lineWidth = 1.5 * zoom;
+        ctx.beginPath();
+        ctx.ellipse(
+          screenPos.x,
+          screenPos.y - h * 0.5,
+          ringRadius,
+          ringRadius * ISO_Y_RATIO,
+          0,
+          start,
+          start + Math.PI
+        );
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Energy particles around main structure
+      for (let p = 0; p < 8; p++) {
+        const particleAngle = time * 3 + p * ((Math.PI * 2) / 8);
+        if (Math.sin(particleAngle) >= 0 !== front) {
+          continue;
+        }
+        const particleDist = w + (4 + Math.sin(time * 5 + p)) * zoom;
+        const particleY = screenPos.y - h * 0.5;
+        const px = screenPos.x + Math.cos(particleAngle) * particleDist;
+        const py =
+          particleY + Math.sin(particleAngle) * particleDist * ISO_Y_RATIO;
+
+        ctx.fillStyle = `rgba(${partRgb}, ${0.4 + Math.sin(time * 8 + p) * 0.3})`;
+        ctx.beginPath();
+        ctx.arc(px, py, 2 * zoom, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  };
+  drawFields(false);
   // Main sci-fi tower body
   drawIsometricPrism(
     ctx,
@@ -450,38 +536,7 @@ export function renderLabTower(
     ctx.stroke();
   }
 
-  // ========== ROTATING ENERGY RINGS ==========
-  const ringRotation = time * 2;
-  for (let ring = 0; ring < 2 + tower.level; ring++) {
-    const ringY = screenPos.y - h * (0.3 + ring * 0.15);
-    const ringRadius = 12 + tower.level * 2 - ring * 2;
-    const ringAlpha = 0.3 + Math.sin(time * 4 + ring) * 0.15;
-
-    ctx.strokeStyle = `rgba(${eR2}, ${ringAlpha})`;
-    ctx.lineWidth = 1.5 * zoom;
-    ctx.beginPath();
-    ctx.ellipse(
-      screenPos.x,
-      ringY,
-      ringRadius * zoom,
-      ringRadius * 0.4 * zoom,
-      ringRotation + ring * 0.5,
-      0,
-      Math.PI * 2
-    );
-    ctx.stroke();
-
-    // Ring energy nodes
-    for (let node = 0; node < 4; node++) {
-      const nodeAngle = ringRotation + ring * 0.5 + (node / 4) * Math.PI * 2;
-      const nodeX = screenPos.x + Math.cos(nodeAngle) * ringRadius * zoom;
-      const nodeY = ringY + Math.sin(nodeAngle) * ringRadius * 0.4 * zoom;
-      ctx.fillStyle = `rgba(${eR2}, ${ringAlpha + 0.2})`;
-      ctx.beginPath();
-      ctx.arc(nodeX, nodeY, 1.5 * zoom, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
+  drawFields(true);
 
   // ========== RIGID CONDUIT PIPES (following isometric faces) ==========
   for (const side of [-1, 1]) {
@@ -951,37 +1006,47 @@ export function renderLabTower(
       );
       ctx.fill();
 
-      // Pass 1: Back halves of coil ring shadows (behind pillar)
-      for (let mc = 0; mc < miniCoilTurns; mc++) {
-        const mcY =
-          coilBaseY - (mc / miniCoilTurns) * sideCoilHeight * 0.8 - 4 * zoom;
-        const mcRadius = (5.5 - mc * 0.4) * zoom;
-        ctx.fillStyle = "rgb(65, 40, 20)";
+      // Open arcs wrap the shaft; a filled half-ellipse would seal the winding.
+      const winding = (turn: number, front: boolean) => {
+        const y =
+          coilBaseY - (turn / miniCoilTurns) * sideCoilHeight * 0.8 - 4 * zoom;
+        const r = (6.6 - turn * 0.4) * zoom;
+        const a = front ? 0 : Math.PI;
         ctx.beginPath();
-        ctx.ellipse(
-          coilX,
-          mcY + 1 * zoom,
-          mcRadius,
-          mcRadius * 0.5,
-          0,
-          Math.PI,
-          Math.PI * 2
-        );
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = "rgb(100, 60, 30)";
-        ctx.beginPath();
-        ctx.ellipse(
-          coilX,
-          mcY,
-          mcRadius,
-          mcRadius * 0.5,
-          0,
-          Math.PI,
-          Math.PI * 2
-        );
-        ctx.closePath();
-        ctx.fill();
+        ctx.ellipse(coilX, y, r, r * ISO_Y_RATIO, 0, a, a + Math.PI);
+        ctx.lineWidth = 3 * zoom;
+        ctx.strokeStyle = "#512e1b";
+        ctx.stroke();
+        ctx.lineWidth = 2 * zoom;
+        ctx.strokeStyle = front ? copper : "#89502a";
+        ctx.stroke();
+        if (front) {
+          ctx.beginPath();
+          ctx.ellipse(
+            coilX,
+            y - 0.55 * zoom,
+            r,
+            r * ISO_Y_RATIO,
+            0,
+            0.15,
+            Math.PI - 0.15
+          );
+          ctx.lineWidth = 0.65 * zoom;
+          ctx.strokeStyle = "#ffe8a5";
+          ctx.stroke();
+        }
+      };
+      const copper = ctx.createLinearGradient(
+        coilX - scPillarW,
+        0,
+        coilX + scPillarW,
+        0
+      );
+      copper.addColorStop(0, "#9d5422");
+      copper.addColorStop(0.42, "#ffbe65");
+      copper.addColorStop(1, "#92511f");
+      for (let turn = 0; turn < miniCoilTurns; turn++) {
+        winding(turn, false);
       }
 
       // Isometric pillar - left face
@@ -1026,53 +1091,8 @@ export function renderLabTower(
       ctx.closePath();
       ctx.fill();
 
-      // Pass 2: Front halves of coil rings (in front of pillar)
-      for (let mc = 0; mc < miniCoilTurns; mc++) {
-        const mcY =
-          coilBaseY - (mc / miniCoilTurns) * sideCoilHeight * 0.8 - 4 * zoom;
-        const mcRadius = (5.5 - mc * 0.4) * zoom;
-        ctx.fillStyle = "rgb(80, 50, 25)";
-        ctx.beginPath();
-        ctx.ellipse(
-          coilX,
-          mcY + 1 * zoom,
-          mcRadius,
-          mcRadius * 0.5,
-          0,
-          0,
-          Math.PI
-        );
-        ctx.closePath();
-        ctx.fill();
-        const sGrad = ctx.createLinearGradient(
-          coilX - mcRadius,
-          mcY,
-          coilX + mcRadius,
-          mcY
-        );
-        sGrad.addColorStop(0, "rgb(120, 75, 35)");
-        sGrad.addColorStop(0.3, "rgb(180, 120, 55)");
-        sGrad.addColorStop(0.5, "rgb(220, 160, 80)");
-        sGrad.addColorStop(0.7, "rgb(180, 120, 55)");
-        sGrad.addColorStop(1, "rgb(120, 75, 35)");
-        ctx.fillStyle = sGrad;
-        ctx.beginPath();
-        ctx.ellipse(coilX, mcY, mcRadius, mcRadius * 0.5, 0, 0, Math.PI);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = "rgba(255, 200, 120, 0.7)";
-        ctx.lineWidth = 1.2 * zoom;
-        ctx.beginPath();
-        ctx.ellipse(
-          coilX,
-          mcY - 0.6 * zoom,
-          mcRadius * 0.85,
-          mcRadius * 0.4,
-          0,
-          0.15,
-          Math.PI - 0.15
-        );
-        ctx.stroke();
+      for (let turn = 0; turn < miniCoilTurns; turn++) {
+        winding(turn, true);
       }
 
       // Mini coil orb
@@ -1212,41 +1232,6 @@ export function renderLabTower(
         ctx.lineWidth = 0.6 * zoom;
         ctx.stroke();
       }
-    }
-
-    // Rotating plasma field around main tower
-    for (let ring = 0; ring < 2; ring++) {
-      const ringAngle = time * 2 + ring * Math.PI;
-      const ringRadius = w * (0.7 + ring * 0.15);
-      const ringAlpha = 0.25 + Math.sin(time * 4 + ring) * 0.15;
-
-      ctx.strokeStyle = `rgba(${eRPlasma}, ${ringAlpha})`;
-      ctx.lineWidth = 1.5 * zoom;
-      ctx.beginPath();
-      ctx.ellipse(
-        screenPos.x,
-        screenPos.y - h * 0.5,
-        ringRadius,
-        ringRadius * 0.35,
-        ringAngle,
-        0,
-        Math.PI * 2
-      );
-      ctx.stroke();
-    }
-
-    // Energy particles around main structure
-    for (let p = 0; p < 8; p++) {
-      const particleAngle = time * 3 + p * ((Math.PI * 2) / 8);
-      const particleDist = w * 0.6 + Math.sin(time * 5 + p) * 5 * zoom;
-      const particleY = screenPos.y - h * 0.5;
-      const px = screenPos.x + Math.cos(particleAngle) * particleDist;
-      const py = particleY + Math.sin(particleAngle) * particleDist * 0.35;
-
-      ctx.fillStyle = `rgba(${partRgb}, ${0.4 + Math.sin(time * 8 + p) * 0.3})`;
-      ctx.beginPath();
-      ctx.arc(px, py, 2 * zoom, 0, Math.PI * 2);
-      ctx.fill();
     }
   }
 

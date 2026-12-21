@@ -8,7 +8,6 @@ import {
 } from "../isoFlush";
 import { getBarracksBuildingPalette } from "./barracksTheme";
 import { getSentinelPalette, SENTINEL_METAL } from "./sentinelTheme";
-import type { SentinelPalette } from "./sentinelTheme";
 import { drawActiveVaultBuilding } from "./vaultBuilding";
 
 function drawShadedIsoBox(
@@ -295,10 +294,11 @@ function drawFlushRuneOnFace(
 function drawEldritchShrineBuilding(
   ctx: CanvasRenderingContext2D,
   s: number,
-  time: number
+  time: number,
+  portrait: boolean
 ): void {
-  const healCycle = Date.now() % 5000;
-  const isHealing = healCycle < 1200;
+  const healCycle = (time * 1000) % 5000;
+  const isHealing = !portrait && healCycle < 1200;
   const pulse = Math.sin(time * 2.7) * 0.5 + 0.5;
   const S = SHRINE_STONE;
   const s2 = s * 1.1;
@@ -909,6 +909,71 @@ function drawEldritchShrineBuilding(
 
   // ── SACRED FLAME ──
   const flameBaseY = rimTopY - rimW * tanA - 2 * s2;
+  const drawRunestones = (front: boolean) => {
+    // ── FLOATING RUNESTONES ──
+    for (let i = 0; i < 6; i++) {
+      const orbitAngle = time * 0.5 + (i * Math.PI * 2) / 6;
+      if (Math.sin(orbitAngle) >= 0 !== front) {
+        continue;
+      }
+      ctx.save();
+      const orbitRadius = 30 * s2;
+      const bob = Math.sin(time * 2.2 + i * 1.1) * 6 * s2;
+      const rx = Math.cos(orbitAngle) * orbitRadius;
+      const ry = flameBaseY - 8 * s2 + Math.sin(orbitAngle) * 10 * s2 + bob;
+
+      ctx.translate(rx, ry);
+
+      const stoneW = (4 + Math.sin(i * 2.1) * 1) * s2;
+      const stoneD = (3 + Math.sin(i * 1.7) * 0.8) * s2;
+      const stoneH = (8 + Math.sin(i * 2.5) * 2) * s2;
+
+      // Runestone as proper isometric prism
+      drawIsoPillar(
+        ctx,
+        0,
+        0,
+        stoneW,
+        stoneD,
+        stoneH,
+        S.darkest,
+        S.mid,
+        S.light,
+        tanA
+      );
+
+      // Rune inscription glow on the front edge
+      const runeGlow = isHealing ? 1 : 0.4 + Math.sin(time * 4 + i) * 0.3;
+      ctx.shadowBlur = (isHealing ? 10 : 5) * s2;
+      ctx.shadowColor = S.jade;
+      ctx.strokeStyle = `rgba(${S.jadeBright}, ${runeGlow})`;
+      ctx.lineWidth = 1.3 * s2;
+
+      const midH2 = -stoneH * 0.5;
+      ctx.beginPath();
+      if (i % 3 === 0) {
+        ctx.moveTo(0, midH2 - stoneH * 0.25);
+        ctx.lineTo(0, midH2 + stoneH * 0.25);
+        ctx.moveTo(-stoneW * 0.3, midH2);
+        ctx.lineTo(stoneW * 0.3, midH2);
+      } else if (i % 3 === 1) {
+        ctx.moveTo(-stoneW * 0.25, midH2 - stoneH * 0.2);
+        ctx.lineTo(stoneW * 0.25, midH2 + stoneH * 0.2);
+        ctx.moveTo(stoneW * 0.25, midH2 - stoneH * 0.2);
+        ctx.lineTo(-stoneW * 0.25, midH2 + stoneH * 0.2);
+      } else {
+        ctx.moveTo(0, midH2 - stoneH * 0.25);
+        ctx.lineTo(-stoneW * 0.3, midH2 + stoneH * 0.15);
+        ctx.lineTo(stoneW * 0.3, midH2 + stoneH * 0.15);
+        ctx.closePath();
+      }
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      ctx.restore();
+    }
+  };
+  drawRunestones(false);
   const flamePulse = 0.85 + Math.sin(time * 10) * 0.15;
   const flameSize = (isHealing ? 26 : 20) * s2 * flamePulse;
 
@@ -978,65 +1043,7 @@ function drawEldritchShrineBuilding(
   ctx.arc(0, flameBaseY, flameSize * 0.6, 0, Math.PI * 2);
   ctx.fill();
 
-  // ── FLOATING RUNESTONES ──
-  for (let i = 0; i < 6; i++) {
-    ctx.save();
-    const orbitAngle = time * 0.5 + (i * Math.PI * 2) / 6;
-    const orbitRadius = 30 * s2;
-    const bob = Math.sin(time * 2.2 + i * 1.1) * 6 * s2;
-    const rx = Math.cos(orbitAngle) * orbitRadius;
-    const ry = flameBaseY - 8 * s2 + Math.sin(orbitAngle) * 10 * s2 + bob;
-
-    ctx.translate(rx, ry);
-
-    const stoneW = (4 + Math.sin(i * 2.1) * 1) * s2;
-    const stoneD = (3 + Math.sin(i * 1.7) * 0.8) * s2;
-    const stoneH = (8 + Math.sin(i * 2.5) * 2) * s2;
-
-    // Runestone as proper isometric prism
-    drawIsoPillar(
-      ctx,
-      0,
-      0,
-      stoneW,
-      stoneD,
-      stoneH,
-      S.darkest,
-      S.mid,
-      S.light,
-      tanA
-    );
-
-    // Rune inscription glow on the front edge
-    const runeGlow = isHealing ? 1 : 0.4 + Math.sin(time * 4 + i) * 0.3;
-    ctx.shadowBlur = (isHealing ? 10 : 5) * s2;
-    ctx.shadowColor = S.jade;
-    ctx.strokeStyle = `rgba(${S.jadeBright}, ${runeGlow})`;
-    ctx.lineWidth = 1.3 * s2;
-
-    const midH2 = -stoneH * 0.5;
-    ctx.beginPath();
-    if (i % 3 === 0) {
-      ctx.moveTo(0, midH2 - stoneH * 0.25);
-      ctx.lineTo(0, midH2 + stoneH * 0.25);
-      ctx.moveTo(-stoneW * 0.3, midH2);
-      ctx.lineTo(stoneW * 0.3, midH2);
-    } else if (i % 3 === 1) {
-      ctx.moveTo(-stoneW * 0.25, midH2 - stoneH * 0.2);
-      ctx.lineTo(stoneW * 0.25, midH2 + stoneH * 0.2);
-      ctx.moveTo(stoneW * 0.25, midH2 - stoneH * 0.2);
-      ctx.lineTo(-stoneW * 0.25, midH2 + stoneH * 0.2);
-    } else {
-      ctx.moveTo(0, midH2 - stoneH * 0.25);
-      ctx.lineTo(-stoneW * 0.3, midH2 + stoneH * 0.15);
-      ctx.lineTo(stoneW * 0.3, midH2 + stoneH * 0.15);
-      ctx.closePath();
-    }
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-
-    ctx.restore();
-  }
+  drawRunestones(true);
 
   // ── AMBIENT PARTICLES ──
   for (let p = 0; p < 10; p++) {
@@ -1263,7 +1270,51 @@ function drawChronoRelayBuilding(
     ctx.restore();
   };
 
-  // Back half goes first so the crystal can occlude it naturally.
+  const drawChronoOrbit = (front: boolean) => {
+    ctx.save();
+    // Rune belt around base
+    ctx.font = `bold ${7.4 * s2}px serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + time * 0.18;
+      if (Math.sin(a) >= 0 !== front) {
+        continue;
+      }
+      const rx = Math.cos(a) * 30 * s2;
+      const ry = Math.sin(a) * 15 * s2 + railY;
+      const flicker =
+        0.28 + Math.sin(time * 2.2 + i * 0.9) * 0.2 + power * 0.22;
+      ctx.fillStyle = `rgba(${glowRgb}, ${Math.max(0.1, flicker)})`;
+      ctx.fillText(runes[i % runes.length], rx, ry);
+    }
+
+    // Floating chrono fragments
+    const fragmentCount = 7 + stage * 2;
+    for (let i = 0; i < fragmentCount; i++) {
+      const a =
+        (i / fragmentCount) * Math.PI * 2 + time * (0.65 + stage * 0.22);
+      if (Math.sin(a) >= 0 !== front) {
+        continue;
+      }
+      const rX = Math.cos(a) * (26 + stage * 3) * s2;
+      const rY = Math.sin(a) * (11 + stage * 1.4) * s2;
+      const y = crystalTopY + 30 * s2 + rY;
+      const h = (4 + (i % 3)) * s2;
+      ctx.fillStyle = `rgba(${glowRgb}, ${0.42 + pulse * 0.35})`;
+      ctx.beginPath();
+      ctx.moveTo(rX, y - h);
+      ctx.lineTo(rX - 2.4 * s2, y);
+      ctx.lineTo(rX, y + h);
+      ctx.lineTo(rX + 2.4 * s2, y);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.restore();
+  };
+  drawChronoOrbit(false);
+
   drawChronoRail(false);
 
   // Clock face
@@ -1322,17 +1373,14 @@ function drawChronoRelayBuilding(
   // Isometric diamond vertices at each level (same convention as base body)
   const bF = { x: 0, y: crystalBaseY };
   const bL = { x: -crystalW, y: crystalBaseY - crystalW * tanA };
-  const bB = { x: 0, y: crystalBaseY - 2 * crystalW * tanA };
   const bR = { x: crystalW, y: crystalBaseY - crystalW * tanA };
 
   const mF = { x: 0, y: midCY };
   const mL = { x: -midCW, y: midCY - midCW * tanA };
-  const mB = { x: 0, y: midCY - 2 * midCW * tanA };
   const mR = { x: midCW, y: midCY - midCW * tanA };
 
   const tF = { x: 0, y: tapCY };
   const tL = { x: -tapCW, y: tapCY - tapCW * tanA };
-  const tB = { x: 0, y: tapCY - 2 * tapCW * tanA };
   const tR = { x: tapCW, y: tapCY - tapCW * tanA };
 
   const apx = { x: 0, y: crystalTopY };
@@ -1417,30 +1465,7 @@ function drawChronoRelayBuilding(
   ctx.closePath();
   ctx.fill();
 
-  // === MID-LEVEL TOP DIAMOND (widest belt ring) ===
-  cg = ctx.createLinearGradient(mL.x, mL.y, mR.x, mR.y);
-  cg.addColorStop(0, `hsl(${hue + 4}, 68%, 52%)`);
-  cg.addColorStop(0.5, `hsl(${hue + 16}, 82%, 66%)`);
-  cg.addColorStop(1, `hsl(${hue + 28}, 90%, 76%)`);
-  ctx.fillStyle = cg;
-  ctx.beginPath();
-  ctx.moveTo(mF.x, mF.y);
-  ctx.lineTo(mL.x, mL.y);
-  ctx.lineTo(mB.x, mB.y);
-  ctx.lineTo(mR.x, mR.y);
-  ctx.closePath();
-  ctx.fill();
-
-  // === TAPER-LEVEL TOP DIAMOND ===
-  ctx.fillStyle = `hsl(${hue + 20}, 86%, 72%)`;
-  ctx.beginPath();
-  ctx.moveTo(tF.x, tF.y);
-  ctx.lineTo(tL.x, tL.y);
-  ctx.lineTo(tB.x, tB.y);
-  ctx.lineTo(tR.x, tR.y);
-  ctx.closePath();
-  ctx.fill();
-
+  // The waist and taper are shared edges, not exposed horizontal faces.
   // === APEX CAP (tiny bright diamond) ===
   const apxCW = 2.5 * s2;
   ctx.fillStyle = `hsl(${hue + 32}, 96%, 88%)`;
@@ -1476,32 +1501,26 @@ function drawChronoRelayBuilding(
   ctx.lineTo(tR.x, tR.y);
   ctx.lineTo(apx.x, apx.y);
   ctx.stroke();
-  // Horizontal diamond rings
+  // Highlight only the near edges of the continuous facets.
   ctx.strokeStyle = `rgba(${glowRgb}, ${0.25 + pulse * 0.15})`;
   ctx.lineWidth = 1 * s2;
   // Base ring
   ctx.beginPath();
-  ctx.moveTo(bF.x, bF.y);
-  ctx.lineTo(bL.x, bL.y);
-  ctx.lineTo(bB.x, bB.y);
+  ctx.moveTo(bL.x, bL.y);
+  ctx.lineTo(bF.x, bF.y);
   ctx.lineTo(bR.x, bR.y);
-  ctx.closePath();
   ctx.stroke();
   // Mid ring
   ctx.beginPath();
-  ctx.moveTo(mF.x, mF.y);
-  ctx.lineTo(mL.x, mL.y);
-  ctx.lineTo(mB.x, mB.y);
+  ctx.moveTo(mL.x, mL.y);
+  ctx.lineTo(mF.x, mF.y);
   ctx.lineTo(mR.x, mR.y);
-  ctx.closePath();
   ctx.stroke();
   // Taper ring
   ctx.beginPath();
-  ctx.moveTo(tF.x, tF.y);
-  ctx.lineTo(tL.x, tL.y);
-  ctx.lineTo(tB.x, tB.y);
+  ctx.moveTo(tL.x, tL.y);
+  ctx.lineTo(tF.x, tF.y);
   ctx.lineTo(tR.x, tR.y);
-  ctx.closePath();
   ctx.stroke();
 
   // === SPECULAR HIGHLIGHTS ===
@@ -1587,36 +1606,7 @@ function drawChronoRelayBuilding(
   // Front half on top sells the 3D railing depth.
   drawChronoRail(true);
 
-  // Rune belt around base
-  ctx.font = `bold ${7.4 * s2}px serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2 + time * 0.18;
-    const rx = Math.cos(a) * 30 * s2;
-    const ry = Math.sin(a) * 15 * s2 + railY;
-    const flicker = 0.28 + Math.sin(time * 2.2 + i * 0.9) * 0.2 + power * 0.22;
-    ctx.fillStyle = `rgba(${glowRgb}, ${Math.max(0.1, flicker)})`;
-    ctx.fillText(runes[i % runes.length], rx, ry);
-  }
-
-  // Floating chrono fragments
-  const fragmentCount = 7 + stage * 2;
-  for (let i = 0; i < fragmentCount; i++) {
-    const a = (i / fragmentCount) * Math.PI * 2 + time * (0.65 + stage * 0.22);
-    const rX = Math.cos(a) * (26 + stage * 3) * s2;
-    const rY = Math.sin(a) * (11 + stage * 1.4) * s2;
-    const y = crystalTopY + 30 * s2 + rY;
-    const h = (4 + (i % 3)) * s2;
-    ctx.fillStyle = `rgba(${glowRgb}, ${0.42 + pulse * 0.35})`;
-    ctx.beginPath();
-    ctx.moveTo(rX, y - h);
-    ctx.lineTo(rX - 2.4 * s2, y);
-    ctx.lineTo(rX, y + h);
-    ctx.lineTo(rX + 2.4 * s2, y);
-    ctx.closePath();
-    ctx.fill();
-  }
+  drawChronoOrbit(true);
 
   // Power-up arcs
   if (stage >= 1) {
@@ -1650,7 +1640,7 @@ function drawSentinelNexusBuilding(
   time: number,
   chargeProgress: number,
   warmupProgress: number,
-  palette: SentinelPalette
+  palette: ReturnType<typeof getSentinelPalette>
 ): void {
   const charge = Math.max(0, Math.min(1, chargeProgress));
   const wu = Math.max(0, Math.min(1, warmupProgress));
@@ -2397,50 +2387,47 @@ function drawSentinelNexusBuilding(
   // === TURRET CAP - splits open during warmup ===
   const capY = towerBaseY - towerH;
   const capSplit = wuCapOpen * 8 * s2;
-  // Left half of cap
-  ctx.save();
-  ctx.translate(-capSplit, 0);
-  drawShadedIsoBox(
-    ctx,
-    capY,
-    capW * 0.52,
-    capH,
-    M.darkest,
-    M.dark,
-    M.mid,
-    M.light,
-    M.lightest
-  );
-  ctx.restore();
-  // Right half of cap
-  ctx.save();
-  ctx.translate(capSplit, 0);
-  drawShadedIsoBox(
-    ctx,
-    capY,
-    capW * 0.52,
-    capH,
-    M.darkest,
-    M.dark,
-    M.mid,
-    M.light,
-    M.lightest
-  );
-  ctx.restore();
-
-  // Battlements also split
-  const merlonCount = 8;
-  for (let i = 0; i < merlonCount; i++) {
-    const a = (i / merlonCount) * Math.PI * 2;
-    const splitOffset = Math.cos(a) < 0 ? -capSplit : capSplit;
-    const mx = Math.cos(a) * capW * 0.82 + splitOffset;
-    const my = capY - capH - capW * tanA + Math.sin(a) * capW * 0.41;
-    const mw = 2.5 * s2;
-    const mh = 3.5 * s2;
-    ctx.fillStyle = Math.sin(a) < 0 ? M.mid : M.light;
-    ctx.fillRect(mx - mw / 2, my - mh, mw, mh);
-    ctx.fillStyle = M.highlight;
-    ctx.fillRect(mx - mw / 2, my - mh, mw, 1.2 * s2);
+  // Each half owns the matching half of the same diamond. Merlons move
+  // with the lid and sit on the actual edges, not a circumscribed ellipse.
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.translate(side * capSplit, 0);
+    ctx.scale(side, 1);
+    ctx.beginPath();
+    ctx.moveTo(0, capY);
+    ctx.lineTo(capW, capY - capW * tanA);
+    ctx.lineTo(capW, capY - capW * tanA - capH);
+    ctx.lineTo(0, capY - capH);
+    ctx.closePath();
+    ctx.fillStyle = side < 0 ? M.dark : M.mid;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0, capY - capH);
+    ctx.lineTo(capW, capY - capH - capW * tanA);
+    ctx.lineTo(0, capY - capH - 2 * capW * tanA);
+    ctx.closePath();
+    ctx.fillStyle = M.light;
+    ctx.fill();
+    for (const edge of [-1, 1]) {
+      for (const fraction of [0.23, 0.68]) {
+        const mx = capW * fraction;
+        const my =
+          capY - capH - capW * tanA + edge * (capW - mx - 2 * s2) * tanA;
+        drawIsoPillar(
+          ctx,
+          mx,
+          my,
+          1.9 * s2,
+          1.9 * s2,
+          3.5 * s2,
+          M.dark,
+          M.mid,
+          M.highlight,
+          tanA
+        );
+      }
+    }
+    ctx.restore();
   }
 
   // === SHIELD DOME - expands during warmup ===
@@ -2487,35 +2474,108 @@ function drawSentinelNexusBuilding(
   const coreY =
     crystalHiddenY + (crystalRestY - crystalHiddenY) * wuCrystalRise;
 
+  const drawDrones = (front: boolean) => {
+    // === ORBITING DRONES - deploy outward during ringDeploy ===
+    if (wuRingDeploy > 0.15) {
+      const droneSpd = (0.6 + charge * 2) * wuRingDeploy;
+      const droneOrbitR = 30 * s2 * wuRingDeploy;
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + time * (droneSpd + i * 0.04);
+        if (Math.sin(a) >= 0 !== front) {
+          continue;
+        }
+        const x = Math.cos(a) * droneOrbitR;
+        const y = coreY + 12 * s2 + Math.sin(a) * 12 * s2 * wuRingDeploy;
+        const sz = (4.4 + (i % 2) * 1.3) * s2 * wuRingDeploy;
+        const tetherG = ctx.createLinearGradient(0, coreY, x, y);
+        tetherG.addColorStop(
+          0,
+          `rgba(${glowRgb}, ${(0.08 + charge * 0.25) * wuRingDeploy})`
+        );
+        tetherG.addColorStop(
+          1,
+          `rgba(${glowRgb}, ${(0.02 + charge * 0.1) * wuRingDeploy})`
+        );
+        ctx.strokeStyle = tetherG;
+        ctx.lineWidth = 0.7 * s2;
+        ctx.beginPath();
+        ctx.moveTo(0, coreY);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.fillStyle = `rgba(${glowRgb}, ${(0.35 + charge * 0.4 + readyFlash) * wuRingDeploy})`;
+        ctx.beginPath();
+        ctx.moveTo(x, y - sz);
+        ctx.lineTo(x - 2.2 * s2, y);
+        ctx.lineTo(x, y + sz);
+        ctx.lineTo(x + 2.2 * s2, y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = `rgba(${glowRgb}, ${(0.25 + charge * 0.45) * wuRingDeploy})`;
+        ctx.lineWidth = 1.1 * s2;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(
+          x + Math.cos(a + 0.7) * 7 * s2,
+          y + Math.sin(a + 0.7) * 4 * s2
+        );
+        ctx.stroke();
+        ctx.fillStyle = `rgba(${hotRgb}, ${(0.15 + charge * 0.3 + readyFlash * 0.2) * wuRingDeploy})`;
+        ctx.beginPath();
+        ctx.arc(x, y, 2 * s2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  };
+  drawDrones(false);
+
   // === GIMBAL HOUSING - unfolds with ringDeploy ===
   const gimbalR = 16 * s2;
   const gimbalAngle = time * (0.5 + charge * 1.8);
   const gimbalScale = wuRingDeploy;
 
-  if (gimbalScale > 0.05) {
-    // Gimbal outer ring (back half)
+  // Rotation moves details around the ring, never the depth split.
+  const drawGimbal = (front: boolean) => {
+    if (gimbalScale <= 0.05) {
+      return;
+    }
+    const start = front ? 0 : Math.PI;
+    const radius = gimbalR - 3 * s2;
     ctx.save();
     ctx.translate(0, coreY + 5 * s2);
     ctx.scale(gimbalScale, ISO_Y_RATIO * gimbalScale);
-    ctx.strokeStyle = `rgba(100, 104, 112, ${(0.5 + charge * 0.3) * gimbalScale})`;
+    const metal = front ? "120, 124, 132" : "100, 104, 112";
+    ctx.strokeStyle = `rgba(${metal}, ${(0.5 + charge * 0.3) * gimbalScale})`;
     ctx.lineWidth = 2.5 * s2;
     ctx.beginPath();
-    ctx.arc(0, 0, gimbalR + 2 * s2, Math.PI, Math.PI * 2);
+    ctx.arc(0, 0, gimbalR + 2 * s2, start, start + Math.PI);
     ctx.stroke();
-    ctx.restore();
-
-    // Gimbal inner ring (back half)
-    ctx.save();
-    ctx.translate(0, coreY + 5 * s2);
-    ctx.scale(gimbalScale, ISO_Y_RATIO * gimbalScale);
-    ctx.rotate(gimbalAngle * gimbalScale);
-    ctx.strokeStyle = `rgba(${glowRgb}, ${(0.3 + charge * 0.4) * gimbalScale})`;
+    const alpha = front
+      ? 0.35 + charge * 0.45 + readyFlash
+      : 0.3 + charge * 0.4;
+    ctx.strokeStyle = `rgba(${glowRgb}, ${alpha * gimbalScale})`;
     ctx.lineWidth = 2 * s2;
     ctx.beginPath();
-    ctx.arc(0, 0, gimbalR - 3 * s2, Math.PI, Math.PI * 2);
+    ctx.arc(0, 0, radius, start, start + Math.PI);
     ctx.stroke();
+    ctx.fillStyle = `rgba(${hotRgb}, ${(0.3 + charge * 0.4 + readyFlash) * gimbalScale})`;
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2 + gimbalAngle * gimbalScale;
+      if (Math.sin(a) >= 0 !== front) {
+        continue;
+      }
+      ctx.beginPath();
+      ctx.arc(
+        Math.cos(a) * radius,
+        Math.sin(a) * radius,
+        1.5 * s2,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+    }
     ctx.restore();
-  }
+  };
+  drawGimbal(false);
 
   // Guidance rings (back half) - deploy with ringDeploy
   const drawGuidanceRings = (frontHalf: boolean): void => {
@@ -2530,7 +2590,8 @@ function drawSentinelNexusBuilding(
     const ringSpd = (0.7 + charge * 3) * wuRingDeploy;
     for (let i = 0; i < 2; i++) {
       ctx.save();
-      ctx.rotate((i === 0 ? 1 : -1) * time * (ringSpd + i * 0.25));
+      const phase = (i === 0 ? 1 : -1) * time * (ringSpd + i * 0.25);
+      ctx.lineDashOffset = (arcStart - phase) * (29 - i * 9) * s2;
       ctx.strokeStyle = `rgba(${glowRgb}, ${(0.25 + charge * 0.45 + readyFlash) * wuRingDeploy})`;
       ctx.lineWidth = (2.4 - i * 0.5) * s2;
       ctx.setLineDash([(10 + i * 3) * s2, (7 + i * 2) * s2]);
@@ -2547,8 +2608,21 @@ function drawSentinelNexusBuilding(
 
   // === ISOMETRIC HEXAGONAL CRYSTAL — proper 3D faceted prism ===
   if (wuCrystalRise > 0.05) {
+    ctx.save();
+    if (wuCrystalRise < 1) {
+      // Only the portion above the near lip has emerged from the housing.
+      const lip = capY - capH;
+      ctx.beginPath();
+      ctx.moveTo(-capW, lip - 48 * s2);
+      ctx.lineTo(-capW, lip - capW * tanA);
+      ctx.lineTo(0, lip);
+      ctx.lineTo(capW, lip - capW * tanA);
+      ctx.lineTo(capW, lip - 48 * s2);
+      ctx.closePath();
+      ctx.clip();
+    }
     const crystalAlpha = Math.min(1, wuCrystalRise * 1.5);
-    ctx.globalAlpha = crystalAlpha;
+    ctx.globalAlpha *= crystalAlpha;
 
     // Hexagonal prism crystal in 2:1 isometric.
     // 6 vertices on top, 6 on bottom, pointed tip above, pointed base below.
@@ -2560,7 +2634,7 @@ function drawSentinelNexusBuilding(
 
     // Hex vertices (top ring) — 6 points of a flat-top hex projected isometrically
     const hexPts = Array.from({ length: 6 }, (_, i) => {
-      const a = (i / 6) * Math.PI * 2 - Math.PI / 6;
+      const a = (i / 6) * Math.PI * 2;
       return { x: Math.cos(a) * cW, y: Math.sin(a) * cW * isoSq };
     });
 
@@ -2702,26 +2776,28 @@ function drawSentinelNexusBuilding(
       ctx.fill();
     }
 
-    // Edge wireframe for facet definition
+    // Only trace the near facets; the back faces already tint the crystal.
     ctx.strokeStyle = `rgba(${Math.min(255, cR + 80)}, ${Math.min(255, cG + 70)}, ${Math.min(255, cB + 60)}, ${edgeAlpha})`;
     ctx.lineWidth = 0.7 * s2;
-    for (let i = 0; i < 6; i++) {
-      const ni = (i + 1) % 6;
+    for (let i = 0; i <= 3; i++) {
+      const ni = i + 1;
       // Body vertical edges
       ctx.beginPath();
       ctx.moveTo(hexPts[i].x, bodyTop + hexPts[i].y);
       ctx.lineTo(hexPts[i].x, bodyBot + hexPts[i].y);
       ctx.stroke();
-      // Top edges
-      ctx.beginPath();
-      ctx.moveTo(hexPts[i].x, bodyTop + hexPts[i].y);
-      ctx.lineTo(hexPts[ni].x, bodyTop + hexPts[ni].y);
-      ctx.stroke();
-      // Bottom edges
-      ctx.beginPath();
-      ctx.moveTo(hexPts[i].x, bodyBot + hexPts[i].y);
-      ctx.lineTo(hexPts[ni].x, bodyBot + hexPts[ni].y);
-      ctx.stroke();
+      if (i < 3) {
+        // Top edges
+        ctx.beginPath();
+        ctx.moveTo(hexPts[i].x, bodyTop + hexPts[i].y);
+        ctx.lineTo(hexPts[ni].x, bodyTop + hexPts[ni].y);
+        ctx.stroke();
+        // Bottom edges
+        ctx.beginPath();
+        ctx.moveTo(hexPts[i].x, bodyBot + hexPts[i].y);
+        ctx.lineTo(hexPts[ni].x, bodyBot + hexPts[ni].y);
+        ctx.stroke();
+      }
       // Tip ridges
       ctx.beginPath();
       ctx.moveTo(hexPts[i].x, bodyTop + hexPts[i].y);
@@ -2791,42 +2867,10 @@ function drawSentinelNexusBuilding(
     ctx.arc(0, coreY + 1.5 * s2, (2 + charge * 1) * s2, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.globalAlpha = 1;
-  }
-
-  // Gimbal front halves
-  if (gimbalScale > 0.05) {
-    ctx.save();
-    ctx.translate(0, coreY + 5 * s2);
-    ctx.scale(gimbalScale, ISO_Y_RATIO * gimbalScale);
-    ctx.strokeStyle = `rgba(120, 124, 132, ${(0.5 + charge * 0.3) * gimbalScale})`;
-    ctx.lineWidth = 2.5 * s2;
-    ctx.beginPath();
-    ctx.arc(0, 0, gimbalR + 2 * s2, 0, Math.PI);
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.save();
-    ctx.translate(0, coreY + 5 * s2);
-    ctx.scale(gimbalScale, ISO_Y_RATIO * gimbalScale);
-    ctx.rotate(gimbalAngle * gimbalScale);
-    ctx.strokeStyle = `rgba(${glowRgb}, ${(0.35 + charge * 0.45 + readyFlash) * gimbalScale})`;
-    ctx.lineWidth = 2 * s2;
-    ctx.beginPath();
-    ctx.arc(0, 0, gimbalR - 3 * s2, 0, Math.PI);
-    ctx.stroke();
-    for (let ch = 0; ch < 4; ch++) {
-      const cha = (ch / 4) * Math.PI * 2;
-      const cix = Math.cos(cha) * (gimbalR - 3 * s2);
-      const ciy = Math.sin(cha) * (gimbalR - 3 * s2);
-      ctx.fillStyle = `rgba(${hotRgb}, ${(0.3 + charge * 0.4 + readyFlash) * gimbalScale})`;
-      ctx.beginPath();
-      ctx.arc(cix, ciy, 1.5 * s2, 0, Math.PI * 2);
-      ctx.fill();
-    }
     ctx.restore();
   }
 
+  drawGimbal(true);
   drawGuidanceRings(true);
 
   // === ASSEMBLING FRAGMENTS - deploy from far away during warmup ===
@@ -2848,53 +2892,7 @@ function drawSentinelNexusBuilding(
     }
   }
 
-  // === ORBITING DRONES - deploy outward during ringDeploy ===
-  if (wuRingDeploy > 0.15) {
-    const droneSpd = (0.6 + charge * 2) * wuRingDeploy;
-    const droneOrbitR = 30 * s2 * wuRingDeploy;
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI * 2 + time * (droneSpd + i * 0.04);
-      const x = Math.cos(a) * droneOrbitR;
-      const y = coreY + 12 * s2 + Math.sin(a) * 12 * s2 * wuRingDeploy;
-      const sz = (4.4 + (i % 2) * 1.3) * s2 * wuRingDeploy;
-      const tetherG = ctx.createLinearGradient(0, coreY, x, y);
-      tetherG.addColorStop(
-        0,
-        `rgba(${glowRgb}, ${(0.08 + charge * 0.25) * wuRingDeploy})`
-      );
-      tetherG.addColorStop(
-        1,
-        `rgba(${glowRgb}, ${(0.02 + charge * 0.1) * wuRingDeploy})`
-      );
-      ctx.strokeStyle = tetherG;
-      ctx.lineWidth = 0.7 * s2;
-      ctx.beginPath();
-      ctx.moveTo(0, coreY);
-      ctx.lineTo(x, y);
-      ctx.stroke();
-      ctx.fillStyle = `rgba(${glowRgb}, ${(0.35 + charge * 0.4 + readyFlash) * wuRingDeploy})`;
-      ctx.beginPath();
-      ctx.moveTo(x, y - sz);
-      ctx.lineTo(x - 2.2 * s2, y);
-      ctx.lineTo(x, y + sz);
-      ctx.lineTo(x + 2.2 * s2, y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = `rgba(${glowRgb}, ${(0.25 + charge * 0.45) * wuRingDeploy})`;
-      ctx.lineWidth = 1.1 * s2;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(
-        x + Math.cos(a + 0.7) * 7 * s2,
-        y + Math.sin(a + 0.7) * 4 * s2
-      );
-      ctx.stroke();
-      ctx.fillStyle = `rgba(${hotRgb}, ${(0.15 + charge * 0.3 + readyFlash * 0.2) * wuRingDeploy})`;
-      ctx.beginPath();
-      ctx.arc(x, y, 2 * s2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
+  drawDrones(true);
 
   // === SWEEP BEAM - only active once fully warmed up ===
   if (wu > 0.8) {
@@ -3807,7 +3805,7 @@ function drawSunforgeOrreryBuilding(
     ctx.save();
     ctx.translate(0, armCY);
     ctx.scale(ringScale, ISO_Y_RATIO * ringScale);
-    ctx.rotate(time * speed + tilt);
+    const phase = time * speed + tilt;
     const aStart = front ? 0 : Math.PI;
     const aEnd = front ? Math.PI : Math.PI * 2;
     ctx.strokeStyle = `rgba(${glowRgb}, ${(0.35 + charge * 0.45 + readyFlash) * ringScale})`;
@@ -3820,8 +3818,11 @@ function drawSunforgeOrreryBuilding(
     ctx.beginPath();
     ctx.arc(0, 0, effectiveR / ringScale - width * 0.4 * s2, aStart, aEnd);
     ctx.stroke();
-    for (let j = 0; j < 2; j++) {
-      const na = aStart + ((j + 0.5) / 2) * (aEnd - aStart);
+    for (let j = 0; j < 4; j++) {
+      const na = phase + ((j + 0.5) * Math.PI) / 2;
+      if (Math.sin(na) >= 0 !== front) {
+        continue;
+      }
       ctx.fillStyle = `rgba(${Math.min(255, lerpR + 60)}, ${Math.min(255, lerpG + 50)}, ${Math.min(255, lerpB + 40)}, ${(0.4 + charge * 0.4) * ringScale})`;
       ctx.beginPath();
       ctx.arc(
@@ -4281,24 +4282,24 @@ function drawSunforgeOrreryBuilding(
 
 // Per-type sprite scale overrides (multiplied with base zoom)
 const SPECIAL_SPRITE_SCALE: Partial<Record<string, number>> = {
-  barracks: 1.3,
-  beacon: 0.9,
+  barracks: 1.08,
+  beacon: 0.85,
   chrono_relay: 1.3,
   sentinel_nexus: 1.3,
-  shrine: 1.5,
-  sunforge_orrery: 1.3,
-  vault: 1.2,
+  shrine: 1.29,
+  sunforge_orrery: 1.2,
+  vault: 1.24,
 };
 
 // Per-type Y position multiplier (fraction of canvas size for the anchor point)
 const SPECIAL_SPRITE_Y_MULT: Partial<Record<string, number>> = {
   barracks: 0.82,
-  beacon: 0.82,
+  beacon: 0.81,
   chrono_relay: 0.72,
   sentinel_nexus: 0.72,
   shrine: 0.62,
   sunforge_orrery: 0.72,
-  vault: 0.82,
+  vault: 0.76,
 };
 
 export function drawSpecialBuildingSprite(
@@ -4313,7 +4314,21 @@ export function drawSpecialBuildingSprite(
   const yMult = SPECIAL_SPRITE_Y_MULT[type] ?? 0.62;
   const zoom = (size / 72) * typeScale;
   const adjustedY = cy * (yMult / 0.62);
-  renderSpecialBuilding(ctx, cx, adjustedY, zoom, type, 100, 100, 0, 3, 0.5, 1);
+  renderSpecialBuilding(
+    ctx,
+    cx,
+    adjustedY,
+    zoom,
+    type,
+    undefined,
+    null,
+    0,
+    3,
+    0.5,
+    1,
+    undefined,
+    time
+  );
 }
 
 export function renderSpecialBuilding(
@@ -4328,10 +4343,12 @@ export function renderSpecialBuilding(
   boostedTowerCount: number = 0,
   chargeProgress: number = 0,
   warmupProgress: number = 1,
-  mapTheme?: MapTheme
+  mapTheme?: MapTheme,
+  portraitTime?: number
 ): void {
   const s = zoom;
-  const time = Date.now() / 1000;
+  const portrait = portraitTime !== undefined;
+  const time = portraitTime ?? Date.now() / 1000;
 
   ctx.save();
   ctx.translate(screenX, screenY);
@@ -4786,6 +4803,68 @@ export function renderSpecialBuilding(
       const topW = 5 * s2; // Width of flat square top
       const topY = baseY - spireH;
 
+      const drawBeaconRings = (front: boolean) => {
+        const ringCount = 1 + powerStage;
+        for (let ring = 0; ring < ringCount; ring++) {
+          ctx.save();
+          const ringY =
+            baseY -
+            25 * s2 -
+            ring * 18 * s2 +
+            Math.sin(time * 1.5 + ring) * 3 * s2;
+          const ringRadius = (16 + ring * 4) * s2;
+          const rotationSpeed = (ring % 2 === 0 ? 1 : -1) * (0.5 + ring * 0.3);
+          const ringRotation = time * rotationSpeed;
+
+          ctx.translate(0, ringY);
+          ctx.scale(1, ISO_Y_RATIO);
+
+          // Ring base (dashed line)
+          const ringAlpha = powerStage === 0 ? 0.15 : 0.25 + basePulse * 0.25;
+          ctx.strokeStyle = `rgba(0, 229, 255, ${ringAlpha * powerIntensity})`;
+          ctx.lineWidth = (1.5 + powerStage * 0.5) * s2;
+          ctx.setLineDash([(6 + powerStage * 2) * s2, (8 - powerStage) * s2]);
+          ctx.beginPath();
+          const start = front ? 0 : Math.PI;
+          ctx.lineDashOffset = (start - ringRotation) * ringRadius;
+          ctx.arc(0, 0, ringRadius, start, start + Math.PI);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Floating runes on ring (stage 1+) - NO SHADOW for performance
+          if (powerStage > 0) {
+            const runesOnRing = 4 + ring * 2;
+            ctx.font = `bold ${(5 + powerStage) * s2}px serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            for (let i = 0; i < runesOnRing; i++) {
+              const runeAngle = (i / runesOnRing) * Math.PI * 2 + ringRotation;
+              if (Math.sin(runeAngle) >= 0 !== front) {
+                continue;
+              }
+              const runeX = Math.cos(runeAngle) * ringRadius;
+              const runeY = Math.sin(runeAngle) * ringRadius;
+              const runeAlpha = 0.6 + Math.sin(time * 4 + i + ring) * 0.3;
+
+              ctx.save();
+              ctx.translate(runeX, runeY);
+              ctx.scale(1, 1 / ISO_Y_RATIO);
+
+              ctx.fillStyle = `rgba(80, 255, 255, ${runeAlpha * powerIntensity})`;
+              ctx.fillText(
+                elderFuthark[(i + ring * 4) % elderFuthark.length],
+                0,
+                0
+              );
+              ctx.restore();
+            }
+          }
+
+          ctx.restore();
+        }
+      };
+      drawBeaconRings(false);
+
       // Spire left face (trapezoid shape - wider at bottom, narrower flat top)
       const spireGradL = ctx.createLinearGradient(-spireW, baseY, 0, topY);
       spireGradL.addColorStop(0, "#1a2a3a");
@@ -4922,61 +5001,7 @@ export function renderSpecialBuilding(
       // =====================================================
       // 5. ORBITAL RUNE RINGS (MORE AT HIGHER STAGES)
       // =====================================================
-      const ringCount = 1 + powerStage;
-      for (let ring = 0; ring < ringCount; ring++) {
-        ctx.save();
-        const ringY =
-          baseY -
-          25 * s2 -
-          ring * 18 * s2 +
-          Math.sin(time * 1.5 + ring) * 3 * s2;
-        const ringRadius = (16 + ring * 4) * s2;
-        const rotationSpeed = (ring % 2 === 0 ? 1 : -1) * (0.5 + ring * 0.3);
-        const ringRotation = time * rotationSpeed;
-
-        ctx.translate(0, ringY);
-        ctx.scale(1, 0.45);
-        ctx.rotate(ringRotation);
-
-        // Ring base (dashed line)
-        const ringAlpha = powerStage === 0 ? 0.15 : 0.25 + basePulse * 0.25;
-        ctx.strokeStyle = `rgba(0, 229, 255, ${ringAlpha * powerIntensity})`;
-        ctx.lineWidth = (1.5 + powerStage * 0.5) * s2;
-        ctx.setLineDash([(6 + powerStage * 2) * s2, (8 - powerStage) * s2]);
-        ctx.beginPath();
-        ctx.arc(0, 0, ringRadius, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Floating runes on ring (stage 1+) - NO SHADOW for performance
-        if (powerStage > 0) {
-          const runesOnRing = 4 + ring * 2;
-          ctx.font = `bold ${(5 + powerStage) * s2}px serif`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          for (let i = 0; i < runesOnRing; i++) {
-            const runeAngle = (i / runesOnRing) * Math.PI * 2;
-            const runeX = Math.cos(runeAngle) * ringRadius;
-            const runeY = Math.sin(runeAngle) * ringRadius;
-            const runeAlpha = 0.6 + Math.sin(time * 4 + i + ring) * 0.3;
-
-            ctx.save();
-            ctx.rotate(-ringRotation);
-            ctx.scale(1, 1 / 0.45);
-            ctx.translate(runeX * 0.45, runeY);
-
-            ctx.fillStyle = `rgba(80, 255, 255, ${runeAlpha * powerIntensity})`;
-            ctx.fillText(
-              elderFuthark[(i + ring * 4) % elderFuthark.length],
-              0,
-              0
-            );
-            ctx.restore();
-          }
-        }
-
-        ctx.restore();
-      }
+      drawBeaconRings(true);
 
       // =====================================================
       // 8. ENERGY BEAMS (STAGE 3 - ASCENDED)
@@ -5142,7 +5167,7 @@ export function renderSpecialBuilding(
       }
 
       // Occasional lightning/energy sparks (stage 2+) - no shadow
-      if (powerStage >= 2 && Math.random() > 0.92) {
+      if (!portrait && powerStage >= 2 && Math.random() > 0.92) {
         ctx.strokeStyle = `rgba(200, 255, 255, ${0.6 + Math.random() * 0.4})`;
         ctx.lineWidth = 1 * s2;
         ctx.beginPath();
@@ -6017,13 +6042,13 @@ export function renderSpecialBuilding(
     }
 
     case "shrine": {
-      drawEldritchShrineBuilding(ctx, s, time);
+      drawEldritchShrineBuilding(ctx, s, time, portrait);
       break;
     }
 
     case "barracks": {
       const bp = getBarracksBuildingPalette(mapTheme);
-      const spawnCycle = Date.now() % 12_000;
+      const spawnCycle = portrait ? 6000 : (time * 1000) % 12_000;
       const isSpawning = spawnCycle < 1500;
       const isPreparing = spawnCycle > 10_500;
 

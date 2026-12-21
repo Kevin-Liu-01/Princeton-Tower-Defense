@@ -14,7 +14,13 @@ import {
   gatlingSpin,
 } from "../../constants/masterworkGeometry";
 import type { Position, Tower } from "../../types";
-import {
+import * as solids from "./isometricSolids";
+import { drawCachedBase } from "./towerSpriteCache";
+
+type Material = solids.Material;
+type Point = solids.Point;
+type Iso = solids.Iso;
+const {
   Iso,
   project,
   TAU,
@@ -31,9 +37,7 @@ import {
   ice,
   amethyst,
   coal,
-} from "./isometricSolids";
-import type { Material, Point } from "./isometricSolids";
-import { drawCachedBase } from "./towerSpriteCache";
+} = solids;
 
 const sides = [-1, 1];
 const amber = "#ffab39",
@@ -313,6 +317,33 @@ function pennant(
   );
 }
 
+// The inner face meets the hall at its wall, then emerges above the eaves.
+// In projected coordinates that boundary is vertical below the roof and
+// follows the spire's inward-facing tile edge above it. Mirror for the left.
+function besideHall(
+  p: Iso,
+  side: number,
+  inner: number,
+  wall: number,
+  eaves: number,
+  draw: () => void
+) {
+  const c = p.ctx;
+  const [x, y] = project(wall, -inner, eaves);
+  c.save();
+  c.beginPath();
+  c.moveTo(0, -200);
+  c.lineTo(...project(-inner, -inner, eaves));
+  c.lineTo(side * x, y);
+  c.lineTo(side * x, 50);
+  c.lineTo(side * 80, 50);
+  c.lineTo(side * 80, -200);
+  c.closePath();
+  c.clip();
+  draw();
+  c.restore();
+}
+
 function spire(
   p: Iso,
   u: number,
@@ -453,13 +484,15 @@ function bellTowerBase(p: Iso, a: boolean) {
     trim = a ? brass : ice,
     light = a ? amber : aqua;
   hall(p, 19, 8, 45, wall, a ? stone : steel, light);
-  for (const s of sides) {
-    spire(p, s * 17, -s * 17, 8, 54, 6, wall, a ? crimson : indigo, light);
-  }
   p.box(0, 0, 56, 17, 8, wall, 2);
   p.box(0, 0, 64, 19, 3, trim, 2);
   p.box(0, 0, 67, 17, 1, wall, 2);
   p.shadow(0, 0, 68, 20);
+  for (const s of sides) {
+    besideHall(p, s, 14, 19, 56, () =>
+      spire(p, s * 20, -s * 20, 8, 54, 6, wall, a ? crimson : indigo, light)
+    );
+  }
 }
 
 function bellTower(p: Iso, a: boolean, t: number) {
@@ -471,9 +504,15 @@ function bellTower(p: Iso, a: boolean, t: number) {
     p.ctx.translate(0, -110);
     p.ctx.rotate(Math.sin(t * 3) * 0.2);
     p.glow(0, 20, 32, amber);
-    p.drum(0, 10, 4, 10, iron);
+    // The lip conceals the top of the clapper, and each successive course
+    // of the bell hides the cap of the one below.
+    p.oval(0, 39, 3.5, 4, brass[2], brass[0]);
+    p.glow(0, 39, 6, amber);
+    p.drum(0, 35, 18, 3, brass, 17);
+    p.drum(0, 32, 17, 6, brass, 14);
+    p.drum(0, 26, 14, 11, brass, 11);
     p.drum(0, 15, 11, 9, brass, 5);
-    p.drum(0, 26, 14, 12, brass, 10);
+    p.drum(0, 6, 4, 6, iron);
     p.line(
       [
         [-10, 26],
@@ -482,13 +521,9 @@ function bellTower(p: Iso, a: boolean, t: number) {
         [6, 30],
         [10, 26],
       ],
-      brass[0],
+      brass[1],
       1.2
     );
-    p.drum(0, 32, 17, 6, brass, 14);
-    p.oval(0, 39, 3.5, 4, brass[2], brass[0]);
-    p.glow(0, 39, 6, amber);
-    p.drum(0, 35, 18, 3, brass, 17);
     p.ctx.restore();
     for (const s of sides) {
       p.box(s * 13, -s * 13, 67, 4, 6, stone);
@@ -593,6 +628,16 @@ function clubBase(p: Iso, a: boolean) {
   }
 }
 
+function orbitCoins(p: Iso, t: number, rear: boolean) {
+  for (let i = 0; i < 6; i++) {
+    const angle = (i * TAU) / 6 + t;
+    const depth = Math.sin(angle);
+    if (depth < 0 === rear) {
+      p.drum(31 * Math.cos(angle), -81 + 12 * depth, 3.2, 2, brass);
+    }
+  }
+}
+
 function club(p: Iso, a: boolean, t: number) {
   if (a) {
     const cy = -119 + Math.sin(t * 2) * 2;
@@ -618,14 +663,13 @@ function club(p: Iso, a: boolean, t: number) {
     p.ctx.fillStyle = brass[0];
     p.ctx.fillText("P", 0, 1);
     p.ctx.restore();
-    for (let i = 0; i < 6; i++) {
-      const angle = (i * TAU) / 6 + t;
-      p.drum(31 * Math.cos(angle), -81 + 12 * Math.sin(angle), 3.2, 2, brass);
-    }
+    orbitCoins(p, t, false);
   } else {
     for (const s of sides) {
-      spire(p, s * 16, -s * 16, 8, 64, 6, brick, jade, amber);
-      pennant(p, s * 16, -s * 16, 92, s, t, crimson);
+      besideHall(p, s, 13, 18, 59, () =>
+        spire(p, s * 19, -s * 19, 8, 64, 6, brick, jade, amber)
+      );
+      pennant(p, s * 19, -s * 19, 92, s, t, crimson);
     }
     p.wall(0, 13, 64, -1, () => dial(p, 0, -11, 10, brass, amber, t * 0.5));
     pennant(p, 0, 0, 119, 1, t, jade);
@@ -651,7 +695,7 @@ function station(p: Iso, a: boolean, t: number) {
     light = a ? amber : aqua;
   if (a) {
     p.roof(0, 0, 53, 21, 21, jade, 5);
-    p.box(0, 0, 66, 9, 32, brick);
+    p.box(0, 0, 67, 9, 27, brick);
     for (const side of sides) {
       p.wall(side === 1 ? 9 : 0, side === 1 ? 0 : 9, 84, side, () =>
         dial(p, 0, 0, 7.5, brass, amber, t * 0.6)
@@ -671,24 +715,26 @@ function station(p: Iso, a: boolean, t: number) {
       });
     }
     p.box(0, 0, 70, 18, 4, steel);
+    spire(p, -7, -7, 74, 30, 6, indigo, indigo, aqua);
+    pennant(p, -7, -7, 122, 1, t, crimson);
     for (const i of [-1, 0, 1]) {
       p.box(i * 12, 15, 74, 3, 7, stone);
       p.box(15, i * 12, 74, 3, 7, stone);
     }
-    spire(p, -7, -7, 74, 30, 6, indigo, indigo, aqua);
-    pennant(p, -7, -7, 122, 1, t, crimson);
   }
   for (const side of sides) {
-    spire(
-      p,
-      side * 20,
-      -side * 20,
-      8,
-      a ? 43 : 69,
-      7,
-      m,
-      a ? jade : indigo,
-      light
+    besideHall(p, side, 13, 18, 53, () =>
+      spire(
+        p,
+        side * 20,
+        -side * 20,
+        8,
+        a ? 43 : 69,
+        7,
+        m,
+        a ? jade : indigo,
+        light
+      )
     );
     if (!a) {
       pennant(p, side * 20, -side * 20, 96, side, t, indigo);
@@ -721,10 +767,11 @@ function station(p: Iso, a: boolean, t: number) {
       brass[3]
     );
   }
-  p.block(16, 16, 8, 7, 7, 24, m);
-  p.roof(16, 16, 32, 8, 15, a ? jade : indigo, 3);
+  // The gatehouse backs onto the two 18-unit hall walls, not into them.
+  p.box(24, 24, 8, 6, 27, m);
+  p.roof(24, 24, 35, 6, 15, a ? jade : indigo, 3);
   for (const s of sides) {
-    p.wall(s === 1 ? 23 : 16, s === 1 ? 16 : 23, 13, s, () =>
+    p.wall(s === 1 ? 30 : 24, s === 1 ? 24 : 30, 13, s, () =>
       lancet(p, 0, 0, 3.5, 15, trim, light)
     );
   }
@@ -742,9 +789,27 @@ function station(p: Iso, a: boolean, t: number) {
   }
 }
 
+function orbitStones(p: Iso, t: number, rear: boolean) {
+  for (let i = 0; i < 6; i++) {
+    const a = (i * TAU) / 6 + t * 0.8;
+    if (Math.sin(a) < 0 === rear) {
+      const x = 24 * Math.cos(a);
+      p.box(x, -x, 117 + Math.sin(a * 3) * 11, 1.6, 4, stone);
+    }
+  }
+}
+
 function guardian(p: Iso, t: number) {
   const lift = 2 * Math.sin(t * 2);
   const z = 72 + lift;
+  orbitStones(p, t, true);
+  for (const s of sides) {
+    const u = s * 15;
+    p.box(u, -u, z - 2, 8, 15, iron, 3);
+    p.box(u, -u, z + 13, 10, 5, brass, 3);
+    p.box(u, -u, z + 18, 10, 12, stone, 3, 0.7);
+    p.box(u, -u, z + 30, 6, 2, brass, 2);
+  }
   p.box(0, 0, z - 12, 14, 30, stone, 5, 1.23);
   p.box(0, 0, z + 18, 16, 4, brass, 5);
   p.box(0, 0, z + 22, 10, 5, iron, 2);
@@ -787,10 +852,6 @@ function guardian(p: Iso, t: number) {
   for (const s of sides) {
     const u = s * 15,
       v = -s * 15;
-    p.box(u, v, z - 2, 8, 15, iron, 3);
-    p.box(u, v, z + 13, 10, 5, brass, 3);
-    p.box(u, v, z + 18, 10, 12, stone, 3, 0.7);
-    p.box(u, v, z + 30, 6, 2, brass, 2);
     p.box(u + 5, v + 5, z - 11, 9.4, 5, brass, 2);
     p.box(u + 5, v + 5, z - 6, 9, 12, stone, 2);
     p.box(u + 5, v + 5, z + 6, 9.4, 3, brass, 2);
@@ -802,11 +863,7 @@ function guardian(p: Iso, t: number) {
   }
   crystal(p, 0, -z + 5, 7, 12, jade, mint);
   p.glow(0, 5 - z, 12, mint);
-  for (let i = 0; i < 6; i++) {
-    const a = (i * TAU) / 6 + t * 0.8;
-    const x = 24 * Math.cos(a);
-    p.box(x, -x, 117 + Math.sin(a * 3) * 11, 1.6, 4, stone);
-  }
+  orbitStones(p, t, false);
 }
 
 function libraryBase(p: Iso, a: boolean) {
@@ -825,7 +882,9 @@ function library(p: Iso, a: boolean, t: number) {
     }
   } else {
     for (const s of sides) {
-      spire(p, s * 18, -s * 18, 8, 71, 6, indigo, ice, aqua);
+      besideHall(p, s, 15, 20, 61, () =>
+        spire(p, s * 21, -s * 21, 8, 71, 6, indigo, ice, aqua)
+      );
       spire(p, s * 5 - 12, -s * 5 - 12, 61, 43, 5, indigo, ice, aqua);
     }
     for (let i = -2; i <= 2; i++) {
@@ -848,10 +907,17 @@ function library(p: Iso, a: boolean, t: number) {
     }
     const y = -111 + 3 * Math.sin(t * 2);
     p.glow(0, y, 42, "#00aaff");
-    crystal(p, 0, y, 18, 37, ice, aqua);
-    for (let i = 0; i < 7; i++) {
-      const b = t + (i * TAU) / 7;
-      crystal(p, 32 * Math.cos(b), y - 6 + 13 * Math.sin(b), 2.8, 6, ice, aqua);
+    for (const side of sides) {
+      if (side > 0) {
+        crystal(p, 0, y, 18, 37, ice, aqua);
+      }
+      for (let i = 0; i < 7; i++) {
+        const b = t + (i * TAU) / 7;
+        const depth = Math.sin(b);
+        if (depth < 0 === side < 0) {
+          crystal(p, 32 * Math.cos(b), y - 6 + 13 * depth, 2.8, 6, ice, aqua);
+        }
+      }
     }
   }
 }
@@ -1532,6 +1598,14 @@ export function drawCapstoneModel(
     return;
   }
   const a = tower.upgrade === "A";
+  // Rear coins must precede the dome even when its artwork is cached.
+  if (tower.type === "club" && a) {
+    ctx.save();
+    ctx.translate(position.x, position.y);
+    ctx.scale(zoom, zoom);
+    orbitCoins(new Iso(ctx), time, true);
+    ctx.restore();
+  }
   const base =
     cacheBase &&
     drawCachedBase(ctx, position, tower.type + tower.upgrade, zoom, (target) =>

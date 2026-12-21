@@ -94,7 +94,6 @@ export function renderArchTower(
   let pillarSpread = 0;
   let pillarBounce = 0;
   let foundationShift = 0;
-  let archLift = 0;
   let portalExpand = 0;
 
   if (timeSinceFire < 600) {
@@ -112,11 +111,6 @@ export function renderArchTower(
     }
     foundationShift =
       Math.sin(attackPhase * Math.PI * 8) * (1 - attackPhase) * 2 * zoom;
-    if (attackPhase < 0.2) {
-      archLift = (attackPhase / 0.2) * 5 * zoom;
-    } else {
-      archLift = 5 * zoom * (1 - (attackPhase - 0.2) / 0.8);
-    }
     portalExpand = Math.sin(attackPhase * Math.PI) * 8 * zoom;
   }
 
@@ -1654,6 +1648,22 @@ export function renderArchTower(
     ctx.fill();
     ctx.shadowBlur = 0;
 
+    const drawRunes = (front: boolean) => {
+      // Rotating rune orbit around artifact
+      ctx.fillStyle = `rgba(${glowColor}, ${artifactGlow})`;
+      ctx.font = `${6 * zoom}px serif`;
+      ctx.textAlign = "center";
+      for (let r = 0; r < 4; r++) {
+        const orbitAngle = time * 2 + (r / 4) * Math.PI * 2;
+        if (Math.sin(orbitAngle) >= 0 !== front) {
+          continue;
+        }
+        const orbitX = screenPos.x + Math.cos(orbitAngle) * 8 * zoom;
+        const orbitY = artifactY + Math.sin(orbitAngle) * 4 * zoom;
+        ctx.fillText(["ᛗ", "ᛚ", "ᛝ", "ᛟ"][r], orbitX, orbitY);
+      }
+    };
+    drawRunes(false);
     // Artifact shape (mystical gem)
     ctx.fillStyle = `rgba(${glowColor}, ${artifactGlow + 0.2})`;
     ctx.beginPath();
@@ -1670,16 +1680,7 @@ export function renderArchTower(
     ctx.arc(screenPos.x, artifactY - 1 * zoom, 2 * zoom, 0, Math.PI * 2);
     ctx.fill();
 
-    // Rotating rune orbit around artifact
-    ctx.fillStyle = `rgba(${glowColor}, ${artifactGlow})`;
-    ctx.font = `${6 * zoom}px serif`;
-    ctx.textAlign = "center";
-    for (let r = 0; r < 4; r++) {
-      const orbitAngle = time * 2 + (r / 4) * Math.PI * 2;
-      const orbitX = screenPos.x + Math.cos(orbitAngle) * 8 * zoom;
-      const orbitY = artifactY + Math.sin(orbitAngle) * 4 * zoom;
-      ctx.fillText(["ᛗ", "ᛚ", "ᛝ", "ᛟ"][r], orbitX, orbitY);
-    }
+    drawRunes(true);
   }
 
   // === ARCH STRUCTURE WITH 3D VAULT ===
@@ -1689,12 +1690,10 @@ export function renderArchTower(
   const archRightX = pillarXR - pillarBounce * 0.75 + 4 * zoom;
   const archMidX = (archLeftX + archRightX) / 2;
   const archSpan = archRightX - archLeftX;
-  const archDepth = 8 * zoom;
   const archCurveSteps = 24;
   const outerR = archSpan * 0.58;
   const innerR = archSpan * 0.32;
   const archForeshorten = 0.9;
-  const archTopY = archBaseY - outerR * archForeshorten - archLift;
   const archCenterY = archBaseY - innerR * archForeshorten * 0.45;
 
   // Front face of arch (filled stone band between outer and inner curves)
