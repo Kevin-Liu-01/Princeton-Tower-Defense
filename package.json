@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "balance:audit": "node scripts/audit-balance.cjs",
+    "models:check": "node --test --test-concurrency=2 scripts/tower-rendering.test.cjs scripts/capstone-towers.test.cjs scripts/masterwork-defenders.test.cjs scripts/model-depth.test.cjs scripts/actor-depth.test.cjs",
+    "models:audit": "node scripts/audit-models.cjs",
     "build": "pnpm run balance:audit && next build",
     "start": "next start",
     "check": "ultracite check",
