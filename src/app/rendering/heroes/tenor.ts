@@ -1,3 +1,4 @@
+import type { Position } from "../../types";
 function drawTenorSkirtArmor(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -401,7 +402,8 @@ export function drawTenorHero(
   color: string,
   time: number,
   zoom: number,
-  attackPhase: number = 0
+  attackPhase: number = 0,
+  targetPos?: Position
 ) {
   const s = size;
   const isAttacking = attackPhase > 0;
@@ -411,6 +413,7 @@ export function drawTenorHero(
   const gemPulse = Math.sin(time * 2.5) * 0.3 + 0.7;
 
   drawSonicAura(ctx, x, y, s, time, isAttacking, zoom);
+  drawSonicRings(ctx, x, y, s, time, isAttacking, zoom, false);
   drawMusicalParticles(ctx, x, y, s, time, isAttacking, "behind");
 
   if (isAttacking) {
@@ -472,8 +475,8 @@ export function drawTenorHero(
   drawPoppedCollar(ctx, x, y, s, singWave, breathe, zoom);
   drawMusicalParticles(ctx, x, y, s, time, isAttacking, "front");
   drawRimLight(ctx, x, y, s, time, zoom, isAttacking);
-  drawFloatingNotes(ctx, x, y, s, time, isAttacking, zoom);
-  drawSonicRings(ctx, x, y, s, time, isAttacking, zoom);
+  drawFloatingNotes(ctx, x, y, s, time, isAttacking, zoom, targetPos);
+  drawSonicRings(ctx, x, y, s, time, isAttacking, zoom, true);
 
   if (isAttacking) {
     drawSpotlight(ctx, x, y, s, attackIntensity);
@@ -2951,8 +2954,13 @@ function drawFloatingNotes(
   s: number,
   time: number,
   isAttacking: boolean,
-  zoom: number
+  zoom: number,
+  targetPos?: Position
 ) {
+  const pitch =
+    isAttacking && targetPos
+      ? Math.atan2(targetPos.y - y + s * 0.3, Math.abs(targetPos.x - x))
+      : undefined;
   const noteCount = isAttacking ? 10 : 5;
   const symbols = ["♪", "♫", "♬", "♩"];
 
@@ -2960,11 +2968,14 @@ function drawFloatingNotes(
     const phase = (time * 2.2 + i * 0.4) % 2;
     const angle = -0.6 + (i / noteCount) * 1.2;
     const spiral = Math.sin(phase * Math.PI * 2) * s * 0.1;
-    const nx = x + s * (0.35 + phase * 0.6) * Math.cos(angle) + spiral;
+    const nx =
+      x +
+      s * (0.35 + phase * 0.6 * Math.cos(pitch ?? 0)) * Math.cos(angle) +
+      spiral;
     const ny =
       y -
-      s * 0.3 -
-      phase * s * 0.7 +
+      s * 0.3 +
+      phase * s * (pitch === undefined ? -0.7 : Math.sin(pitch) * 0.7) +
       Math.sin(phase * Math.PI * 1.5) * s * 0.15;
     const alpha = (1 - phase / 2) * (isAttacking ? 0.95 : 0.75);
     const noteSize = (16 + (isAttacking ? 6 : 0) - phase * 4) * zoom;
@@ -2991,7 +3002,8 @@ function drawSonicRings(
   s: number,
   time: number,
   isAttacking: boolean,
-  zoom: number
+  zoom: number,
+  near: boolean
 ) {
   for (let i = 0; i < 4; i++) {
     const phase = (time * 2.5 + i * 0.35) % 1;
@@ -3001,7 +3013,15 @@ function drawSonicRings(
     ctx.strokeStyle = `rgba(147, 112, 219, ${alpha})`;
     ctx.lineWidth = (3 - i * 0.4) * zoom;
     ctx.beginPath();
-    ctx.ellipse(x, y - s * 0.2, radius, radius * 0.55, 0, 0, Math.PI * 2);
+    ctx.ellipse(
+      x,
+      y - s * 0.2,
+      radius,
+      radius * 0.55,
+      0,
+      near ? 0 : Math.PI,
+      near ? Math.PI : Math.PI * 2
+    );
     ctx.stroke();
 
     ctx.strokeStyle = `rgba(255, 150, 50, ${alpha * 0.5})`;
@@ -3013,8 +3033,8 @@ function drawSonicRings(
       radius * 0.95,
       radius * 0.52,
       0,
-      0,
-      Math.PI * 2
+      near ? 0 : Math.PI,
+      near ? Math.PI : Math.PI * 2
     );
     ctx.stroke();
   }

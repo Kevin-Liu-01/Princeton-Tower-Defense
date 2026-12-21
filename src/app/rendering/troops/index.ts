@@ -2,6 +2,7 @@ import { TROOP_DATA, ISO_Y_RATIO } from "../../constants";
 import type { MapTheme } from "../../constants/maps";
 import type { Troop, Position, TroopOwnerType } from "../../types";
 import { worldToScreen, worldToScreenRounded } from "../../utils";
+import { attackFacing, localAim } from "../actorPose";
 import { drawCachedUnitBody } from "../enemies/enemySpriteCache";
 import { getPerformanceSettings, getScenePressure } from "../performance";
 import { drawArmoredTroop } from "./armored";
@@ -141,19 +142,22 @@ export function renderTroop(
   ctx.fill();
 
   const size = 22 * zoom;
-  const attackPhase =
-    troop.attackAnim && troop.attackAnim > 0 ? troop.attackAnim / 300 : 0;
+  const duration =
+    troop.attackDuration ??
+    ((troop.overrideIsRanged ?? tData.isRanged) ? 400 : 300);
+  const attackPhase = Math.max(
+    0,
+    Math.min(1, (troop.attackAnim ?? 0) / duration)
+  );
   const attackScale = attackPhase > 0 ? 1 + attackPhase * 0.15 : 1;
-  const facingRight =
-    troop.facingRight ??
-    (typeof troop.rotation === "number"
-      ? Math.cos(troop.rotation + Math.PI / 4) >= 0
-      : true);
+  const aim =
+    attackPhase > 0 ? (troop.attackTargetPos ?? targetPos) : targetPos;
+  const facingRight = attackFacing(troop, attackPhase > 0, aim);
 
   let targetScreenPos;
-  if (targetPos) {
+  if (aim) {
     targetScreenPos = worldToScreen(
-      targetPos,
+      aim,
       canvasWidth,
       canvasHeight,
       dpr,
@@ -166,17 +170,28 @@ export function renderTroop(
   // on the negative-x side), opposite to every other troop sprite.  Invert
   // the flip so the horse body visually matches the logical facing direction.
   const spriteReversed = troopType === "cavalry" || troopType === "centaur";
-  const effectiveFacingRight = spriteReversed ? !facingRight : facingRight;
-
-  const localTargetPos = targetScreenPos
-    ? {
-        x: targetScreenPos.x - screenPos.x,
-        y: targetScreenPos.y - (screenPos.y - size / 2),
-      }
-    : undefined;
-  if (!effectiveFacingRight && localTargetPos) {
-    localTargetPos.x *= -1;
-  }
+  // The turret projects its own full rotation; never mirror its fixed tripod.
+  const effectiveFacingRight =
+    troopType === "turret" || facingRight !== spriteReversed;
+  const scaleX = effectiveFacingRight ? attackScale : -attackScale;
+  const stride =
+    troop.moving &&
+    !tData.isStationary &&
+    !tData.isMounted &&
+    troop.visualTier !== 5 &&
+    troopType !== "campus_golem"
+      ? Math.sin(time * 9)
+      : 0;
+  const originX = screenPos.x + stride * size * 0.035;
+  const originY =
+    screenPos.y - (size * attackScale) / 2 - Math.abs(stride) * size * 0.075;
+  const localTargetPos = localAim(
+    targetScreenPos,
+    originX,
+    originY,
+    scaleX,
+    attackScale
+  );
 
   // Healing aura ground layer - circle renders behind troop sprite
   const troopHealActive =
@@ -211,8 +226,8 @@ export function renderTroop(
   }
 
   ctx.save();
-  ctx.translate(screenPos.x, screenPos.y - size / 2);
-  ctx.scale(effectiveFacingRight ? attackScale : -attackScale, attackScale);
+  ctx.translate(originX, originY);
+  ctx.scale(scaleX, attackScale);
 
   const paintBody = (
     target: CanvasRenderingContext2D,

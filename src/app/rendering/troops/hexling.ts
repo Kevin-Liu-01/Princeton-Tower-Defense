@@ -23,7 +23,7 @@ export function drawHexlingTroop(
   time: number,
   zoom: number,
   attackPhase: number = 0,
-  _targetPos?: Position
+  targetPos?: Position
 ) {
   const isAttacking = attackPhase > 0;
   const pulse = 0.72 + Math.sin(time * 4.6) * 0.28;
@@ -71,35 +71,91 @@ export function drawHexlingTroop(
   ctx.ellipse(x, y - size * 0.06, size * 0.42, size * 0.3, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // orbiting hex orbs (3)
-  for (let i = 0; i < 3; i++) {
-    const orbAngle = time * 1.5 + i * Math.PI * 0.67;
-    const orbX = x + Math.cos(orbAngle) * size * 0.34;
-    const orbY = y - size * 0.2 + Math.sin(orbAngle) * size * 0.18 + hover;
+  const paintOrbit = (near: boolean) => {
+    // orbiting hex orbs (3)
+    for (let i = 0; i < 3; i++) {
+      const orbAngle = time * 1.5 + i * Math.PI * 0.67;
+      if (Math.sin(orbAngle) >= 0 !== near) {
+        continue;
+      }
+      const orbX = x + Math.cos(orbAngle) * size * 0.34;
+      const orbY = y - size * 0.2 + Math.sin(orbAngle) * size * 0.18 + hover;
 
-    // hex-shaped orb
-    setShadowBlur(ctx, 6 * zoom, "#c026d3");
-    const orbGrad = ctx.createRadialGradient(
-      orbX,
-      orbY,
-      0,
-      orbX,
-      orbY,
-      size * 0.06
+      // hex-shaped orb
+      setShadowBlur(ctx, 6 * zoom, "#c026d3");
+      const orbGrad = ctx.createRadialGradient(
+        orbX,
+        orbY,
+        0,
+        orbX,
+        orbY,
+        size * 0.06
+      );
+      orbGrad.addColorStop(0, `rgba(244, 114, 182, ${0.9 * pulse})`);
+      orbGrad.addColorStop(0.5, `rgba(192, 38, 211, ${0.45 * pulse})`);
+      orbGrad.addColorStop(1, "rgba(147, 51, 234, 0)");
+      drawHexPlate(ctx, orbX, orbY, size * 0.045, orbGrad);
+      clearShadow(ctx);
+
+      // inner hex detail
+      ctx.strokeStyle = `rgba(251, 207, 232, ${0.35 * pulse})`;
+      ctx.lineWidth = 0.6 * zoom;
+      traceHexPath(ctx, orbX, orbY, size * 0.025);
+      ctx.stroke();
+    }
+
+    // orbiting hex rune sigils
+    drawOrbitingHexRunes(
+      ctx,
+      x,
+      y - size * 0.15 + hover,
+      4,
+      size * 0.26,
+      0.45,
+      size * 0.024,
+      `rgba(244, 114, 182, ${0.55 + pulse * 0.2})`,
+      time,
+      2.5,
+      pulse,
+      zoom,
+      near
     );
-    orbGrad.addColorStop(0, `rgba(244, 114, 182, ${0.9 * pulse})`);
-    orbGrad.addColorStop(0.5, `rgba(192, 38, 211, ${0.45 * pulse})`);
-    orbGrad.addColorStop(1, "rgba(147, 51, 234, 0)");
-    drawHexPlate(ctx, orbX, orbY, size * 0.045, orbGrad);
-    clearShadow(ctx);
 
-    // inner hex detail
-    ctx.strokeStyle = `rgba(251, 207, 232, ${0.35 * pulse})`;
-    ctx.lineWidth = 0.6 * zoom;
-    traceHexPath(ctx, orbX, orbY, size * 0.025);
-    ctx.stroke();
-  }
+    // floating hex crystal shards
+    for (let i = 0; i < 3; i++) {
+      const shardAngle = time * 2.5 + i * Math.PI * 0.67;
+      if (Math.sin(shardAngle) >= 0 !== near) {
+        continue;
+      }
+      const shardX = x + Math.cos(shardAngle) * size * 0.22;
+      const shardY =
+        y - size * 0.28 + hover + Math.sin(shardAngle) * size * 0.06;
+      ctx.save();
+      ctx.translate(shardX, shardY);
+      ctx.rotate(shardAngle + Math.PI * 0.25);
 
+      const shardGrad = ctx.createLinearGradient(
+        -size * 0.02,
+        -size * 0.04,
+        size * 0.02,
+        size * 0.04
+      );
+      shardGrad.addColorStop(0, `rgba(244, 114, 182, ${0.55 + pulse * 0.2})`);
+      shardGrad.addColorStop(1, `rgba(192, 38, 211, ${0.4 + pulse * 0.15})`);
+
+      drawHexPlate(
+        ctx,
+        0,
+        0,
+        size * 0.025,
+        shardGrad,
+        `rgba(251, 207, 232, ${0.3 * pulse})`,
+        0.5 * zoom
+      );
+      ctx.restore();
+    }
+  };
+  paintOrbit(false);
   // arms with hex vambraces
   drawAnimatedArm(
     ctx,
@@ -484,55 +540,15 @@ export function drawHexlingTroop(
   ctx.lineTo(x, y + size * 0.18 + hover);
   ctx.stroke();
 
-  // orbiting hex rune sigils
-  drawOrbitingHexRunes(
-    ctx,
-    x,
-    y - size * 0.15 + hover,
-    4,
-    size * 0.26,
-    0.45,
-    size * 0.024,
-    `rgba(244, 114, 182, ${0.55 + pulse * 0.2})`,
-    time,
-    2.5,
-    pulse,
-    zoom
-  );
-
-  // floating hex crystal shards
-  for (let i = 0; i < 3; i++) {
-    const shardAngle = time * 2.5 + i * Math.PI * 0.67;
-    const shardX = x + Math.cos(shardAngle) * size * 0.22;
-    const shardY =
-      y - size * 0.28 + hover + Math.sin(shardAngle * 1.3) * size * 0.06;
-    ctx.save();
-    ctx.translate(shardX, shardY);
-    ctx.rotate(shardAngle + Math.PI * 0.25);
-
-    const shardGrad = ctx.createLinearGradient(
-      -size * 0.02,
-      -size * 0.04,
-      size * 0.02,
-      size * 0.04
-    );
-    shardGrad.addColorStop(0, `rgba(244, 114, 182, ${0.55 + pulse * 0.2})`);
-    shardGrad.addColorStop(1, `rgba(192, 38, 211, ${0.4 + pulse * 0.15})`);
-
-    drawHexPlate(
-      ctx,
-      0,
-      0,
-      size * 0.025,
-      shardGrad,
-      `rgba(251, 207, 232, ${0.3 * pulse})`,
-      0.5 * zoom
-    );
-    ctx.restore();
-  }
-
+  paintOrbit(true);
   // attack hex burst
   if (isAttacking) {
+    ctx.save();
+    if (targetPos) {
+      const angle = Math.atan2(targetPos.y - y, targetPos.x - x);
+      const reach = size * 0.4 * Math.sin(attackPhase * Math.PI);
+      ctx.translate(Math.cos(angle) * reach, Math.sin(angle) * reach);
+    }
     const burstR = size * (0.35 + attackGlow * 0.2);
     setShadowBlur(ctx, 10 * zoom, "#d946ef");
     traceHexPath(ctx, x, y - size * 0.1, burstR);
@@ -545,5 +561,6 @@ export function drawHexlingTroop(
     ctx.lineWidth = 1.2 * zoom;
     ctx.stroke();
     clearShadow(ctx);
+    ctx.restore();
   }
 }

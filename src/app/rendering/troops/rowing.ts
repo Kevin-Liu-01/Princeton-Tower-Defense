@@ -1,5 +1,6 @@
 import type { Position } from "../../types";
 import { drawAnimatedArm } from "../enemies/animationHelpers";
+import { resolveWeaponRotation, WEAPON_LIMITS } from "../weaponRotation";
 import {
   drawHexPlate,
   drawHexArmorPlate,
@@ -22,7 +23,7 @@ export function drawRowingTroop(
   time: number,
   zoom: number,
   attackPhase: number = 0,
-  _targetPos?: Position
+  targetPos?: Position
 ) {
   const breathe = Math.sin(time * 2.6) * 0.45;
   const isAttacking = attackPhase > 0;
@@ -428,8 +429,20 @@ export function drawRowingTroop(
 
   // hex-oar weapon
   ctx.save();
-  ctx.translate(x + size * 0.33, y - size * 0.01 + breathe * 0.45);
-  ctx.rotate(-1.04 + pull * 0.55);
+  const gripX = x + size * 0.33;
+  const gripY = y - size * 0.01 + breathe * 0.45;
+  ctx.translate(gripX, gripY);
+  ctx.rotate(
+    resolveWeaponRotation(
+      targetPos,
+      gripX,
+      gripY,
+      0.44 + pull * 1.1,
+      Math.PI / 2,
+      0.5 + pull * 1.35,
+      WEAPON_LIMITS.rightPole
+    )
+  );
 
   // shaft
   const shaftGrad = ctx.createLinearGradient(0, -size * 0.58, 0, size * 0.1);

@@ -1,4 +1,5 @@
 import type { Position } from "../../types";
+import { unleanAim } from "../actorPose";
 import {
   resolveWeaponRotation,
   WEAPON_LIMITS,
@@ -176,7 +177,7 @@ export function drawArmoredTroop(
     attackPhase,
     attackIntensity,
     maceSwing,
-    targetPos,
+    unleanAim(targetPos, x, y, bodyLean),
     steelHigh,
     steelMid,
     steelDark
@@ -1579,7 +1580,7 @@ function drawMaceArm(
 ) {
   ctx.save();
   const armBaseAngle = isAttacking
-    ? -1.2 + attackPhase * 2.65
+    ? 0.42 + Math.sin(attackPhase * Math.PI) * 1.12
     : 0.42 + stance * 0.03;
   const armX = x + size * 0.38 + (isAttacking ? maceSwing * size * 0.08 : 0);
   const armY = y + size * 0.02 + breathe * 0.45;

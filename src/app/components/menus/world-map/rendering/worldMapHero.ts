@@ -1,4 +1,5 @@
 import { HERO_DATA } from "../../../../constants/heroes";
+import { heroFacingScale } from "../../../../rendering/actorPose";
 import { drawHeroSprite } from "../../../../rendering/heroes";
 import type { HeroType } from "../../../../types";
 
@@ -62,9 +63,7 @@ export function drawWorldMapHero(
 
   ctx.save();
   ctx.translate(x, y - totalBob);
-  if (!facingRight) {
-    ctx.scale(-1, 1);
-  }
+  ctx.scale(heroFacingScale(heroType, facingRight), 1);
 
   const scale = HERO_MAP_SCALE[heroType] ?? 1;
   drawHeroSprite(

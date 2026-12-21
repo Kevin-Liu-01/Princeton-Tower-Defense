@@ -501,6 +501,7 @@ export interface Hero {
   rotation: number;
   facingRight?: boolean;
   attackAnim: number;
+  attackTargetPos?: Position;
   selected: boolean;
   dead: boolean;
   respawnTimer: number;
@@ -608,6 +609,8 @@ export interface Troop {
   rotation?: number;
   facingRight?: boolean;
   attackAnim?: number;
+  attackDuration?: number;
+  attackTargetPos?: Position;
   selected: boolean;
   spawnPoint?: Position;
   moveRadius?: number;

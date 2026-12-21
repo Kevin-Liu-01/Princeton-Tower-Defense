@@ -1,4 +1,5 @@
 import { ISO_Y_RATIO } from "../../constants";
+import type { Position } from "../../types";
 
 function drawStoneSkirtArmor(
   ctx: CanvasRenderingContext2D,
@@ -435,7 +436,8 @@ export function drawRockyHero(
   _color: string,
   time: number,
   zoom: number,
-  attackPhase: number = 0
+  attackPhase: number = 0,
+  targetPos?: Position
 ) {
   const s = size;
   const isAttacking = attackPhase > 0;
@@ -451,6 +453,7 @@ export function drawRockyHero(
   drawDebrisParticles(ctx, x, y, s, hop, time);
 
   if (isAttacking) {
+    drawGroundCracks(ctx, x, y, s, time, attackIntensity, zoom);
     drawAttackShockwaves(ctx, x, y, s, hop, attackPhase, attackIntensity, zoom);
   }
 
@@ -496,14 +499,11 @@ export function drawRockyHero(
     zoom,
     isAttacking,
     attackPhase,
-    tossPhase
+    tossPhase,
+    targetPos
   );
   drawHead(ctx, x, y, s, hop, time, zoom, isAttacking, attackIntensity);
   drawIdleStoneToss(ctx, x, y, s, hop, tossX, tossY, time, zoom, isAttacking);
-
-  if (isAttacking) {
-    drawGroundCracks(ctx, x, y, s, time, attackIntensity, zoom);
-  }
 }
 
 // ─── AURA ────────────────────────────────────────────────────────────────────
@@ -1905,7 +1905,8 @@ function drawStoneArms(
   zoom: number,
   isAttacking: boolean,
   attackPhase: number,
-  tossPhase: number
+  tossPhase: number,
+  targetPos?: Position
 ) {
   const rightIdleLift = isAttacking ? 0 : Math.sin(tossPhase * Math.PI) * 0.4;
   const leftSwing = isAttacking
@@ -1919,7 +1920,18 @@ function drawStoneArms(
     const swing = side === -1 ? leftSwing : rightSwing;
     ctx.save();
     ctx.translate(x + side * s * 0.33, y - hop - s * 0.05);
-    ctx.rotate(side * (-0.85 - swing * 0.6));
+    const rest = side * (-0.85 - swing * 0.6);
+    if (isAttacking && side < 0 && targetPos) {
+      const pitch = Math.atan2(
+        targetPos.y - y + hop,
+        Math.abs(targetPos.x - x)
+      );
+      ctx.rotate(
+        rest + (Math.PI / 2 - pitch - rest) * Math.sin(attackPhase * Math.PI)
+      );
+    } else {
+      ctx.rotate(rest);
+    }
 
     // Fur upper arm (wider)
     const armFur = ctx.createLinearGradient(0, 0, 0, s * 0.1);

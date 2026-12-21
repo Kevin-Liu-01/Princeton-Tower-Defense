@@ -1,5 +1,6 @@
 import type { MapTheme } from "../../constants/maps";
 import type { Position, TroopOwnerType } from "../../types";
+import { unleanAim } from "../actorPose";
 import { getKnightTheme, getKnightGearVariant } from "./knightThemes";
 import type { KnightTheme, KnightGearVariant } from "./knightThemes";
 import {
@@ -735,16 +736,17 @@ export function drawKnightTroop(
     knightShoulderY + Math.sin(knightArmSwing) * knightArmLength;
 
   // Blade orientation
+  const strike = Math.sin(attackPhase * Math.PI);
   const swordBaseAngle = isAttacking
-    ? -0.55 + attackPhase * 3.2
+    ? 0.28 + strike * 1.3
     : 0.7 + stance * 0.04;
   const swordAngle = resolveWeaponRotation(
-    targetPos,
+    unleanAim(targetPos, x, y, bodyLean),
     knightHandX,
     knightHandY,
     swordBaseAngle,
     Math.PI / 2,
-    isAttacking ? 1.45 : 0.82,
+    isAttacking ? 0.15 + strike * 1.45 : 0.82,
     WEAPON_LIMITS.rightMelee
   );
 

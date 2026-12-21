@@ -1,5 +1,6 @@
+import { ISO_Y_RATIO } from "../../constants/isometric";
 import type { Position } from "../../types";
-import { resolveWeaponRotation, WEAPON_LIMITS } from "./helpers";
+import { resolveWeaponRotation } from "./helpers";
 
 function drawFurMantle(
   ctx: CanvasRenderingContext2D,
@@ -803,6 +804,142 @@ export function drawMatheyKnightHero(
     ctx.closePath();
     ctx.fill();
     ctx.restore();
+  }
+
+  // Animation timers count down. Wind up, make contact, then return to rest.
+  const progress = 1 - attackPhase;
+  const wind = Math.sin(Math.min(1, progress / 0.46) * Math.PI);
+  const strike = Math.sin(
+    Math.min(1, Math.max(0, (progress - 0.2) / 0.68)) * Math.PI
+  );
+  const hammerX = x + size * (0.6 + strike * 0.12);
+  const hammerY = y + size * (0.15 - wind * 0.35);
+  const rest = 0.6 + heavyStance * 0.02;
+  const aim = resolveWeaponRotation(
+    targetPos,
+    hammerX,
+    hammerY,
+    1.95,
+    Math.PI / 2,
+    Math.PI,
+    [0.25, 2.45]
+  );
+  const hammerAngle = rest - wind * 0.54 + (aim - rest) * strike;
+
+  // === EPIC IMPACT EFFECTS (during slam phase) ===
+  if (isAttacking && progress > 0.5) {
+    const slamIntensity = Math.sin((progress - 0.5) * Math.PI);
+    const impactX = x + size * (0.72 + Math.sin(aim) * 0.92);
+    const impactY = y + size * (0.55 - Math.cos(aim) * 0.42);
+
+    // Screen shake effect simulation via offset particles
+    const shakeOffset = slamIntensity * 3 * Math.sin(time * 50);
+
+    // Massive shockwave rings
+    for (let ring = 0; ring < 5; ring++) {
+      const ringSize = size * 0.2 + ring * size * 0.25 * slamIntensity;
+      const ringAlpha = (0.8 - ring * 0.15) * slamIntensity;
+      ctx.strokeStyle =
+        ring % 2 === 0
+          ? `rgba(100, 180, 255, ${ringAlpha})`
+          : `rgba(200, 230, 255, ${ringAlpha * 0.7})`;
+      ctx.lineWidth = (4 - ring * 0.5) * zoom;
+      ctx.beginPath();
+      ctx.ellipse(
+        impactX + shakeOffset,
+        impactY,
+        ringSize,
+        ringSize * ISO_Y_RATIO,
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.stroke();
+    }
+
+    // Ground crack lines radiating outward
+    for (let crack = 0; crack < 12; crack++) {
+      const crackAngle = (crack * Math.PI) / 6 + Math.sin(crack * 0.7) * 0.2;
+      const crackLen =
+        size *
+        (0.4 + (0.5 + 0.5 * Math.sin(crack * 7.3)) * 0.3) *
+        slamIntensity;
+      const crackWidth = (3 - crack * 0.15) * zoom;
+
+      // Main crack
+      ctx.strokeStyle = `rgba(80, 150, 220, ${0.8 * slamIntensity})`;
+      ctx.lineWidth = crackWidth;
+      ctx.beginPath();
+      ctx.moveTo(impactX, impactY);
+      // Jagged crack path
+      const midX =
+        impactX +
+        Math.cos(crackAngle) * crackLen * 0.5 +
+        Math.sin(crack * 2) * size * 0.05;
+      const midY = impactY + Math.sin(crackAngle) * crackLen * 0.15;
+      ctx.lineTo(midX, midY);
+      ctx.lineTo(
+        impactX + Math.cos(crackAngle) * crackLen,
+        impactY + Math.sin(crackAngle) * crackLen * 0.25
+      );
+      ctx.stroke();
+
+      // Crack glow
+      ctx.strokeStyle = `rgba(150, 200, 255, ${0.4 * slamIntensity})`;
+      ctx.lineWidth = crackWidth * 2;
+      ctx.stroke();
+    }
+
+    // Flying debris and ice shards
+    for (let debris = 0; debris < 20; debris++) {
+      const debrisAngle = (debris * Math.PI) / 10 + time * 2;
+      const debrisDist = size * 0.1 + debris * size * 0.04 * slamIntensity;
+      const debrisHeight =
+        Math.sin((progress - 0.6) * Math.PI * 2 + debris * 0.3) * size * 0.4;
+      const debrisX = impactX + Math.cos(debrisAngle) * debrisDist;
+      const debrisY = impactY - Math.abs(debrisHeight) * slamIntensity;
+      const debrisAlpha = 0.9 * slamIntensity * (1 - debris * 0.04);
+
+      // Ice shard shape
+      ctx.fillStyle =
+        debris % 3 === 0
+          ? `rgba(200, 230, 255, ${debrisAlpha})`
+          : `rgba(100, 180, 255, ${debrisAlpha * 0.7})`;
+      ctx.save();
+      ctx.translate(debrisX, debrisY);
+      ctx.rotate(debrisAngle + time * 5);
+      ctx.beginPath();
+      ctx.moveTo(0, -size * 0.025);
+      ctx.lineTo(size * 0.012, 0);
+      ctx.lineTo(0, size * 0.025);
+      ctx.lineTo(-size * 0.012, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Central impact flash
+    if (progress > 0.58 && progress < 0.75) {
+      const flashIntensity = Math.sin(((progress - 0.58) / 0.17) * Math.PI);
+      const flashGrad = ctx.createRadialGradient(
+        impactX,
+        impactY,
+        0,
+        impactX,
+        impactY,
+        size * 0.4
+      );
+      flashGrad.addColorStop(0, `rgba(255, 255, 255, ${flashIntensity * 0.8})`);
+      flashGrad.addColorStop(
+        0.3,
+        `rgba(150, 220, 255, ${flashIntensity * 0.5})`
+      );
+      flashGrad.addColorStop(1, "rgba(100, 180, 255, 0)");
+      ctx.fillStyle = flashGrad;
+      ctx.beginPath();
+      ctx.ellipse(impactX, impactY, size * 0.4, size * 0.15, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   // === MASSIVE BULKY PLATE ARMOR BODY ===
@@ -2346,50 +2483,18 @@ export function drawMatheyKnightHero(
   ctx.restore();
 
   // === MASSIVE WAR HAMMER (Right side, angled away from face) ===
-  // Epic attack animation: wind-up → overhead → devastating slam
-  let hammerAngle: number;
-  let hammerX: number;
-  let hammerY: number;
-
-  if (isAttacking) {
-    // Phase 1 (0-0.3): Wind-up - hammer goes back and up
-    // Phase 2 (0.3-0.6): Overhead swing - hammer arcs over
-    // Phase 3 (0.6-1.0): Devastating slam - hammer crashes down
-    if (attackPhase < 0.3) {
-      // Wind-up: pull back
-      const windUp = attackPhase / 0.3;
-      hammerAngle = 0.8 + windUp * 1.5; // Rotate back
-      hammerX = x + size * 0.55 + windUp * size * 0.15;
-      hammerY = y - size * 0.1 - windUp * size * 0.2;
-    } else if (attackPhase < 0.6) {
-      // Overhead: arc forward
-      const overheadProgress = (attackPhase - 0.3) / 0.3;
-      hammerAngle = 2.3 - overheadProgress * 3.5; // Arc from back to front
-      hammerX = x + size * 0.7 - overheadProgress * size * 0.3;
-      hammerY = y - size * 0.3 + overheadProgress * size * 0.4;
-    } else {
-      // Slam: crash down
-      const slamProgress = (attackPhase - 0.6) / 0.4;
-      hammerAngle = -1.2 + slamProgress * 0.4; // Slight recovery
-      hammerX = x + size * 0.4;
-      hammerY = y + size * 0.1 - slamProgress * size * 0.15;
-    }
-  } else {
-    // Idle: hammer resting at side, angled away from face
-    hammerAngle = 0.6 + heavyStance * 0.02; // Tilted to the right
-    hammerX = x + size * 0.6;
-    hammerY = y + size * 0.15;
-  }
-
-  hammerAngle = resolveWeaponRotation(
-    targetPos,
-    hammerX,
-    hammerY,
-    hammerAngle,
-    Math.PI / 2,
-    isAttacking ? 1.25 : 0.72,
-    WEAPON_LIMITS.rightMelee
-  );
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x + size * 0.38, y - size * 0.08);
+  ctx.lineTo(hammerX, hammerY);
+  ctx.strokeStyle = "#20273e";
+  ctx.lineWidth = size * 0.21;
+  ctx.stroke();
+  ctx.strokeStyle = "#565f82";
+  ctx.lineWidth = size * 0.15;
+  ctx.stroke();
+  ctx.restore();
 
   ctx.save();
   ctx.translate(hammerX, hammerY);
@@ -2423,6 +2528,13 @@ export function drawMatheyKnightHero(
   ctx.strokeStyle = "#1a0a05";
   ctx.lineWidth = 1.5;
   ctx.strokeRect(-size * 0.05, -size * 0.85, size * 0.1, size * 1.05);
+
+  ctx.beginPath();
+  ctx.ellipse(0, 0, size * 0.11, size * 0.085, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "#606d90";
+  ctx.fill();
+  ctx.strokeStyle = "#20273e";
+  ctx.stroke();
 
   // === MASSIVE HAMMER HEAD ===
   if (isAttacking && attackPhase > 0.5) {
@@ -2551,119 +2663,6 @@ export function drawMatheyKnightHero(
   ctx.fill();
   ctx.shadowBlur = 0;
   ctx.restore();
-
-  // === EPIC IMPACT EFFECTS (during slam phase) ===
-  if (isAttacking && attackPhase > 0.55) {
-    const slamIntensity = attackPhase > 0.6 ? (attackPhase - 0.6) / 0.4 : 0;
-    const impactX = x + size * 0.4;
-    const impactY = y + size * 0.55;
-
-    // Screen shake effect simulation via offset particles
-    const shakeOffset = slamIntensity * 3 * Math.sin(time * 50);
-
-    // Massive shockwave rings
-    for (let ring = 0; ring < 5; ring++) {
-      const ringSize = size * 0.2 + ring * size * 0.25 * slamIntensity;
-      const ringAlpha = (0.8 - ring * 0.15) * slamIntensity;
-      ctx.strokeStyle =
-        ring % 2 === 0
-          ? `rgba(100, 180, 255, ${ringAlpha})`
-          : `rgba(200, 230, 255, ${ringAlpha * 0.7})`;
-      ctx.lineWidth = (4 - ring * 0.5) * zoom;
-      ctx.beginPath();
-      ctx.ellipse(
-        impactX + shakeOffset,
-        impactY,
-        ringSize,
-        ringSize * 0.25,
-        0,
-        0,
-        Math.PI * 2
-      );
-      ctx.stroke();
-    }
-
-    // Ground crack lines radiating outward
-    for (let crack = 0; crack < 12; crack++) {
-      const crackAngle = (crack * Math.PI) / 6 + Math.sin(crack * 0.7) * 0.2;
-      const crackLen = size * (0.4 + Math.random() * 0.3) * slamIntensity;
-      const crackWidth = (3 - crack * 0.15) * zoom;
-
-      // Main crack
-      ctx.strokeStyle = `rgba(80, 150, 220, ${0.8 * slamIntensity})`;
-      ctx.lineWidth = crackWidth;
-      ctx.beginPath();
-      ctx.moveTo(impactX, impactY);
-      // Jagged crack path
-      const midX =
-        impactX +
-        Math.cos(crackAngle) * crackLen * 0.5 +
-        Math.sin(crack * 2) * size * 0.05;
-      const midY = impactY + Math.sin(crackAngle) * crackLen * 0.15;
-      ctx.lineTo(midX, midY);
-      ctx.lineTo(
-        impactX + Math.cos(crackAngle) * crackLen,
-        impactY + Math.sin(crackAngle) * crackLen * 0.25
-      );
-      ctx.stroke();
-
-      // Crack glow
-      ctx.strokeStyle = `rgba(150, 200, 255, ${0.4 * slamIntensity})`;
-      ctx.lineWidth = crackWidth * 2;
-      ctx.stroke();
-    }
-
-    // Flying debris and ice shards
-    for (let debris = 0; debris < 20; debris++) {
-      const debrisAngle = (debris * Math.PI) / 10 + time * 2;
-      const debrisDist = size * 0.1 + debris * size * 0.04 * slamIntensity;
-      const debrisHeight =
-        Math.sin((attackPhase - 0.6) * Math.PI * 2 + debris * 0.3) * size * 0.4;
-      const debrisX = impactX + Math.cos(debrisAngle) * debrisDist;
-      const debrisY = impactY - Math.abs(debrisHeight) * slamIntensity;
-      const debrisAlpha = 0.9 * slamIntensity * (1 - debris * 0.04);
-
-      // Ice shard shape
-      ctx.fillStyle =
-        debris % 3 === 0
-          ? `rgba(200, 230, 255, ${debrisAlpha})`
-          : `rgba(100, 180, 255, ${debrisAlpha * 0.7})`;
-      ctx.save();
-      ctx.translate(debrisX, debrisY);
-      ctx.rotate(debrisAngle + time * 5);
-      ctx.beginPath();
-      ctx.moveTo(0, -size * 0.025);
-      ctx.lineTo(size * 0.012, 0);
-      ctx.lineTo(0, size * 0.025);
-      ctx.lineTo(-size * 0.012, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // Central impact flash
-    if (attackPhase > 0.58 && attackPhase < 0.75) {
-      const flashIntensity = Math.sin(((attackPhase - 0.58) / 0.17) * Math.PI);
-      const flashGrad = ctx.createRadialGradient(
-        impactX,
-        impactY,
-        0,
-        impactX,
-        impactY,
-        size * 0.4
-      );
-      flashGrad.addColorStop(0, `rgba(255, 255, 255, ${flashIntensity * 0.8})`);
-      flashGrad.addColorStop(
-        0.3,
-        `rgba(150, 220, 255, ${flashIntensity * 0.5})`
-      );
-      flashGrad.addColorStop(1, "rgba(100, 180, 255, 0)");
-      ctx.fillStyle = flashGrad;
-      ctx.beginPath();
-      ctx.ellipse(impactX, impactY, size * 0.4, size * 0.15, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
 
   // === ARMORED LEGS/GREAVES ===
   for (let side = -1; side <= 1; side += 2) {

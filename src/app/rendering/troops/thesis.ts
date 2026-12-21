@@ -23,9 +23,8 @@ export function drawThesisTroop(
   time: number,
   zoom: number,
   attackPhase: number = 0,
-  _targetPos?: Position
+  targetPos?: Position
 ) {
-  void _targetPos;
   const breathe = Math.sin(time * 2.2) * 0.5;
   const pagePulse = 0.72 + Math.sin(time * 4.1) * 0.28;
   const shimmer = 0.56 + Math.sin(time * 5.2) * 0.38;
@@ -76,6 +75,64 @@ export function drawThesisTroop(
   ctx.ellipse(x, y - size * 0.04, size * 0.48, size * 0.34, 0, 0, Math.PI * 2);
   ctx.fill();
 
+  const paintOrbit = (near: boolean) => {
+    // orbiting hex pages
+    for (let p = 0; p < 4; p++) {
+      const theta = time * 1.8 + p * 1.57;
+      if (Math.sin(theta) >= 0 !== near) {
+        continue;
+      }
+      const px = x + Math.cos(theta) * size * 0.3;
+      const py = y - size * 0.2 + Math.sin(theta) * size * 0.08 + hover * 0.4;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(Math.sin(time * 3.1 + p) * 0.3);
+      ctx.fillStyle = `rgba(243, 232, 255, ${0.42 + pagePulse * 0.32})`;
+      ctx.beginPath();
+      ctx.roundRect(
+        -size * 0.03,
+        -size * 0.022,
+        size * 0.06,
+        size * 0.044,
+        size * 0.008
+      );
+      ctx.fill();
+
+      // hex watermark on pages
+      ctx.strokeStyle = `rgba(168, 85, 247, ${0.25 + pagePulse * 0.18})`;
+      ctx.lineWidth = 0.5 * zoom;
+      traceHexPath(ctx, 0, 0, size * 0.014);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(232, 121, 249, 0.76)";
+      ctx.lineWidth = 1 * zoom;
+      ctx.beginPath();
+      ctx.moveTo(-size * 0.02, -size * 0.005);
+      ctx.lineTo(size * 0.02, -size * 0.005);
+      ctx.moveTo(-size * 0.02, size * 0.007);
+      ctx.lineTo(size * 0.02, size * 0.007);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // orbiting hex runes
+    drawOrbitingHexRunes(
+      ctx,
+      x,
+      y - size * 0.12,
+      5,
+      size * 0.34,
+      0.35,
+      size * 0.032,
+      `rgba(192, 132, 252, ${0.6 + pagePulse * 0.25})`,
+      time,
+      1.5,
+      pagePulse,
+      zoom,
+      near
+    );
+  };
+  paintOrbit(false);
   // ghostly spectral lower body (replaces legs)
   const lowerGrad = ctx.createLinearGradient(
     x,
@@ -431,61 +488,15 @@ export function drawThesisTroop(
 
   ctx.restore();
 
-  // orbiting hex pages
-  for (let p = 0; p < 4; p++) {
-    const theta = time * 1.8 + p * 1.57;
-    const px = x + Math.cos(theta) * size * 0.3;
-    const py =
-      y - size * 0.2 + Math.sin(theta * 1.2) * size * 0.08 + hover * 0.4;
-    ctx.save();
-    ctx.translate(px, py);
-    ctx.rotate(Math.sin(time * 3.1 + p) * 0.3);
-    ctx.fillStyle = `rgba(243, 232, 255, ${0.42 + pagePulse * 0.32})`;
-    ctx.beginPath();
-    ctx.roundRect(
-      -size * 0.03,
-      -size * 0.022,
-      size * 0.06,
-      size * 0.044,
-      size * 0.008
-    );
-    ctx.fill();
-
-    // hex watermark on pages
-    ctx.strokeStyle = `rgba(168, 85, 247, ${0.25 + pagePulse * 0.18})`;
-    ctx.lineWidth = 0.5 * zoom;
-    traceHexPath(ctx, 0, 0, size * 0.014);
-    ctx.stroke();
-
-    ctx.strokeStyle = "rgba(232, 121, 249, 0.76)";
-    ctx.lineWidth = 1 * zoom;
-    ctx.beginPath();
-    ctx.moveTo(-size * 0.02, -size * 0.005);
-    ctx.lineTo(size * 0.02, -size * 0.005);
-    ctx.moveTo(-size * 0.02, size * 0.007);
-    ctx.lineTo(size * 0.02, size * 0.007);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // orbiting hex runes
-  drawOrbitingHexRunes(
-    ctx,
-    x,
-    y - size * 0.12,
-    5,
-    size * 0.34,
-    0.35,
-    size * 0.032,
-    `rgba(192, 132, 252, ${0.6 + pagePulse * 0.25})`,
-    time,
-    1.5,
-    pagePulse,
-    zoom
-  );
-
+  paintOrbit(true);
   // attack burst
   if (isAttacking) {
+    ctx.save();
+    if (targetPos) {
+      const angle = Math.atan2(targetPos.y - y, targetPos.x - x);
+      const reach = size * 0.4 * Math.sin(attackPhase * Math.PI);
+      ctx.translate(Math.cos(angle) * reach, Math.sin(angle) * reach);
+    }
     const burstR = size * (0.22 + attackPhase * 0.08);
     setShadowBlur(ctx, 12 * zoom, "#a855f7");
     traceHexPath(ctx, x, y - size * 0.12, burstR);
@@ -493,6 +504,7 @@ export function drawThesisTroop(
     ctx.lineWidth = 1.8 * zoom;
     ctx.stroke();
     clearShadow(ctx);
+    ctx.restore();
   }
 
   ctx.restore();

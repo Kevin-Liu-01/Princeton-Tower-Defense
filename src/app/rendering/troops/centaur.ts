@@ -48,7 +48,7 @@ export function drawCentaurTroop(
     bowY,
     bowBaseRotation,
     -Math.PI,
-    isAttacking ? 1 : 0.52,
+    isAttacking ? 1.9 : 0.52,
     WEAPON_LIMITS.bow
   );
   // === MULTI-LAYERED FOREST AURA ===
@@ -155,15 +155,18 @@ export function drawCentaurTroop(
     "centaur:mount",
     drawMount
   );
+  const bowRadius = size * 0.28;
+  const gripX = bowX - Math.cos(bowRotation) * bowRadius;
+  const gripY = bowY - Math.sin(bowRotation) * bowRadius;
   // === POWERFUL ARMS WITH BRACERS (connecting to bow) ===
 
   // Left arm → bow grip (holding the bow body)
   const centLShoulderX = x - size * 0.26;
   const centLShoulderY = y - size * 0.18 + gallop * 0.05;
-  const centArmLen = size * 0.24;
+  const centArmLen = Math.hypot(gripX - centLShoulderX, gripY - centLShoulderY);
   const centArmToBowAngle = Math.atan2(
-    bowY - centLShoulderY,
-    bowX - centLShoulderX
+    gripY - centLShoulderY,
+    gripX - centLShoulderX
   );
 
   ctx.save();
@@ -184,8 +187,9 @@ export function drawCentaurTroop(
   // Right arm → bowstring nock point (pulled back behind the centaur)
   const centRShoulderX = x + size * 0.26;
   const centRShoulderY = y - size * 0.18 + gallop * 0.05;
-  const nockX = bowX + size * (0.15 + bowDraw * 0.18);
-  const nockY = bowY;
+  const stringPull = size * (0.16 + bowDraw * 0.2);
+  const nockX = bowX + Math.cos(bowRotation) * stringPull;
+  const nockY = bowY + Math.sin(bowRotation) * stringPull;
   const centArmToNockAngle = Math.atan2(
     nockY - centRShoulderY,
     nockX - centRShoulderX
@@ -197,7 +201,7 @@ export function drawCentaurTroop(
   drawCentaurArm(
     ctx,
     size,
-    size * 0.22,
+    Math.hypot(nockX - centRShoulderX, nockY - centRShoulderY),
     zoom,
     centaurGoldDark,
     centaurGoldMid,
@@ -223,7 +227,6 @@ export function drawCentaurTroop(
   ctx.rotate(bowRotation);
 
   const bowBend = isAttacking ? 0.64 + bowDraw * 0.25 : 0.62;
-  const bowRadius = size * 0.28;
   const bendAmt = bowBend * Math.PI;
   const arcStart = Math.PI - bendAmt;
   const arcEnd = Math.PI + bendAmt;
@@ -370,7 +373,6 @@ export function drawCentaurTroop(
   ctx.shadowBlur = 0;
 
   // --- Bowstring - straight lines ---
-  const stringPull = -size * (0.2 + (isAttacking ? bowDraw * 0.24 : 0));
   ctx.lineCap = "round";
   if (isAttacking) {
     ctx.shadowColor = "rgba(255, 215, 120, 0.6)";
@@ -386,10 +388,9 @@ export function drawCentaurTroop(
   ctx.shadowBlur = 0;
 
   // Nocked arrow
-  if (!isAttacking || attackPhase < 0.52) {
-    const arrowOffset = isAttacking ? bowDraw * size * 0.11 : 0;
-    const shaftStart = stringPull + arrowOffset * 0.5 - size * 0.4;
-    const shaftEnd = stringPull + arrowOffset * 0.5;
+  if (!isAttacking || attackPhase > 0.48) {
+    const shaftStart = stringPull - size * 0.77;
+    const shaftEnd = stringPull;
     const shaftW = size * 0.01;
 
     // Arrow shaft

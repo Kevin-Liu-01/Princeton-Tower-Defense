@@ -1,5 +1,9 @@
 import type { Position } from "../../types";
-import { resolveWeaponRotation, WEAPON_LIMITS } from "./helpers";
+import {
+  drawReadableText,
+  resolveWeaponRotation,
+  WEAPON_LIMITS,
+} from "./helpers";
 
 export function drawFScottHero(
   ctx: CanvasRenderingContext2D,
@@ -69,7 +73,7 @@ export function drawFScottHero(
   drawAiguillette(ctx, x, y, size, time, zoom);
   drawVest(ctx, x, y, size, zoom);
   drawShirtAndTie(ctx, x, y, size, isAttacking, attackIntensity, zoom);
-  drawArms(
+  const grip = drawArms(
     ctx,
     x,
     y,
@@ -79,7 +83,8 @@ export function drawFScottHero(
     isAttacking,
     attackPhase,
     penStrokeX,
-    penStrokeY
+    penStrokeY,
+    targetPos
   );
   drawCapeWraps(ctx, x, y, size, time, zoom, isAttacking, attackIntensity);
   drawHead(ctx, x, y, size, time, zoom, isAttacking, attackIntensity);
@@ -89,16 +94,13 @@ export function drawFScottHero(
   drawBook(ctx, x, y, size, time, zoom, isAttacking, writeCycle);
   drawPen(
     ctx,
-    x,
-    y,
     size,
     time,
     zoom,
     isAttacking,
     attackPhase,
     attackIntensity,
-    penStrokeX,
-    penStrokeY,
+    grip,
     targetPos
   );
   drawFloatingWords(ctx, x, y, size, time, zoom, isAttacking, attackIntensity);
@@ -311,6 +313,7 @@ function drawFloatingLetters(
   zoom: number,
   layer: "behind" | "front"
 ) {
+  const mirrored = ctx.getTransform().a < 0;
   const letters = "GATSBY";
   for (let p = 0; p < 10; p++) {
     const pAngle = (time * 1.5 + (p * Math.PI * 2) / 10) % (Math.PI * 2);
@@ -335,7 +338,7 @@ function drawFloatingLetters(
     ctx.fillStyle = `rgba(218, 175, 55, ${pAlpha})`;
     ctx.font = `italic ${Math.round(8 * zoom * depthScale)}px Georgia`;
     ctx.textAlign = "center";
-    ctx.fillText(letters[p % letters.length], px, py);
+    drawReadableText(ctx, letters[p % letters.length], px, py, mirrored);
   }
 }
 
@@ -2096,7 +2099,8 @@ function drawArms(
   isAttacking: boolean,
   attackPhase: number,
   penStrokeX: number,
-  penStrokeY: number
+  penStrokeY: number,
+  targetPos?: Position
 ) {
   const upperLen = size * 0.16;
   const forearmLen = size * 0.16;
@@ -2150,15 +2154,22 @@ function drawArms(
 
   // === RIGHT ARM (writing arm — reaches toward book, elbow bends with cursive strokes) ===
   const writeBend = isAttacking ? 0 : penStrokeX / (size * 0.06);
-  const rightShoulder = isAttacking
-    ? 0.7 + Math.sin(attackPhase * Math.PI * 1.5) * 0.12
-    : 0.62 + Math.sin(time * 2) * 0.05 + writeBend * 0.04;
-  const rightElbow = isAttacking
-    ? 0.95 + Math.sin(attackPhase * Math.PI * 1.5) * 0.35
-    : 1.05 + Math.sin(time * 2.5) * 0.12 + writeBend * 0.12;
+  const sx = x + size * 0.36;
+  const sy = y - size * 0.1;
+  const reach = Math.sin(attackPhase * Math.PI);
+  const pitch = targetPos
+    ? Math.atan2(targetPos.y - sy, Math.abs(targetPos.x - sx))
+    : 0;
+  const rightShoulder =
+    0.62 + Math.sin(time * 2) * 0.05 + writeBend * 0.04 - 0.78 * reach;
+  const rightElbow =
+    1.05 +
+    Math.sin(time * 2.5) * 0.12 +
+    writeBend * 0.12 +
+    (pitch * 0.65 - 2.35) * reach;
 
   ctx.save();
-  ctx.translate(x + size * 0.36, y - size * 0.1);
+  ctx.translate(sx, sy);
   ctx.rotate(rightShoulder);
 
   drawUpperSleeve(ctx, size, zoom, -1);
@@ -2202,6 +2213,21 @@ function drawArms(
   ctx.stroke();
 
   ctx.restore();
+
+  // Project the hand through both sleeve joints. The nib rotates about this grip.
+  const wrist = rightShoulder + rightElbow;
+  return {
+    x:
+      sx -
+      Math.sin(rightShoulder) * upperLen +
+      Math.cos(wrist) * hx -
+      Math.sin(wrist) * hy,
+    y:
+      sy +
+      Math.cos(rightShoulder) * upperLen +
+      Math.sin(wrist) * hx +
+      Math.cos(wrist) * hy,
+  };
 }
 
 function drawUpperSleeve(
@@ -3185,16 +3211,13 @@ function drawBook(
 
 function drawPen(
   ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
   size: number,
   time: number,
   zoom: number,
   isAttacking: boolean,
   attackPhase: number,
   attackIntensity: number,
-  penStrokeX: number,
-  penStrokeY: number,
+  grip: Position,
   targetPos?: Position
 ) {
   const attackRise = isAttacking ? Math.min(attackPhase * 3, 1) : 0;
@@ -3204,21 +3227,19 @@ function drawPen(
     : 0;
 
   // Pen nib touches the book's right page during writing; lifts and aims during attack
-  const penBaseX = x + size * 0.12 + (isAttacking ? 0 : penStrokeX);
-  const penBaseY =
-    y - size * 0.02 + (isAttacking ? -size * 0.18 * attackRise : penStrokeY);
+  const { x: penBaseX, y: penBaseY } = grip;
   const penWriteRot = Math.PI + 0.25 + Math.sin(time * 2) * 0.04;
 
   let penRot: number;
   if (isAttacking) {
-    const penAttackRot = -0.3 + quillFlourish * 0.4 + attackRise * 0.6;
+    const penAttackRot = 0.4 + quillFlourish * 0.4 + attackRise * 1.1;
     penRot = resolveWeaponRotation(
       targetPos,
       penBaseX,
       penBaseY,
       penAttackRot,
       Math.PI / 2,
-      1.2,
+      1.8,
       WEAPON_LIMITS.rightMelee
     );
   } else {
@@ -3325,7 +3346,7 @@ function drawPen(
   // Glowing ink energy during attack — scatters outward from pen tip
   if (isAttacking) {
     for (let d = 0; d < 6; d++) {
-      const dropPhase = (attackPhase + d * 0.12) % 1;
+      const dropPhase = (1 - attackPhase + d * 0.12) % 1;
       const dy = -size * 0.37 - dropPhase * size * 0.25 - d * size * 0.03;
       const dx = Math.sin(time * 8 + d * 2.1) * size * 0.025 * dropPhase;
       const da = (1 - dropPhase) * 0.7;
@@ -3368,6 +3389,7 @@ function drawFloatingWords(
   isAttacking: boolean,
   attackIntensity: number
 ) {
+  const mirrored = ctx.getTransform().a < 0;
   const count = isAttacking ? 8 : 4;
   const fontPx = Math.round((isAttacking ? 12 : 9) * zoom);
   ctx.font = `italic ${fontPx}px Georgia`;
@@ -3388,7 +3410,13 @@ function drawFloatingWords(
       ctx.shadowBlur = 6 * zoom * attackIntensity;
     }
     ctx.fillStyle = `rgba(218, 175, 55, ${alpha})`;
-    ctx.fillText(FLOAT_WORDS[i % FLOAT_WORDS.length], wx, wy);
+    drawReadableText(
+      ctx,
+      FLOAT_WORDS[i % FLOAT_WORDS.length],
+      wx,
+      wy,
+      mirrored
+    );
   }
   ctx.shadowBlur = 0;
 }

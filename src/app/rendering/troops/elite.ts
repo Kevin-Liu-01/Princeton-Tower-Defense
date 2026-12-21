@@ -1,4 +1,5 @@
 import type { Position } from "../../types";
+import { unleanAim } from "../actorPose";
 import { getScenePressure } from "../performance";
 import {
   WEAPON_LIMITS,
@@ -45,13 +46,16 @@ export function drawEliteTroop(
 
   // Anchor halberd to hand — arm swing drives hand position
   const eliteHalbArmLen = size * 0.2;
-  const eliteHalbGripLocalY = size * 0.1;
+  const eliteHalbGripLocalY = size * 0.1 * 1.3;
   const eliteHalbShoulderX = x + size * 0.12;
   const eliteHalbShoulderY = y - size * 0.02 + breathe;
   const eliteHalbArmSwing = isAttacking
     ? 0.05 + halberdSwing * 0.4
     : 0.35 + stance * 0.02;
-  const halberdBaseAngle = 0.4 + stance * 0.02 + halberdSwing;
+  const halberdBaseAngle = 0.4 + stance * 0.02 + attackDrive * 1.15;
+  const pivotX = x + weightShift * 0.35 + attackLunge * 0.18;
+  const pivotY = y + hipBounce * 0.15;
+  const torsoWidth = 1.08 + attackDrive * 0.05;
   const halbAnchor = anchorWeaponToHand(
     eliteHalbShoulderX,
     eliteHalbShoulderY,
@@ -59,9 +63,9 @@ export function drawEliteTroop(
     eliteHalbArmSwing,
     eliteHalbGripLocalY,
     halberdBaseAngle,
-    targetPos,
+    unleanAim(targetPos, pivotX, pivotY, bodyLean, torsoWidth),
     Math.PI / 2,
-    isAttacking ? 1.15 : 0.62,
+    isAttacking ? 0.15 + attackDrive * 1.45 : 0.62,
     WEAPON_LIMITS.rightPole
   );
   const halberdX = halbAnchor.weaponX;
@@ -143,16 +147,10 @@ export function drawEliteTroop(
 
   // A wider elite stance plus a subtle body lean sells the upgraded silhouette.
   ctx.save();
-  ctx.translate(
-    x + weightShift * 0.35 + attackLunge * 0.18,
-    y + hipBounce * 0.15
-  );
+  ctx.translate(pivotX, pivotY);
   ctx.rotate(bodyLean);
-  ctx.scale(1.08 + attackDrive * 0.05, 1);
-  ctx.translate(
-    -(x + weightShift * 0.35 + attackLunge * 0.18),
-    -(y + hipBounce * 0.15)
-  );
+  ctx.scale(torsoWidth, 1);
+  ctx.translate(-pivotX, -pivotY);
 
   // === ROYAL CAPE (multi-layered with rich fabric) ===
   const cw = capeWave * size * 0.025;

@@ -158,10 +158,14 @@ export function drawOrbitingHexRunes(
   time: number,
   speed: number,
   pulse: number,
-  zoom: number
+  zoom: number,
+  near: boolean
 ): void {
   for (let i = 0; i < count; i++) {
     const angle = time * speed + (i * Math.PI * 2) / count;
+    if (Math.sin(angle) >= 0 !== near) {
+      continue;
+    }
     const rx = cx + Math.cos(angle) * orbitDist;
     const ry = cy + Math.sin(angle) * orbitDist * orbitYScale;
     drawHexRune(ctx, rx, ry, runeSize, color, pulse, zoom);

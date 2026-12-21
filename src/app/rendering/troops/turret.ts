@@ -326,8 +326,8 @@ function drawIsoCylinder(
 
 function drawIsoBox(
   ctx: CanvasRenderingContext2D,
-  _cosR: number,
-  _sinR: number,
+  cosR: number,
+  sinR: number,
   corners: {
     tnl: Position;
     tnr: Position;
@@ -348,40 +348,18 @@ function drawIsoBox(
   stroke: string = "rgba(0,0,0,0.18)",
   lw: number = 0.6
 ) {
-  interface FaceEntry {
-    draw: () => void;
-    depth: number;
-  }
-  const faces: FaceEntry[] = [];
+  // Depth is fwd * sinR + right * cosR. Cull the two hidden walls;
+  // sorting all four would still stroke their edges through the silhouette.
   const c = corners;
-
-  const centY = (a: Position, b: Position, c2: Position, d: Position) =>
-    (a.y + b.y + c2.y + d.y) * 0.25;
-
-  faces.push({
-    depth: centY(c.tnl, c.tfl, c.bfl, c.bnl),
-    draw: () =>
-      fillQuad(ctx, c.tnl, c.tfl, c.bfl, c.bnl, colors.sideLight, stroke, lw),
-  });
-  faces.push({
-    depth: centY(c.tnr, c.tfr, c.bfr, c.bnr),
-    draw: () =>
-      fillQuad(ctx, c.tnr, c.tfr, c.bfr, c.bnr, colors.sideDark, stroke, lw),
-  });
-  faces.push({
-    depth: centY(c.tnl, c.tnr, c.bnr, c.bnl),
-    draw: () =>
-      fillQuad(ctx, c.tnl, c.tnr, c.bnr, c.bnl, colors.endLight, stroke, lw),
-  });
-  faces.push({
-    depth: centY(c.tfl, c.tfr, c.bfr, c.bfl),
-    draw: () =>
-      fillQuad(ctx, c.tfl, c.tfr, c.bfr, c.bfl, colors.endDark, stroke, lw),
-  });
-
-  faces.sort((a, b) => a.depth - b.depth);
-  for (const f of faces) {
-    f.draw();
+  if (cosR > 0.0001) {
+    fillQuad(ctx, c.tnr, c.tfr, c.bfr, c.bnr, colors.sideDark, stroke, lw);
+  } else if (cosR < -0.0001) {
+    fillQuad(ctx, c.tnl, c.tfl, c.bfl, c.bnl, colors.sideLight, stroke, lw);
+  }
+  if (sinR > 0.0001) {
+    fillQuad(ctx, c.tfl, c.tfr, c.bfr, c.bfl, colors.endDark, stroke, lw);
+  } else if (sinR < -0.0001) {
+    fillQuad(ctx, c.tnl, c.tnr, c.bnr, c.bnl, colors.endLight, stroke, lw);
   }
   fillQuad(ctx, c.tnl, c.tnr, c.tfr, c.tfl, colors.top, stroke, lw);
 }
@@ -749,14 +727,16 @@ export function drawTurretTroop(
   attackPhase: number = 0,
   targetPos?: Position
 ) {
-  const y = y2 + 8;
+  const y = y2 - size * 0.04;
   const s = size * 1.5;
   const engineerAccent = color || "#f59e0b";
 
+  const idleBob = Math.sin(time * 2.1) * s * 0.006;
+  const idleHum = Math.sin(time * 1.2 + 0.6) * s * 0.003;
   let rotation = 0;
   if (targetPos) {
     const tdx = targetPos.x - x;
-    const tdy = targetPos.y - (y - s * 0.08);
+    const tdy = targetPos.y - (y + s * 0.005 + idleBob + idleHum);
     rotation = Math.atan2(tdy, tdx * ISO_Y_RATIO);
   } else {
     rotation =
@@ -771,8 +751,6 @@ export function drawTurretTroop(
   const fireRate = 18;
   const burstPhase = (time * fireRate) % 1;
   const inBurst = isAttacking && burstPhase < 0.58;
-  const idleBob = Math.sin(time * 2.1) * s * 0.006;
-  const idleHum = Math.sin(time * 1.2 + 0.6) * s * 0.003;
   const recoilOffset = isAttacking
     ? Math.sin(time * fireRate * Math.PI * 2) * s * 0.028
     : 0;
@@ -905,8 +883,7 @@ export function drawTurretTroop(
   const proj = (fwd: number, right: number, up: number = 0): Position =>
     isoProject3D(gunPivotX, gunPivotY, cosR, sinR, fwd, right, up);
 
-  const rearProj = proj(-s * 0.15, 0, 0);
-  const drawRearBeforeHub = rearProj.y < hubBaseY - hubHeight * 0.35;
+  const muzzleNear = sinR >= 0;
 
   const drawRearReceiver = () => {
     drawIsoBox(
@@ -1032,11 +1009,6 @@ export function drawTurretTroop(
     "#3e4856"
   );
 
-  if (drawRearBeforeHub) {
-    drawRearReceiver();
-    drawRearGrips();
-  }
-
   // Heavy-duty hub with machining detail
   drawHeavyHub(ctx, hubX, hubBaseY, s * 0.1, hubHeight, engineerAccent);
 
@@ -1099,253 +1071,541 @@ export function drawTurretTroop(
     ctx.fillStyle = "#6a7482";
   }
 
-  // (Ammo box is now drawn as part of gun assembly below)
-
-  // ======== GUN ASSEMBLY (proper isometric 3D projection) ========
-  if (!drawRearBeforeHub) {
-    drawRearReceiver();
-  }
-
-  // ── Main gun housing (receiver body) ──
-  const hNear = -s * 0.06;
-  const hFar = s * 0.22;
-  const hHW = s * 0.082;
-  const hHH = s * 0.062;
-  drawIsoBox(
-    ctx,
-    cosR,
-    sinR,
-    {
-      bfl: proj(hFar, -hHW, -hHH),
-      bfr: proj(hFar, hHW, -hHH),
-      bnl: proj(hNear, -hHW, -hHH),
-      bnr: proj(hNear, hHW, -hHH),
-      tfl: proj(hFar, -hHW, hHH),
-      tfr: proj(hFar, hHW, hHH),
-      tnl: proj(hNear, -hHW, hHH),
-      tnr: proj(hNear, hHW, hHH),
-    },
-    {
-      endDark: "#3e4c5a",
-      endLight: "#465462",
-      sideDark: "#3e4a58",
-      sideLight: "#4e5a6a",
-      top: "#6e7e92",
-    }
-  );
-
-  // Receiver panel lines (machining detail)
-  const panelDir = cosR > 0 ? -1 : 1;
-  ctx.strokeStyle = "rgba(0,0,0,0.12)";
-  ctx.lineWidth = 0.5;
-  for (let pl = 0; pl < 3; pl++) {
-    const plFwd = hNear + (hFar - hNear) * (0.25 + pl * 0.25);
-    const plT = proj(plFwd, panelDir * (hHW + s * 0.001), hHH * 0.8);
-    const plB = proj(plFwd, panelDir * (hHW + s * 0.001), -hHH * 0.6);
-    ctx.beginPath();
-    ctx.moveTo(plT.x, plT.y);
-    ctx.lineTo(plB.x, plB.y);
-    ctx.stroke();
-  }
-
-  // Top picatinny rail
-  const railSlots = 5;
-  for (let ri = 0; ri < railSlots; ri++) {
-    const riFwd = -s * 0.01 + ri * s * 0.03;
-    fillQuad(
-      ctx,
-      proj(riFwd, -s * 0.018, hHH + s * 0.01),
-      proj(riFwd, s * 0.018, hHH + s * 0.01),
-      proj(riFwd + s * 0.015, s * 0.018, hHH + s * 0.01),
-      proj(riFwd + s * 0.015, -s * 0.018, hHH + s * 0.01),
-      ri % 2 === 0 ? "#5a6878" : "#4e5c6c",
-      "rgba(0,0,0,0.08)",
-      0.3
-    );
-  }
-
-  // Engineer accent stripe on housing
-  const stripeDir2 = cosR > 0 ? -1 : 1;
-  const stripeA = proj(
-    (hNear + hFar) * 0.5 - s * 0.05,
-    stripeDir2 * (hHW + s * 0.001),
-    0
-  );
-  const stripeB = proj(
-    (hNear + hFar) * 0.5 + s * 0.07,
-    stripeDir2 * (hHW + s * 0.001),
-    0
-  );
-  ctx.strokeStyle = engineerAccent;
-  ctx.globalAlpha = 0.55;
-  ctx.lineWidth = s * 0.012;
-  ctx.beginPath();
-  ctx.moveTo(stripeA.x, stripeA.y);
-  ctx.lineTo(stripeB.x, stripeB.y);
-  ctx.stroke();
-  ctx.globalAlpha = 1;
-
-  // ── Ammo box (flush-mounted on receiver side, rotates with gun) ──
-  const abFN = -s * 0.01;
-  const abFF = s * 0.12;
-  const abRI = -hHW;
-  const abRO = -hHW - s * 0.065;
-  const abUB = -hHH * 0.55;
-  const abUT = hHH * 0.5;
+  // ── ENGINEER EMBLEM (isometric gear with teeth and inner wrench) ──
   {
-    const abMidR = (abRI + abRO) * 0.5;
-    const abMidF = (abFN + abFF) * 0.5;
+    const emblemX = x + s * 0.04;
+    const emblemY = hubTopY + s * 0.12;
+    const gearR = s * 0.03;
+    const gearTeeth = 10;
+    const gearSpin = time * (isAttacking ? 1.8 : 0.3);
 
-    const boxShadow = proj(abMidF, abMidR, abUB - s * 0.015);
-    ctx.fillStyle = "rgba(0,0,0,0.18)";
+    // Emblem backdrop glow
+    const gearGlowA = 0.14 + Math.sin(time * 2) * 0.05;
+    const gearGlow = ctx.createRadialGradient(
+      emblemX,
+      emblemY,
+      0,
+      emblemX,
+      emblemY,
+      gearR * 2.2
+    );
+    gearGlow.addColorStop(0, `rgba(245,158,11,${gearGlowA})`);
+    gearGlow.addColorStop(1, "rgba(245,158,11,0)");
+    ctx.fillStyle = gearGlow;
+    ctx.beginPath();
+    ctx.arc(emblemX, emblemY, gearR * 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Gear body (smoother tooth profile)
+    ctx.fillStyle = engineerAccent;
+    ctx.globalAlpha = 0.8;
+    ctx.beginPath();
+    for (let i = 0; i < gearTeeth * 2; i++) {
+      const tAngle = (i / (gearTeeth * 2)) * Math.PI * 2 + gearSpin;
+      const tR = i % 2 === 0 ? gearR * 1.35 : gearR * 0.82;
+      const tx = emblemX + Math.cos(tAngle) * tR;
+      const ty = emblemY + Math.sin(tAngle) * tR * ISO_Y_RATIO;
+      if (i === 0) {
+        ctx.moveTo(tx, ty);
+      } else {
+        ctx.lineTo(tx, ty);
+      }
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // Gear edge stroke
+    ctx.strokeStyle = "rgba(0,0,0,0.3)";
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Inner ring
+    ctx.strokeStyle = engineerAccent;
+    ctx.globalAlpha = 0.5;
+    ctx.lineWidth = 0.8;
     ctx.beginPath();
     ctx.ellipse(
-      boxShadow.x,
-      boxShadow.y + s * 0.01,
-      s * 0.07,
-      s * 0.035,
-      rotation,
+      emblemX,
+      emblemY,
+      gearR * 0.6,
+      gearR * 0.6 * ISO_Y_RATIO,
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Center hub
+    ctx.fillStyle = "#222";
+    ctx.beginPath();
+    ctx.ellipse(
+      emblemX,
+      emblemY,
+      gearR * 0.38,
+      gearR * 0.38 * ISO_Y_RATIO,
+      0,
       0,
       Math.PI * 2
     );
     ctx.fill();
 
+    // Wrench icon in center
+    ctx.fillStyle = engineerAccent;
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    const wrenchAngle = gearSpin * 0.5;
+    const wrCos = Math.cos(wrenchAngle);
+    const wrSin = Math.sin(wrenchAngle);
+    const wrLen = gearR * 0.28;
+    ctx.arc(
+      emblemX + wrCos * wrLen,
+      emblemY + wrSin * wrLen * ISO_Y_RATIO,
+      gearR * 0.1,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(
+      emblemX - wrCos * wrLen,
+      emblemY - wrSin * wrLen * ISO_Y_RATIO,
+      gearR * 0.1,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+    ctx.strokeStyle = engineerAccent;
+    ctx.lineWidth = gearR * 0.12;
+    ctx.beginPath();
+    ctx.moveTo(emblemX + wrCos * wrLen, emblemY + wrSin * wrLen * ISO_Y_RATIO);
+    ctx.lineTo(emblemX - wrCos * wrLen, emblemY - wrSin * wrLen * ISO_Y_RATIO);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  // ── STATUS LED STRIP (operational indicators on hub) ──
+  {
+    const ledCount = 4;
+    for (let led = 0; led < ledCount; led++) {
+      const ledAngle = -Math.PI * 0.35 + (led / (ledCount - 1)) * Math.PI * 0.7;
+      const ledR = s * 0.085;
+      const ledX = hubX + Math.cos(ledAngle) * ledR;
+      const ledY = hubTopY + s * 0.09 + Math.sin(ledAngle) * ledR * ISO_Y_RATIO;
+
+      const ledActive = isAttacking
+        ? Math.sin(time * 10 + led * 1.1) > 0
+        : led < 2;
+      const ledColor = isAttacking
+        ? ledActive
+          ? `rgba(255,75,35,0.85)`
+          : `rgba(80,30,15,0.35)`
+        : ledActive
+          ? `rgba(75,255,120,${0.5 + Math.sin(time * 2 + led * 0.5) * 0.15})`
+          : `rgba(30,60,40,0.25)`;
+      ctx.fillStyle = ledColor;
+      ctx.beginPath();
+      ctx.arc(ledX, ledY, s * 0.005, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (ledActive) {
+        const glowColor = isAttacking
+          ? "rgba(255,75,35,0.1)"
+          : "rgba(75,255,120,0.08)";
+        ctx.fillStyle = glowColor;
+        ctx.beginPath();
+        ctx.arc(ledX, ledY, s * 0.016, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  // Target lock indicator
+  if (targetPos) {
+    const opticLens = proj(s * 0.07, 0, s * 0.095);
+    const lockPulse = 0.12 + Math.sin(time * 8) * 0.04;
+    ctx.strokeStyle = `rgba(255,175,80,${lockPulse})`;
+    ctx.lineWidth = 1.2 * zoom;
+    ctx.setLineDash([4 * zoom, 3 * zoom]);
+    ctx.beginPath();
+    ctx.moveTo(opticLens.x, opticLens.y);
+    ctx.lineTo(targetPos.x, targetPos.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Target reticle
+    ctx.strokeStyle = `rgba(255,100,70,${0.35 + Math.sin(time * 7) * 0.12})`;
+    ctx.lineWidth = 1 * zoom;
+    ctx.beginPath();
+    ctx.arc(targetPos.x, targetPos.y, s * 0.018, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = `rgba(255,110,80,${0.4 + Math.sin(time * 7) * 0.15})`;
+    ctx.beginPath();
+    ctx.arc(targetPos.x, targetPos.y, s * 0.006, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // ── Main gun housing (receiver body) ──
+  const hNear = -s * 0.06;
+  const hFar = s * 0.16;
+  const hHW = s * 0.082;
+  const hHH = s * 0.062;
+  const drawReceiver = () => {
     drawIsoBox(
       ctx,
       cosR,
       sinR,
       {
-        bfl: proj(abFF, abRO, abUB),
-        bfr: proj(abFF, abRI, abUB),
-        bnl: proj(abFN, abRO, abUB),
-        bnr: proj(abFN, abRI, abUB),
-        tfl: proj(abFF, abRO, abUT),
-        tfr: proj(abFF, abRI, abUT),
-        tnl: proj(abFN, abRO, abUT),
-        tnr: proj(abFN, abRI, abUT),
+        bfl: proj(hFar, -hHW, -hHH),
+        bfr: proj(hFar, hHW, -hHH),
+        bnl: proj(hNear, -hHW, -hHH),
+        bnr: proj(hNear, hHW, -hHH),
+        tfl: proj(hFar, -hHW, hHH),
+        tfr: proj(hFar, hHW, hHH),
+        tnl: proj(hNear, -hHW, hHH),
+        tnr: proj(hNear, hHW, hHH),
       },
       {
-        endDark: "#283024",
-        endLight: "#3a4a36",
-        sideDark: "#2a3228",
-        sideLight: "#3c4838",
-        top: "#4e5e48",
-      },
-      "rgba(200,195,170,0.1)",
-      0.7
+        endDark: "#3e4c5a",
+        endLight: "#465462",
+        sideDark: "#3e4a58",
+        sideLight: "#4e5a6a",
+        top: "#6e7e92",
+      }
     );
 
-    const latchA = proj(abMidF - s * 0.02, abMidR, abUT + s * 0.003);
-    const latchB = proj(abMidF + s * 0.02, abMidR, abUT + s * 0.003);
-    ctx.strokeStyle = "#5a5a5a";
-    ctx.lineWidth = s * 0.008;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(latchA.x, latchA.y);
-    ctx.lineTo(latchB.x, latchB.y);
-    ctx.stroke();
-
-    const latchHandle = proj(abMidF, abMidR, abUT + s * 0.007);
-    ctx.fillStyle = "#3a3a3a";
-    ctx.beginPath();
-    ctx.arc(latchHandle.x, latchHandle.y, s * 0.005, 0, Math.PI * 2);
-    ctx.fill();
-
-    const abVisSide = cosR > 0 ? abRO - s * 0.001 : abRI + s * 0.001;
-    const acStrA = proj(
-      abFN + s * 0.015,
-      abVisSide,
-      (abUB + abUT) * 0.5 - s * 0.005
-    );
-    const acStrB = proj(
-      abFF - s * 0.015,
-      abVisSide,
-      (abUB + abUT) * 0.5 - s * 0.005
-    );
-    ctx.strokeStyle = engineerAccent;
-    ctx.globalAlpha = 0.65;
-    ctx.lineWidth = s * 0.014;
-    ctx.beginPath();
-    ctx.moveTo(acStrA.x, acStrA.y);
-    ctx.lineTo(acStrB.x, acStrB.y);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-
-    const stA = proj(
-      abFN + s * 0.025,
-      abVisSide,
-      (abUB + abUT) * 0.5 + s * 0.015
-    );
-    const stB = proj(
-      abFF - s * 0.04,
-      abVisSide,
-      (abUB + abUT) * 0.5 + s * 0.015
-    );
-    ctx.strokeStyle = "rgba(200,190,150,0.15)";
-    ctx.lineWidth = s * 0.005;
-    ctx.beginPath();
-    ctx.moveTo(stA.x, stA.y);
-    ctx.lineTo(stB.x, stB.y);
-    ctx.stroke();
-    const stC = proj(
-      abFN + s * 0.035,
-      abVisSide,
-      (abUB + abUT) * 0.5 + s * 0.025
-    );
-    const stD = proj(
-      abFF - s * 0.055,
-      abVisSide,
-      (abUB + abUT) * 0.5 + s * 0.025
-    );
-    ctx.strokeStyle = "rgba(200,190,150,0.1)";
-    ctx.lineWidth = s * 0.004;
-    ctx.beginPath();
-    ctx.moveTo(stC.x, stC.y);
-    ctx.lineTo(stD.x, stD.y);
-    ctx.stroke();
-
-    for (let bi = 0; bi < 3; bi++) {
-      const boltFwd = abFN + (abFF - abFN) * (0.2 + bi * 0.3);
-      const boltPos = proj(boltFwd, abMidR, abUT + s * 0.002);
-      ctx.fillStyle = "rgba(209,198,150,0.5)";
+    // Receiver panel lines (machining detail)
+    const panelDir = cosR > 0 ? 1 : -1;
+    ctx.strokeStyle = "rgba(0,0,0,0.12)";
+    ctx.lineWidth = 0.5;
+    for (let pl = 0; pl < 3; pl++) {
+      const plFwd = hNear + (hFar - hNear) * (0.25 + pl * 0.25);
+      const plT = proj(plFwd, panelDir * (hHW + s * 0.001), hHH * 0.8);
+      const plB = proj(plFwd, panelDir * (hHW + s * 0.001), -hHH * 0.6);
       ctx.beginPath();
-      ctx.arc(boltPos.x, boltPos.y, s * 0.004, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    const crnSide = cosR > 0 ? abRO - s * 0.002 : abRI + s * 0.002;
-    const brackets: [number, number][] = [
-      [abFN + s * 0.008, abUT - s * 0.008],
-      [abFF - s * 0.008, abUT - s * 0.008],
-      [abFN + s * 0.008, abUB + s * 0.008],
-      [abFF - s * 0.008, abUB + s * 0.008],
-    ];
-    ctx.strokeStyle = "#5a6a56";
-    ctx.lineWidth = s * 0.005;
-    for (const [bf, bu] of brackets) {
-      const dirF = bf < abMidF ? 1 : -1;
-      const dirU = bu > (abUB + abUT) * 0.5 ? -1 : 1;
-      const corner = proj(bf, crnSide, bu);
-      const armF = proj(bf + dirF * s * 0.02, crnSide, bu);
-      const armU = proj(bf, crnSide, bu + dirU * s * 0.02);
-      ctx.beginPath();
-      ctx.moveTo(armF.x, armF.y);
-      ctx.lineTo(corner.x, corner.y);
-      ctx.lineTo(armU.x, armU.y);
+      ctx.moveTo(plT.x, plT.y);
+      ctx.lineTo(plB.x, plB.y);
       ctx.stroke();
     }
 
-    const ledPos = proj(abFF - s * 0.012, abRO + s * 0.005, abUT - s * 0.01);
-    const ledPulse = 0.45 + Math.sin(time * 4.2) * 0.18;
-    ctx.fillStyle = `rgba(110,255,160,${ledPulse})`;
+    // Top picatinny rail
+    const railSlots = 5;
+    for (let ri = 0; ri < railSlots; ri++) {
+      const riFwd = -s * 0.01 + ri * s * 0.03;
+      fillQuad(
+        ctx,
+        proj(riFwd, -s * 0.018, hHH + s * 0.01),
+        proj(riFwd, s * 0.018, hHH + s * 0.01),
+        proj(riFwd + s * 0.015, s * 0.018, hHH + s * 0.01),
+        proj(riFwd + s * 0.015, -s * 0.018, hHH + s * 0.01),
+        ri % 2 === 0 ? "#5a6878" : "#4e5c6c",
+        "rgba(0,0,0,0.08)",
+        0.3
+      );
+    }
+
+    // Engineer accent stripe on housing
+    const stripeDir2 = cosR > 0 ? 1 : -1;
+    const stripeA = proj(
+      (hNear + hFar) * 0.5 - s * 0.05,
+      stripeDir2 * (hHW + s * 0.001),
+      0
+    );
+    const stripeB = proj(
+      (hNear + hFar) * 0.5 + s * 0.07,
+      stripeDir2 * (hHW + s * 0.001),
+      0
+    );
+    ctx.strokeStyle = engineerAccent;
+    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = s * 0.012;
     ctx.beginPath();
-    ctx.arc(ledPos.x, ledPos.y, s * 0.006, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = `rgba(110,255,160,${ledPulse * 0.25})`;
-    ctx.beginPath();
-    ctx.arc(ledPos.x, ledPos.y, s * 0.015, 0, Math.PI * 2);
-    ctx.fill();
-  }
+    ctx.moveTo(stripeA.x, stripeA.y);
+    ctx.lineTo(stripeB.x, stripeB.y);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  };
+
+  const drawAmmo = () => {
+    // ── Ammo box (flush-mounted on receiver side, rotates with gun) ──
+    const abFN = -s * 0.01;
+    const abFF = s * 0.12;
+    const abRI = -hHW;
+    const abRO = -hHW - s * 0.065;
+    const abUB = -hHH * 0.55;
+    const abUT = hHH * 0.5;
+    {
+      const abMidR = (abRI + abRO) * 0.5;
+      const abMidF = (abFN + abFF) * 0.5;
+
+      const boxShadow = proj(abMidF, abMidR, abUB - s * 0.015);
+      ctx.fillStyle = "rgba(0,0,0,0.18)";
+      ctx.beginPath();
+      ctx.ellipse(
+        boxShadow.x,
+        boxShadow.y + s * 0.01,
+        s * 0.07,
+        s * 0.035,
+        rotation,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+
+      drawIsoBox(
+        ctx,
+        cosR,
+        sinR,
+        {
+          bfl: proj(abFF, abRO, abUB),
+          bfr: proj(abFF, abRI, abUB),
+          bnl: proj(abFN, abRO, abUB),
+          bnr: proj(abFN, abRI, abUB),
+          tfl: proj(abFF, abRO, abUT),
+          tfr: proj(abFF, abRI, abUT),
+          tnl: proj(abFN, abRO, abUT),
+          tnr: proj(abFN, abRI, abUT),
+        },
+        {
+          endDark: "#283024",
+          endLight: "#3a4a36",
+          sideDark: "#2a3228",
+          sideLight: "#3c4838",
+          top: "#4e5e48",
+        },
+        "rgba(200,195,170,0.1)",
+        0.7
+      );
+
+      const latchA = proj(abMidF - s * 0.02, abMidR, abUT + s * 0.003);
+      const latchB = proj(abMidF + s * 0.02, abMidR, abUT + s * 0.003);
+      ctx.strokeStyle = "#5a5a5a";
+      ctx.lineWidth = s * 0.008;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(latchA.x, latchA.y);
+      ctx.lineTo(latchB.x, latchB.y);
+      ctx.stroke();
+
+      const latchHandle = proj(abMidF, abMidR, abUT + s * 0.007);
+      ctx.fillStyle = "#3a3a3a";
+      ctx.beginPath();
+      ctx.arc(latchHandle.x, latchHandle.y, s * 0.005, 0, Math.PI * 2);
+      ctx.fill();
+
+      const abVisSide = cosR > 0 ? abRO - s * 0.001 : abRI + s * 0.001;
+      const acStrA = proj(
+        abFN + s * 0.015,
+        abVisSide,
+        (abUB + abUT) * 0.5 - s * 0.005
+      );
+      const acStrB = proj(
+        abFF - s * 0.015,
+        abVisSide,
+        (abUB + abUT) * 0.5 - s * 0.005
+      );
+      ctx.strokeStyle = engineerAccent;
+      ctx.globalAlpha = 0.65;
+      ctx.lineWidth = s * 0.014;
+      ctx.beginPath();
+      ctx.moveTo(acStrA.x, acStrA.y);
+      ctx.lineTo(acStrB.x, acStrB.y);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      const stA = proj(
+        abFN + s * 0.025,
+        abVisSide,
+        (abUB + abUT) * 0.5 + s * 0.015
+      );
+      const stB = proj(
+        abFF - s * 0.04,
+        abVisSide,
+        (abUB + abUT) * 0.5 + s * 0.015
+      );
+      ctx.strokeStyle = "rgba(200,190,150,0.15)";
+      ctx.lineWidth = s * 0.005;
+      ctx.beginPath();
+      ctx.moveTo(stA.x, stA.y);
+      ctx.lineTo(stB.x, stB.y);
+      ctx.stroke();
+      const stC = proj(
+        abFN + s * 0.035,
+        abVisSide,
+        (abUB + abUT) * 0.5 + s * 0.025
+      );
+      const stD = proj(
+        abFF - s * 0.055,
+        abVisSide,
+        (abUB + abUT) * 0.5 + s * 0.025
+      );
+      ctx.strokeStyle = "rgba(200,190,150,0.1)";
+      ctx.lineWidth = s * 0.004;
+      ctx.beginPath();
+      ctx.moveTo(stC.x, stC.y);
+      ctx.lineTo(stD.x, stD.y);
+      ctx.stroke();
+
+      for (let bi = 0; bi < 3; bi++) {
+        const boltFwd = abFN + (abFF - abFN) * (0.2 + bi * 0.3);
+        const boltPos = proj(boltFwd, abMidR, abUT + s * 0.002);
+        ctx.fillStyle = "rgba(209,198,150,0.5)";
+        ctx.beginPath();
+        ctx.arc(boltPos.x, boltPos.y, s * 0.004, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const crnSide = cosR > 0 ? abRO - s * 0.002 : abRI + s * 0.002;
+      const brackets: [number, number][] = [
+        [abFN + s * 0.008, abUT - s * 0.008],
+        [abFF - s * 0.008, abUT - s * 0.008],
+        [abFN + s * 0.008, abUB + s * 0.008],
+        [abFF - s * 0.008, abUB + s * 0.008],
+      ];
+      ctx.strokeStyle = "#5a6a56";
+      ctx.lineWidth = s * 0.005;
+      for (const [bf, bu] of brackets) {
+        const dirF = bf < abMidF ? 1 : -1;
+        const dirU = bu > (abUB + abUT) * 0.5 ? -1 : 1;
+        const corner = proj(bf, crnSide, bu);
+        const armF = proj(bf + dirF * s * 0.02, crnSide, bu);
+        const armU = proj(bf, crnSide, bu + dirU * s * 0.02);
+        ctx.beginPath();
+        ctx.moveTo(armF.x, armF.y);
+        ctx.lineTo(corner.x, corner.y);
+        ctx.lineTo(armU.x, armU.y);
+        ctx.stroke();
+      }
+
+      const ledPos = proj(abFF - s * 0.012, abRO + s * 0.005, abUT - s * 0.01);
+      const ledPulse = 0.45 + Math.sin(time * 4.2) * 0.18;
+      ctx.fillStyle = `rgba(110,255,160,${ledPulse})`;
+      ctx.beginPath();
+      ctx.arc(ledPos.x, ledPos.y, s * 0.006, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `rgba(110,255,160,${ledPulse * 0.25})`;
+      ctx.beginPath();
+      ctx.arc(ledPos.x, ledPos.y, s * 0.015, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // ── AMMO BELT (linked rounds from box to receiver feed port, in gun-local 3D) ──
+    {
+      const beltStartFwd = (abFN + abFF) * 0.55;
+      const beltStartRight = abRI;
+      const beltStartUp = abUT + s * 0.005;
+
+      const beltEndFwd = -s * 0.02;
+      const beltEndRight = -hHW + s * 0.01;
+      const beltEndUp = -s * 0.015;
+
+      const beltCtrlFwd = (beltStartFwd + beltEndFwd) * 0.5;
+      const beltCtrlRight = Math.min(beltStartRight, beltEndRight) - s * 0.012;
+      const beltCtrlUp = (beltStartUp + beltEndUp) * 0.5 - s * 0.015;
+
+      const beltWave = isAttacking ? time * 22 : time * 2.5;
+      const linkCount = 8;
+      for (let i = 0; i < linkCount; i++) {
+        const t = i / (linkCount - 1);
+        const nextT = Math.min(1, (i + 1) / (linkCount - 1));
+        const wobble = Math.sin(beltWave + i * 0.85) * s * 0.004;
+        const nextWobble = Math.sin(beltWave + (i + 1) * 0.85) * s * 0.004;
+
+        const linkFwd =
+          (1 - t) * (1 - t) * beltStartFwd +
+          2 * (1 - t) * t * beltCtrlFwd +
+          t * t * beltEndFwd;
+        const linkRight =
+          (1 - t) * (1 - t) * beltStartRight +
+          2 * (1 - t) * t * beltCtrlRight +
+          t * t * beltEndRight;
+        const linkUp =
+          (1 - t) * (1 - t) * beltStartUp +
+          2 * (1 - t) * t * beltCtrlUp +
+          t * t * beltEndUp +
+          wobble;
+
+        const nextFwd =
+          (1 - nextT) * (1 - nextT) * beltStartFwd +
+          2 * (1 - nextT) * nextT * beltCtrlFwd +
+          nextT * nextT * beltEndFwd;
+        const nextRight =
+          (1 - nextT) * (1 - nextT) * beltStartRight +
+          2 * (1 - nextT) * nextT * beltCtrlRight +
+          nextT * nextT * beltEndRight;
+        const nextUp =
+          (1 - nextT) * (1 - nextT) * beltStartUp +
+          2 * (1 - nextT) * nextT * beltCtrlUp +
+          nextT * nextT * beltEndUp +
+          nextWobble;
+
+        const linkPos = proj(linkFwd, linkRight, linkUp);
+        const nextPos = proj(nextFwd, nextRight, nextUp);
+
+        ctx.strokeStyle = "#5b4d3c";
+        ctx.lineWidth = s * 0.012;
+        ctx.beginPath();
+        ctx.moveTo(linkPos.x, linkPos.y);
+        ctx.lineTo(nextPos.x, nextPos.y);
+        ctx.stroke();
+
+        const bulletAngle = Math.atan2(
+          nextPos.y - linkPos.y,
+          nextPos.x - linkPos.x
+        );
+
+        ctx.fillStyle = "#c9a24a";
+        ctx.beginPath();
+        ctx.ellipse(
+          linkPos.x,
+          linkPos.y,
+          s * 0.016,
+          s * 0.008,
+          bulletAngle,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+
+        ctx.fillStyle = "#ddb860";
+        ctx.beginPath();
+        ctx.ellipse(
+          linkPos.x,
+          linkPos.y - s * 0.002,
+          s * 0.012,
+          s * 0.004,
+          bulletAngle,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+
+        ctx.fillStyle = "#e8d4a8";
+        ctx.beginPath();
+        ctx.ellipse(
+          linkPos.x + Math.cos(bulletAngle) * s * 0.01,
+          linkPos.y + Math.sin(bulletAngle) * s * 0.01,
+          s * 0.007,
+          s * 0.004,
+          bulletAngle,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+
+        if (i < linkCount - 1) {
+          ctx.fillStyle = "#4a3e30";
+          ctx.fillRect(
+            (linkPos.x + nextPos.x) * 0.5 - s * 0.004,
+            (linkPos.y + nextPos.y) * 0.5 - s * 0.003,
+            s * 0.008,
+            s * 0.006
+          );
+        }
+      }
+    }
+  };
 
   // Feed tray (underneath)
   const feedA = proj(-s * 0.02, 0, -s * 0.065);
@@ -1363,8 +1623,8 @@ export function drawTurretTroop(
   ctx.lineTo(feedB.x, feedB.y - s * 0.005);
   ctx.stroke();
 
-  // ── Gun shield (curved armored plate with rivets & vision slit) ──
-  {
+  const drawShield = () => {
+    // ── Gun shield (curved armored plate with rivets & vision slit) ──
     const shFwd = s * 0.16;
     const shHalfSpan = s * 0.14;
     const shThick = s * 0.015;
@@ -1527,11 +1787,11 @@ export function drawTurretTroop(
       );
       ctx.stroke();
     }
-  }
+  };
 
-  // ── Barrel (3D cylindrical silhouette with perforated cooling jacket) ──
-  {
-    const barrelStart = s * 0.17 - recoilOffset;
+  const drawBarrel = () => {
+    // ── Barrel (3D cylindrical silhouette with perforated cooling jacket) ──
+    const barrelStart = hFar;
     const barrelEnd = s * 0.48 - recoilOffset + barrelVibration;
     const barrelR = s * 0.024;
 
@@ -1705,20 +1965,31 @@ export function drawTurretTroop(
     ctx.lineWidth = s * 0.005;
     for (let slot = 0; slot < 4; slot++) {
       const slotFwd = mzStart + s * (0.01 + slot * 0.014);
-      const slotT = proj(slotFwd, 0, mzHH * 0.85);
-      const slotTm = proj(slotFwd + s * 0.004, 0, mzHH * 0.3);
+      const slotT = proj(slotFwd, cosR > 0 ? mzHW : -mzHW, mzHH * 0.85);
+      const slotTm = proj(
+        slotFwd + s * 0.004,
+        cosR > 0 ? mzHW : -mzHW,
+        mzHH * 0.3
+      );
       ctx.beginPath();
       ctx.moveTo(slotT.x, slotT.y);
       ctx.lineTo(slotTm.x, slotTm.y);
       ctx.stroke();
-      const slotB = proj(slotFwd, 0, -mzHH * 0.85);
-      const slotBm = proj(slotFwd + s * 0.004, 0, -mzHH * 0.3);
+      const slotB = proj(slotFwd, cosR > 0 ? mzHW : -mzHW, -mzHH * 0.85);
+      const slotBm = proj(
+        slotFwd + s * 0.004,
+        cosR > 0 ? mzHW : -mzHW,
+        -mzHH * 0.3
+      );
       ctx.beginPath();
       ctx.moveTo(slotB.x, slotB.y);
       ctx.lineTo(slotBm.x, slotBm.y);
       ctx.stroke();
     }
 
+    if (!muzzleNear) {
+      return;
+    }
     // Muzzle face ring
     const mzFaceCenter = proj(mzEnd + s * 0.003, 0, 0);
     drawIsoBarrelRing(
@@ -1751,10 +2022,10 @@ export function drawTurretTroop(
       cosR,
       "#080c12"
     );
-  }
+  };
 
-  // ── Optic sight (detailed scope on rail) ──
-  {
+  const drawScope = () => {
+    // ── Optic sight (detailed scope on rail) ──
     const opBottom = hHH;
     const opH = s * 0.042;
     const opLen = s * 0.1;
@@ -1786,44 +2057,45 @@ export function drawTurretTroop(
       0.4
     );
 
-    // Scope front lens ring
-    const lensFront = proj(
-      opStart + opLen + s * 0.005,
-      0,
-      opBottom + opH * 0.5
-    );
-    drawIsoBarrelRing(
-      ctx,
-      lensFront.x,
-      lensFront.y,
-      s * 0.018,
-      sinR,
-      cosR,
-      "#3a4654"
-    );
+    if (muzzleNear) {
+      // Scope front lens ring
+      const lensFront = proj(
+        opStart + opLen + s * 0.005,
+        0,
+        opBottom + opH * 0.5
+      );
+      drawIsoBarrelRing(
+        ctx,
+        lensFront.x,
+        lensFront.y,
+        s * 0.018,
+        sinR,
+        cosR,
+        "#3a4654"
+      );
 
-    // Lens
-    const lensCenter = proj(opStart + opLen * 0.5, 0, opBottom + opH * 0.5);
-    const lensColor = targetPos
-      ? `rgba(255,92,72,${0.72 + Math.sin(time * 6.5) * 0.2})`
-      : `rgba(100,186,255,${0.42 + Math.sin(time * 2.8) * 0.14})`;
-    ctx.fillStyle = lensColor;
-    ctx.beginPath();
-    ctx.arc(lensCenter.x, lensCenter.y, s * 0.015, 0, Math.PI * 2);
-    ctx.fill();
+      // Lens
+      const lensCenter = lensFront;
+      const lensColor = targetPos
+        ? `rgba(255,92,72,${0.72 + Math.sin(time * 6.5) * 0.2})`
+        : `rgba(100,186,255,${0.42 + Math.sin(time * 2.8) * 0.14})`;
+      ctx.fillStyle = lensColor;
+      ctx.beginPath();
+      ctx.arc(lensCenter.x, lensCenter.y, s * 0.015, 0, Math.PI * 2);
+      ctx.fill();
 
-    // Lens glint
-    ctx.fillStyle = "rgba(255,255,255,0.3)";
-    ctx.beginPath();
-    ctx.arc(
-      lensCenter.x - s * 0.005,
-      lensCenter.y - s * 0.004,
-      s * 0.005,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-
+      // Lens glint
+      ctx.fillStyle = "rgba(255,255,255,0.3)";
+      ctx.beginPath();
+      ctx.arc(
+        lensCenter.x - s * 0.005,
+        lensCenter.y - s * 0.004,
+        s * 0.005,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+    }
     // Scope adjustment dials
     const dialPos = proj(
       opStart + opLen * 0.35,
@@ -1839,157 +2111,36 @@ export function drawTurretTroop(
     ctx.beginPath();
     ctx.arc(dialPos.x, dialPos.y, s * 0.008, 0, Math.PI * 2);
     ctx.stroke();
-  }
+  };
 
-  // ── Rear grip / spade grips ──
-  if (!drawRearBeforeHub) {
+  // The shield separates the muzzle from the receiver. Reverse the
+  // stack on the far half-turn; the side-mounted box swaps independently.
+  if (muzzleNear) {
+    drawRearGrips();
+    drawRearReceiver();
+  } else {
+    drawBarrel();
+    drawShield();
+  }
+  if (cosR > 0) {
+    drawAmmo();
+  }
+  drawReceiver();
+  if (cosR <= 0) {
+    drawAmmo();
+  }
+  drawScope();
+  if (muzzleNear) {
+    drawShield();
+    drawBarrel();
+  } else {
+    drawRearReceiver();
     drawRearGrips();
   }
 
-  // ── AMMO BELT (linked rounds from box to receiver feed port, in gun-local 3D) ──
-  {
-    const beltStartFwd = (abFN + abFF) * 0.55;
-    const beltStartRight = abRI;
-    const beltStartUp = abUT + s * 0.005;
-
-    const beltEndFwd = -s * 0.02;
-    const beltEndRight = -hHW + s * 0.01;
-    const beltEndUp = -s * 0.015;
-
-    const beltCtrlFwd = (beltStartFwd + beltEndFwd) * 0.5;
-    const beltCtrlRight = Math.min(beltStartRight, beltEndRight) - s * 0.012;
-    const beltCtrlUp = (beltStartUp + beltEndUp) * 0.5 - s * 0.015;
-
-    const beltWave = isAttacking ? time * 22 : time * 2.5;
-    const linkCount = 8;
-    for (let i = 0; i < linkCount; i++) {
-      const t = i / (linkCount - 1);
-      const nextT = Math.min(1, (i + 1) / (linkCount - 1));
-      const wobble = Math.sin(beltWave + i * 0.85) * s * 0.004;
-      const nextWobble = Math.sin(beltWave + (i + 1) * 0.85) * s * 0.004;
-
-      const linkFwd =
-        (1 - t) * (1 - t) * beltStartFwd +
-        2 * (1 - t) * t * beltCtrlFwd +
-        t * t * beltEndFwd;
-      const linkRight =
-        (1 - t) * (1 - t) * beltStartRight +
-        2 * (1 - t) * t * beltCtrlRight +
-        t * t * beltEndRight;
-      const linkUp =
-        (1 - t) * (1 - t) * beltStartUp +
-        2 * (1 - t) * t * beltCtrlUp +
-        t * t * beltEndUp +
-        wobble;
-
-      const nextFwd =
-        (1 - nextT) * (1 - nextT) * beltStartFwd +
-        2 * (1 - nextT) * nextT * beltCtrlFwd +
-        nextT * nextT * beltEndFwd;
-      const nextRight =
-        (1 - nextT) * (1 - nextT) * beltStartRight +
-        2 * (1 - nextT) * nextT * beltCtrlRight +
-        nextT * nextT * beltEndRight;
-      const nextUp =
-        (1 - nextT) * (1 - nextT) * beltStartUp +
-        2 * (1 - nextT) * nextT * beltCtrlUp +
-        nextT * nextT * beltEndUp +
-        nextWobble;
-
-      const linkPos = proj(linkFwd, linkRight, linkUp);
-      const nextPos = proj(nextFwd, nextRight, nextUp);
-
-      ctx.strokeStyle = "#5b4d3c";
-      ctx.lineWidth = s * 0.012;
-      ctx.beginPath();
-      ctx.moveTo(linkPos.x, linkPos.y);
-      ctx.lineTo(nextPos.x, nextPos.y);
-      ctx.stroke();
-
-      const bulletAngle = Math.atan2(
-        nextPos.y - linkPos.y,
-        nextPos.x - linkPos.x
-      );
-
-      ctx.fillStyle = "#c9a24a";
-      ctx.beginPath();
-      ctx.ellipse(
-        linkPos.x,
-        linkPos.y,
-        s * 0.016,
-        s * 0.008,
-        bulletAngle,
-        0,
-        Math.PI * 2
-      );
-      ctx.fill();
-
-      ctx.fillStyle = "#ddb860";
-      ctx.beginPath();
-      ctx.ellipse(
-        linkPos.x,
-        linkPos.y - s * 0.002,
-        s * 0.012,
-        s * 0.004,
-        bulletAngle,
-        0,
-        Math.PI * 2
-      );
-      ctx.fill();
-
-      ctx.fillStyle = "#e8d4a8";
-      ctx.beginPath();
-      ctx.ellipse(
-        linkPos.x + Math.cos(bulletAngle) * s * 0.01,
-        linkPos.y + Math.sin(bulletAngle) * s * 0.01,
-        s * 0.007,
-        s * 0.004,
-        bulletAngle,
-        0,
-        Math.PI * 2
-      );
-      ctx.fill();
-
-      if (i < linkCount - 1) {
-        ctx.fillStyle = "#4a3e30";
-        ctx.fillRect(
-          (linkPos.x + nextPos.x) * 0.5 - s * 0.004,
-          (linkPos.y + nextPos.y) * 0.5 - s * 0.003,
-          s * 0.008,
-          s * 0.006
-        );
-      }
-    }
-  }
-
   // ======== ATTACK EFFECTS ========
-  const muzzleTip = proj(s * 0.56 - recoilOffset + barrelVibration, 0, 0);
+  const muzzleTip = proj(s * 0.545 - recoilOffset + barrelVibration, 0, 0);
   const ejectPort = proj(s * 0.02, s * 0.035, -s * 0.045);
-
-  // Target lock indicator
-  if (targetPos) {
-    const opticLens = proj(s * 0.07, 0, s * 0.095);
-    const lockPulse = 0.12 + Math.sin(time * 8) * 0.04;
-    ctx.strokeStyle = `rgba(255,175,80,${lockPulse})`;
-    ctx.lineWidth = 1.2 * zoom;
-    ctx.setLineDash([4 * zoom, 3 * zoom]);
-    ctx.beginPath();
-    ctx.moveTo(opticLens.x, opticLens.y);
-    ctx.lineTo(targetPos.x, targetPos.y);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Target reticle
-    ctx.strokeStyle = `rgba(255,100,70,${0.35 + Math.sin(time * 7) * 0.12})`;
-    ctx.lineWidth = 1 * zoom;
-    ctx.beginPath();
-    ctx.arc(targetPos.x, targetPos.y, s * 0.018, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = `rgba(255,110,80,${0.4 + Math.sin(time * 7) * 0.15})`;
-    ctx.beginPath();
-    ctx.arc(targetPos.x, targetPos.y, s * 0.006, 0, Math.PI * 2);
-    ctx.fill();
-  }
 
   // Muzzle flash
   if (isAttacking && inBurst) {
@@ -2169,156 +2320,6 @@ export function drawTurretTroop(
     ctx.beginPath();
     ctx.arc(smokeX2, smokeY2, smokeR, 0, Math.PI * 2);
     ctx.fill();
-  }
-
-  // ── ENGINEER EMBLEM (isometric gear with teeth and inner wrench) ──
-  {
-    const emblemX = x + s * 0.04;
-    const emblemY = hubTopY + s * 0.04;
-    const gearR = s * 0.03;
-    const gearTeeth = 10;
-    const gearSpin = time * (isAttacking ? 1.8 : 0.3);
-
-    // Emblem backdrop glow
-    const gearGlowA = 0.14 + Math.sin(time * 2) * 0.05;
-    const gearGlow = ctx.createRadialGradient(
-      emblemX,
-      emblemY,
-      0,
-      emblemX,
-      emblemY,
-      gearR * 2.2
-    );
-    gearGlow.addColorStop(0, `rgba(245,158,11,${gearGlowA})`);
-    gearGlow.addColorStop(1, "rgba(245,158,11,0)");
-    ctx.fillStyle = gearGlow;
-    ctx.beginPath();
-    ctx.arc(emblemX, emblemY, gearR * 2.2, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Gear body (smoother tooth profile)
-    ctx.fillStyle = engineerAccent;
-    ctx.globalAlpha = 0.8;
-    ctx.beginPath();
-    for (let i = 0; i < gearTeeth * 2; i++) {
-      const tAngle = (i / (gearTeeth * 2)) * Math.PI * 2 + gearSpin;
-      const tR = i % 2 === 0 ? gearR * 1.35 : gearR * 0.82;
-      const tx = emblemX + Math.cos(tAngle) * tR;
-      const ty = emblemY + Math.sin(tAngle) * tR * ISO_Y_RATIO;
-      if (i === 0) {
-        ctx.moveTo(tx, ty);
-      } else {
-        ctx.lineTo(tx, ty);
-      }
-    }
-    ctx.closePath();
-    ctx.fill();
-
-    // Gear edge stroke
-    ctx.strokeStyle = "rgba(0,0,0,0.3)";
-    ctx.lineWidth = 0.7;
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-
-    // Inner ring
-    ctx.strokeStyle = engineerAccent;
-    ctx.globalAlpha = 0.5;
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.ellipse(
-      emblemX,
-      emblemY,
-      gearR * 0.6,
-      gearR * 0.6 * ISO_Y_RATIO,
-      0,
-      0,
-      Math.PI * 2
-    );
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-
-    // Center hub
-    ctx.fillStyle = "#222";
-    ctx.beginPath();
-    ctx.ellipse(
-      emblemX,
-      emblemY,
-      gearR * 0.38,
-      gearR * 0.38 * ISO_Y_RATIO,
-      0,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-
-    // Wrench icon in center
-    ctx.fillStyle = engineerAccent;
-    ctx.globalAlpha = 0.85;
-    ctx.beginPath();
-    const wrenchAngle = gearSpin * 0.5;
-    const wrCos = Math.cos(wrenchAngle);
-    const wrSin = Math.sin(wrenchAngle);
-    const wrLen = gearR * 0.28;
-    ctx.arc(
-      emblemX + wrCos * wrLen,
-      emblemY + wrSin * wrLen * ISO_Y_RATIO,
-      gearR * 0.1,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(
-      emblemX - wrCos * wrLen,
-      emblemY - wrSin * wrLen * ISO_Y_RATIO,
-      gearR * 0.1,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-    ctx.strokeStyle = engineerAccent;
-    ctx.lineWidth = gearR * 0.12;
-    ctx.beginPath();
-    ctx.moveTo(emblemX + wrCos * wrLen, emblemY + wrSin * wrLen * ISO_Y_RATIO);
-    ctx.lineTo(emblemX - wrCos * wrLen, emblemY - wrSin * wrLen * ISO_Y_RATIO);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-  }
-
-  // ── STATUS LED STRIP (operational indicators on hub) ──
-  {
-    const ledCount = 4;
-    for (let led = 0; led < ledCount; led++) {
-      const ledAngle = -Math.PI * 0.35 + (led / (ledCount - 1)) * Math.PI * 0.7;
-      const ledR = s * 0.085;
-      const ledX = hubX + Math.cos(ledAngle) * ledR;
-      const ledY = hubTopY + s * 0.02 + Math.sin(ledAngle) * ledR * ISO_Y_RATIO;
-
-      const ledActive = isAttacking
-        ? Math.sin(time * 10 + led * 1.1) > 0
-        : led < 2;
-      const ledColor = isAttacking
-        ? ledActive
-          ? `rgba(255,75,35,0.85)`
-          : `rgba(80,30,15,0.35)`
-        : ledActive
-          ? `rgba(75,255,120,${0.5 + Math.sin(time * 2 + led * 0.5) * 0.15})`
-          : `rgba(30,60,40,0.25)`;
-      ctx.fillStyle = ledColor;
-      ctx.beginPath();
-      ctx.arc(ledX, ledY, s * 0.005, 0, Math.PI * 2);
-      ctx.fill();
-
-      if (ledActive) {
-        const glowColor = isAttacking
-          ? "rgba(255,75,35,0.1)"
-          : "rgba(75,255,120,0.08)";
-        ctx.fillStyle = glowColor;
-        ctx.beginPath();
-        ctx.arc(ledX, ledY, s * 0.016, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
   }
 
   ctx.restore();

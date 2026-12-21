@@ -5576,6 +5576,7 @@ export function updateGameTick(
             ? {
                 ...prev,
                 attackAnim: 300,
+                attackTargetPos: targetAimPos,
                 lastAttack: now,
                 lastCombatTime: now,
                 rotation,
@@ -5899,8 +5900,11 @@ export function updateGameTick(
               type: projType,
             });
           }
+          const attackDuration = useRangedAttack ? 400 : 300;
           queuedTroopPatches.set(troop.id, {
-            attackAnim: useRangedAttack ? 400 : 300,
+            attackAnim: attackDuration,
+            attackDuration,
+            attackTargetPos: targetAimPos,
             lastAttack: now,
             lastCombatTime: now,
             rotation,

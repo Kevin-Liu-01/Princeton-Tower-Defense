@@ -223,7 +223,8 @@ function drawNormalFormFull(
   zoom: number,
   isAttacking: boolean,
   atkPow: number,
-  atkBurst: number
+  atkBurst: number,
+  aim?: number
 ) {
   const naturePulse = Math.sin(time * 2.5) * 0.5 + 0.5 + atkBurst * 0.25;
   const breathe = Math.sin(time * 1.8) * (3.5 + atkBurst * 3);
@@ -242,6 +243,10 @@ function drawNormalFormFull(
 
   if (!_simpleGrad) {
     drawMagicCircle(ctx, x, y, s, time, zoom, naturePulse, atkBurst);
+    drawMagicParticles(ctx, x, y, s, time, zoom, false, atkBurst);
+  }
+  if (isAttacking) {
+    drawAttackVines(ctx, x, y, s, atkBurst, time, zoom, false, aim);
   }
   drawRootSystem(ctx, x, y, s, time, zoom, naturePulse, atkBurst);
   drawVineTentacles(ctx, x, y, s, time, zoom, naturePulse, atkBurst);
@@ -277,10 +282,10 @@ function drawNormalFormFull(
       zoom,
       atkBurst
     );
-    drawMagicParticles(ctx, x, y, s, time, zoom, naturePulse, atkBurst);
+    drawMagicParticles(ctx, x, y, s, time, zoom, true, atkBurst);
   }
   if (isAttacking) {
-    drawAttackVines(ctx, x, y, s, atkBurst, time, zoom);
+    drawAttackVines(ctx, x, y, s, atkBurst, time, zoom, true, aim);
   }
 }
 
@@ -318,6 +323,10 @@ export function drawIvyHero(
       : 0;
   const atkBurst = Math.sin(atkPow * Math.PI);
   const hasActiveAttack = atkPhase > 0;
+  const aim =
+    hasActiveAttack && targetPos
+      ? Math.atan2((targetPos.y - y) / ISO_Y_RATIO, targetPos.x - x)
+      : undefined;
 
   const morphT = abilityEnd != null ? getMorphProgress(abilityEnd) : 1;
   const isMorphing = morphT > 0 && morphT < 1;
@@ -334,10 +343,21 @@ export function drawIvyHero(
         zoom,
         isAttacking,
         atkPow,
-        atkBurst
+        atkBurst,
+        aim
       );
     } else {
-      drawColossusForm(ctx, x, y, s, time, zoom, hasActiveAttack, atkBurst);
+      drawColossusForm(
+        ctx,
+        x,
+        y,
+        s,
+        time,
+        zoom,
+        hasActiveAttack,
+        atkBurst,
+        aim
+      );
     }
     drawMorphTransition(ctx, x, y, s, time, zoom, morphT);
     return;
@@ -347,7 +367,17 @@ export function drawIvyHero(
   if (!isColossus && isMorphing) {
     const reverseT = 1 - morphT;
     if (reverseT > 0.5) {
-      drawColossusForm(ctx, x, y, s, time, zoom, hasActiveAttack, atkBurst);
+      drawColossusForm(
+        ctx,
+        x,
+        y,
+        s,
+        time,
+        zoom,
+        hasActiveAttack,
+        atkBurst,
+        aim
+      );
     } else {
       drawNormalFormFull(
         ctx,
@@ -358,7 +388,8 @@ export function drawIvyHero(
         zoom,
         isAttacking,
         atkPow,
-        atkBurst
+        atkBurst,
+        aim
       );
     }
     drawMorphTransition(ctx, x, y, s, time, zoom, reverseT);
@@ -367,12 +398,23 @@ export function drawIvyHero(
 
   // Steady Colossus
   if (isColossus) {
-    drawColossusForm(ctx, x, y, s, time, zoom, hasActiveAttack, atkBurst);
+    drawColossusForm(ctx, x, y, s, time, zoom, hasActiveAttack, atkBurst, aim);
     return;
   }
 
   // Steady Warden
-  drawNormalFormFull(ctx, x, y, s, time, zoom, isAttacking, atkPow, atkBurst);
+  drawNormalFormFull(
+    ctx,
+    x,
+    y,
+    s,
+    time,
+    zoom,
+    isAttacking,
+    atkPow,
+    atkBurst,
+    aim
+  );
 }
 
 // ╔════════════════════════════════════════════════════════════════════════════╗
@@ -431,7 +473,8 @@ function drawColossusForm(
   time: number,
   zoom: number,
   isAttacking: boolean,
-  atkBurst: number
+  atkBurst: number,
+  aim?: number
 ) {
   const y = yIn + s * 0.12;
   const pulse = Math.sin(time * 1.5) * 0.5 + 0.5;
@@ -451,18 +494,28 @@ function drawColossusForm(
     drawColossusEnergyPulse(ctx, x, y, s, time, zoom, pulse, atkBurst);
   }
   if (isAttacking) {
-    drawColossusAttackWave(ctx, x, y, s, atkBurst, time, zoom);
+    const reach = aim === undefined ? 0 : s * 0.32 * atkBurst;
+    drawColossusAttackWave(
+      ctx,
+      x + Math.cos(aim ?? 0) * reach,
+      y + Math.sin(aim ?? 0) * reach * ISO_Y_RATIO,
+      s,
+      atkBurst,
+      time,
+      zoom
+    );
   }
 
   // Base: roots and atmospheric particles
-  drawColossusRootLegs(ctx, bx, y, s, time, zoom, atkBurst);
+  drawColossusRootLegs(ctx, bx, y, s, time, zoom, atkBurst, false);
   if (!_simpleGrad) {
-    drawColossusVortex(ctx, x, y, s, time, zoom, atkBurst);
+    drawColossusVortex(ctx, x, y, s, time, zoom, atkBurst, false);
   }
 
   // Trunk body
   drawColossusTrunkBody(ctx, bx, y, s, time, zoom, pulse, atkBurst);
   drawColossusBarkPlates(ctx, bx, y, s, time, zoom, pulse);
+  drawColossusRootLegs(ctx, bx, y, s, time, zoom, atkBurst, true);
 
   // Face and canopy
   ctx.save();
@@ -475,6 +528,9 @@ function drawColossusForm(
 
   // Arms rendered above everything (including canopy)
   drawColossusBranchArms(ctx, bx, y, s, time, zoom, atkBurst, pulse);
+  if (!_simpleGrad) {
+    drawColossusVortex(ctx, x, y, s, time, zoom, atkBurst, true);
+  }
 }
 
 // ─── COLOSSUS: Ground Effect ─────────────────────────────────────────────────
@@ -723,7 +779,8 @@ function drawColossusRootLegs(
   s: number,
   time: number,
   zoom: number,
-  atkBurst: number
+  atkBurst: number,
+  near: boolean
 ) {
   const isoY = ISO_Y_RATIO;
   const groundY = y + s * 0.32;
@@ -749,6 +806,9 @@ function drawColossusRootLegs(
     const strideAngleShift = Math.sin(time * 2.2 + gaitPhase) * 0.06;
 
     const legAngle = baseAngle + strideAngleShift;
+    if (Math.sin(legAngle) >= 0 !== near) {
+      continue;
+    }
 
     // Hip: on a small isometric ellipse at the trunk base
     const hipX = x + Math.cos(legAngle) * hipRadius;
@@ -2589,7 +2649,8 @@ function drawColossusVortex(
   s: number,
   time: number,
   zoom: number,
-  atkBurst: number
+  atkBurst: number,
+  near: boolean
 ) {
   const isoY = ISO_Y_RATIO;
   const vortexCenterY = y - s * 0.08;
@@ -2602,6 +2663,9 @@ function drawColossusVortex(
     const speed = isInner ? 1.6 : -1.1;
     const vertBob = s * (isInner ? 0.08 : 0.12);
     const a = time * speed + (i / leafCount) * Math.PI * 2;
+    if (Math.sin(a) >= 0 !== near) {
+      continue;
+    }
     const r = orbitR + Math.sin(time * 2 + i * 1.3) * s * 0.05;
     const lx = x + Math.cos(a) * r;
     const ly =
@@ -2651,6 +2715,9 @@ function drawColossusVortex(
     ctx.restore();
   }
 
+  if (near) {
+    return;
+  }
   // Rising pollen/mist particles (isometric spread)
   for (let i = 0; i < 14; i++) {
     const phase = (time * 0.35 + i * 0.071) % 1;
@@ -6657,7 +6724,7 @@ function drawMagicParticles(
   s: number,
   time: number,
   zoom: number,
-  naturePulse: number,
+  near: boolean,
   atkBurst: number
 ) {
   const particleCount = 8 + Math.floor(atkBurst * 8);
@@ -6665,6 +6732,9 @@ function drawMagicParticles(
     const phase = (time * (1.2 + atkBurst * 1.5) + i * (1 / particleCount)) % 1;
     const spiralAngle = time * 1.5 + i * ((Math.PI * 2) / particleCount);
     const spiralR = s * (0.15 + phase * 0.25 + atkBurst * 0.1);
+    if (Math.sin(spiralAngle) >= 0 !== near) {
+      continue;
+    }
     const px = x + Math.cos(spiralAngle) * spiralR;
     const py =
       y - s * 0.1 + Math.sin(spiralAngle) * spiralR * 0.4 - phase * s * 0.2;
@@ -6691,34 +6761,43 @@ function drawAttackVines(
   s: number,
   atkBurst: number,
   time: number,
-  zoom: number
+  zoom: number,
+  near: boolean,
+  aim?: number
 ) {
-  const waveR = s * 0.65 * atkBurst;
-  ctx.save();
-  ctx.translate(x, y + s * 0.27);
-  ctx.scale(1, 0.3);
-  setShadowBlur(ctx, 8 * zoom, P.shadowHex);
-  ctx.strokeStyle = `rgba(${P.glow},${atkBurst * 0.4})`;
-  ctx.lineWidth = (3 + atkBurst * 2) * zoom;
-  ctx.beginPath();
-  ctx.arc(0, 0, waveR, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.strokeStyle = `rgba(${P.glowBright},${atkBurst * 0.18})`;
-  ctx.lineWidth = 1.2 * zoom;
-  ctx.beginPath();
-  ctx.arc(0, 0, waveR * 1.18, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.strokeStyle = `rgba(${P.glowDark},${atkBurst * 0.12})`;
-  ctx.lineWidth = 0.8 * zoom;
-  ctx.beginPath();
-  ctx.arc(0, 0, waveR * 0.75, 0, Math.PI * 2);
-  ctx.stroke();
-  clearShadow(ctx);
-  ctx.restore();
+  if (!near) {
+    const waveR = s * 0.65 * atkBurst;
+    ctx.save();
+    ctx.translate(x, y + s * 0.27);
+    ctx.scale(1, ISO_Y_RATIO);
+    setShadowBlur(ctx, 8 * zoom, P.shadowHex);
+    ctx.strokeStyle = `rgba(${P.glow},${atkBurst * 0.4})`;
+    ctx.lineWidth = (3 + atkBurst * 2) * zoom;
+    ctx.beginPath();
+    ctx.arc(0, 0, waveR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(${P.glowBright},${atkBurst * 0.18})`;
+    ctx.lineWidth = 1.2 * zoom;
+    ctx.beginPath();
+    ctx.arc(0, 0, waveR * 1.18, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(${P.glowDark},${atkBurst * 0.12})`;
+    ctx.lineWidth = 0.8 * zoom;
+    ctx.beginPath();
+    ctx.arc(0, 0, waveR * 0.75, 0, Math.PI * 2);
+    ctx.stroke();
+    clearShadow(ctx);
+    ctx.restore();
+  }
 
   for (let i = 0; i < 14; i++) {
     const angle = (i / 14) * Math.PI * 2 + time * 0.8;
-    const eLen = s * (0.55 + i * 0.02) * atkBurst;
+    if (Math.sin(angle) >= 0 !== near) {
+      continue;
+    }
+    const reach =
+      aim === undefined ? 0 : 0.32 * Math.max(0, Math.cos(angle - aim)) ** 4;
+    const eLen = s * (0.55 + i * 0.02 + reach) * atkBurst;
     const ePhase = time * 4 + i * 1.3;
     drawSegmentedTentacle(
       ctx,
@@ -6743,6 +6822,9 @@ function drawAttackVines(
 
   for (let i = 0; i < 20; i++) {
     const dAngle = (i / 20) * Math.PI * 2 + time * 3;
+    if (Math.sin(dAngle) >= 0 !== near) {
+      continue;
+    }
     const dDist =
       s * (0.1 + atkBurst * 0.35) * (0.5 + Math.sin(time * 6 + i * 1.7) * 0.3);
     const dx = x + Math.cos(dAngle) * dDist;

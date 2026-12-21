@@ -25,7 +25,7 @@ export function drawHexseerTroop(
   time: number,
   zoom: number,
   attackPhase: number = 0,
-  _targetPos?: Position
+  targetPos?: Position
 ) {
   const isAttacking = attackPhase > 0;
   const pulse = 0.76 + Math.sin(time * 5.1) * 0.24;
@@ -79,22 +79,25 @@ export function drawHexseerTroop(
   ctx.ellipse(x, y + size * 0.45, size * 0.52, size * 0.2, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // orbiting hex rune sigils (6 for Hexseer - more than others)
-  drawOrbitingHexRunes(
-    ctx,
-    x,
-    y - size * 0.12,
-    6,
-    size * 0.44,
-    0.42,
-    size * 0.042,
-    `rgba(244, 114, 182, ${0.65 + pulse * 0.25})`,
-    time,
-    1.15,
-    pulse,
-    zoom
-  );
-
+  const paintOrbit = (near: boolean) => {
+    // orbiting hex rune sigils (6 for Hexseer - more than others)
+    drawOrbitingHexRunes(
+      ctx,
+      x,
+      y - size * 0.12,
+      6,
+      size * 0.44,
+      0.42,
+      size * 0.042,
+      `rgba(244, 114, 182, ${0.65 + pulse * 0.25})`,
+      time,
+      1.15,
+      pulse,
+      zoom,
+      near
+    );
+  };
+  paintOrbit(false);
   // arms with hex armored gauntlets
   drawAnimatedArm(
     ctx,
@@ -712,8 +715,15 @@ export function drawHexseerTroop(
     }
   }
 
+  paintOrbit(true);
   // attack hex burst
   if (isAttacking) {
+    ctx.save();
+    if (targetPos) {
+      const angle = Math.atan2(targetPos.y - y, targetPos.x - x);
+      const reach = size * 0.4 * Math.sin(attackPhase * Math.PI);
+      ctx.translate(Math.cos(angle) * reach, Math.sin(angle) * reach);
+    }
     const burstR = size * (0.45 + charge * 0.25);
     setShadowBlur(ctx, 15 * zoom, "#f472b6");
 
@@ -746,5 +756,6 @@ export function drawHexseerTroop(
     ctx.fill();
 
     clearShadow(ctx);
+    ctx.restore();
   }
 }

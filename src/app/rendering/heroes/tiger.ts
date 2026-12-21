@@ -1,3 +1,5 @@
+import type { Position } from "../../types";
+
 function drawTigerTail(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -811,12 +813,21 @@ export function drawTigerHero(
   color: string,
   time: number,
   zoom: number,
-  attackPhase: number = 0
+  attackPhase: number = 0,
+  targetPos?: Position
 ) {
   // ARMORED WAR TIGER - Colossal beast warrior with devastating claw attacks
   const breathe = Math.sin(time * 1.8) * 3; // More pronounced breathing
   const idleSway = Math.sin(time * 1.2) * 1.5; // Subtle idle body sway
   const isAttacking = attackPhase > 0;
+  const progress = 1 - attackPhase;
+  const reachY =
+    isAttacking && targetPos
+      ? Math.sin(Math.atan2(targetPos.y - y, Math.abs(targetPos.x - x))) *
+        size *
+        0.38 *
+        Math.sin(progress * Math.PI)
+      : 0;
   const clawSwipe = isAttacking ? Math.sin(attackPhase * Math.PI * 2) * 1.8 : 0;
   const bodyLean = isAttacking
     ? Math.sin(attackPhase * Math.PI) * 0.2
@@ -829,16 +840,16 @@ export function drawTigerHero(
   // Phase 0.4-1.0: Arms swing down powerfully
   let armRaise = 0;
   if (isAttacking) {
-    if (attackPhase < 0.4) {
+    if (progress < 0.4) {
       // Wind up - arms raise
-      armRaise = Math.sin((attackPhase / 0.4) * Math.PI * 0.5) * size * 0.35;
+      armRaise = Math.sin((progress / 0.4) * Math.PI * 0.5) * size * 0.35;
     } else {
       // Swing down - arms come down fast
       armRaise =
-        Math.cos(((attackPhase - 0.4) / 0.6) * Math.PI * 0.5) *
+        Math.cos(((progress - 0.4) / 0.6) * Math.PI * 0.5) *
         size *
         0.35 *
-        (1 - (attackPhase - 0.4) / 0.6);
+        (1 - (progress - 0.4) / 0.6);
     }
   }
 
@@ -1122,7 +1133,11 @@ export function drawTigerHero(
     const shoulderX =
       x + side * size * 0.52 + (isAttacking ? 0 : idleSway * 0.2);
     const shoulderY =
-      y - size * 0.15 - armRaise + (isAttacking ? 0 : breathe * 0.15); // Arms raise up during attack
+      y -
+      size * 0.15 -
+      armRaise +
+      (side > 0 ? reachY : 0) +
+      (isAttacking ? 0 : breathe * 0.15); // Arms raise up during attack
     const armOffset = isAttacking ? clawSwipe * size * 0.15 * side : 0;
 
     // Arm rotation during attack - arms rotate outward when raised
@@ -1768,8 +1783,8 @@ export function drawTigerHero(
 
     // === EPIC CLAW SLASH EFFECT (Top-Down Diagonal Swipe) ===
     // Only trigger during the swing-down phase (after arms are raised)
-    if (isAttacking && attackPhase > 0.35 && attackPhase < 0.95) {
-      const slashProgress = (attackPhase - 0.35) / 0.6;
+    if (isAttacking && progress > 0.35 && progress < 0.95) {
+      const slashProgress = (progress - 0.35) / 0.6;
       const slashAlpha = Math.sin(slashProgress * Math.PI) * 0.95;
 
       // Starting position matches raised arm position
@@ -1780,7 +1795,8 @@ export function drawTigerHero(
       for (let s = 0; s < 4; s++) {
         const slashOffset = s * size * 0.065;
         const slashEndX = shoulderX + side * size * 0.7 * slashProgress;
-        const slashEndY = y + size * 0.65 * slashProgress;
+        const slashEndY =
+          y + (side > 0 ? reachY : 0) + size * 0.65 * slashProgress;
 
         // Main slash trail gradient - brighter and more intense
         const slashGrad = ctx.createLinearGradient(

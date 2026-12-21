@@ -1,4 +1,5 @@
 import type { Position } from "../../types";
+import { localAim } from "../actorPose";
 import { getScenePressure } from "../performance";
 import type { ReinforcementPalette } from "./reinforcementHelpers";
 import {
@@ -172,6 +173,13 @@ export function drawReinforcementTroop(
 
   ctx.save();
   ctx.translate(attackBodyOffsetX, attackBodyOffsetY);
+  const localTarget = localAim(
+    targetPos,
+    attackBodyOffsetX,
+    attackBodyOffsetY,
+    1,
+    1
+  );
 
   // ── Cape ──
   const capeWave = Math.sin(time * 3.9) * size * 0.07;
@@ -838,15 +846,15 @@ export function drawReinforcementTroop(
 
     // Spear blade orientation
     const spearBaseAngle = isAttacking
-      ? -1.18 + attackPhase * 2.4
-      : -0.68 + stride * 0.05;
+      ? 0.35 + attackDrive * 1.18
+      : 0.5 + stride * 0.05;
     const spearAngle = resolveWeaponRotation(
-      targetPos,
+      localTarget,
       handX,
       handY,
       spearBaseAngle,
       Math.PI / 2,
-      isAttacking ? 1.28 : 0.72,
+      0.5 + attackDrive * 1.35,
       WEAPON_LIMITS.rightPole
     );
 
@@ -1082,15 +1090,15 @@ export function drawReinforcementTroop(
 
     // Blade orientation
     const swordBaseAngle = isAttacking
-      ? 1.28 + attackPhase * 3.05
+      ? 0.4 + attackDrive * 1.18
       : 0.32 + stride * 0.04;
     const swordAngle = resolveWeaponRotation(
-      targetPos,
+      localTarget,
       handX,
       handY,
       swordBaseAngle,
       Math.PI / 2,
-      isAttacking ? 1.38 : 0.78,
+      0.5 + attackDrive * 1.35,
       WEAPON_LIMITS.rightMelee
     );
 

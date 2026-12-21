@@ -9,6 +9,7 @@ import {
   darkenColor,
   worldToScreen,
 } from "../../utils";
+import { attackFacing, heroFacingScale, localAim } from "../actorPose";
 import { getPerformanceSettings } from "../performance";
 import { drawCaptainHero } from "./captain";
 import { drawEngineerHero } from "./engineer";
@@ -116,19 +117,12 @@ export function renderHero(
   const attackPhase = hero.attackAnim > 0 ? hero.attackAnim / 300 : 0;
   const atkScaleMult = hero.type === "nassau" ? 0.08 : 0.2;
   const attackScale = attackPhase > 0 ? 1 + attackPhase * atkScaleMult : 1;
-  const FLIP_ON_ATTACK_HEROES = new Set(["mathey", "captain"]);
-  const baseFacing =
-    hero.facingRight ??
-    (typeof hero.rotation === "number"
-      ? Math.cos(hero.rotation + Math.PI / 4) >= 0
-      : true);
-  const facingRight =
-    attackPhase > 0 && FLIP_ON_ATTACK_HEROES.has(hero.type)
-      ? !baseFacing
-      : baseFacing;
-  const targetScreenPos = targetPos
+  const aim = attackPhase > 0 ? (hero.attackTargetPos ?? targetPos) : targetPos;
+  const facingRight = attackFacing(hero, attackPhase > 0, aim);
+  const scaleX = heroFacingScale(hero.type, facingRight) * attackScale;
+  const targetScreenPos = aim
     ? worldToScreen(
-        targetPos,
+        aim,
         canvasWidth,
         canvasHeight,
         dpr,
@@ -136,15 +130,6 @@ export function renderHero(
         cameraZoom
       )
     : undefined;
-  const localTargetPos = targetScreenPos
-    ? {
-        x: targetScreenPos.x - screenPos.x,
-        y: targetScreenPos.y - (screenPos.y - size / 2),
-      }
-    : undefined;
-  if (facingRight && localTargetPos) {
-    localTargetPos.x *= -1;
-  }
 
   // Healing aura ground layer - circle and ring render behind hero sprite
   const heroHealActive = !!(hero.healFlash && hero.hp < hero.maxHp);
@@ -192,10 +177,15 @@ export function renderHero(
   }
 
   // Flying heroes hover above the ground
-  const flyingOffset = isFlying ? -10 * zoom : 0;
+  const stride = hero.moving && !isFlying ? Math.sin(time * 9) : 0;
+  const originX = screenPos.x + stride * size * 0.035;
+  const originY =
+    screenPos.y -
+    (size * attackScale) / 2 -
+    (isFlying ? 10 * zoom : Math.abs(stride) * size * 0.07);
   ctx.save();
-  ctx.translate(screenPos.x, screenPos.y - size / 2 + flyingOffset);
-  ctx.scale(facingRight ? -attackScale : attackScale, attackScale);
+  ctx.translate(originX, originY);
+  ctx.scale(scaleX, attackScale);
 
   // Draw specific hero type with attack animation
   drawHeroSprite(
@@ -208,7 +198,7 @@ export function renderHero(
     time,
     zoom,
     attackPhase,
-    localTargetPos,
+    localAim(targetScreenPos, originX, originY, scaleX, attackScale),
     hero.abilityActive,
     mapTheme,
     hero.abilityEnd
@@ -433,11 +423,11 @@ export function drawHeroSprite(
 ) {
   switch (type) {
     case "tiger": {
-      drawTigerHero(ctx, x, y, size, color, time, zoom, attackPhase);
+      drawTigerHero(ctx, x, y, size, color, time, zoom, attackPhase, targetPos);
       break;
     }
     case "tenor": {
-      drawTenorHero(ctx, x, y, size, color, time, zoom, attackPhase);
+      drawTenorHero(ctx, x, y, size, color, time, zoom, attackPhase, targetPos);
       break;
     }
     case "mathey": {
@@ -455,7 +445,7 @@ export function drawHeroSprite(
       break;
     }
     case "rocky": {
-      drawRockyHero(ctx, x, y, size, color, time, zoom, attackPhase);
+      drawRockyHero(ctx, x, y, size, color, time, zoom, attackPhase, targetPos);
       break;
     }
     case "scott":

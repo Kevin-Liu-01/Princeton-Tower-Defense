@@ -1,4 +1,5 @@
 import type { Position } from "../../types";
+import { unleanAim } from "../actorPose";
 import {
   WEAPON_LIMITS,
   anchorWeaponToHand,
@@ -45,8 +46,17 @@ export function drawSoldierTroop(
   const attackIntensity = isAttacking ? Math.sin(attackPhase * Math.PI) : 0;
 
   ctx.save();
-  ctx.translate(attackLunge * 0.5, 0);
+  ctx.translate(x + attackLunge * 0.5, y);
   ctx.rotate(bodyTwist);
+  ctx.translate(-x, -y);
+  const localTarget = unleanAim(
+    targetPos,
+    x,
+    y,
+    bodyTwist,
+    1,
+    attackLunge * 0.5
+  );
 
   // === AMBIENT DUST PARTICLES (kicked up while moving/attacking) ===
   if (isAttacking || footTap > 0.5) {
@@ -869,7 +879,7 @@ export function drawSoldierTroop(
     : 0 + stance * 0.03;
 
   const swordBaseAngle = isAttacking
-    ? 1.02 - attackPhase * 2.04
+    ? 0.42 + attackIntensity * 1.15
     : 0.42 + stance * 0.04;
 
   const soldierSword = anchorWeaponToHand(
@@ -879,9 +889,9 @@ export function drawSoldierTroop(
     soldierArmSwing,
     soldierGripLocalY,
     swordBaseAngle,
-    targetPos,
+    localTarget,
     Math.PI / 2,
-    isAttacking ? 1.45 : 0.7,
+    0.5 + attackIntensity * 1.35,
     WEAPON_LIMITS.rightMelee
   );
   const swordX = soldierSword.weaponX;

@@ -1,5 +1,9 @@
 import type { Position } from "../../types";
-import { resolveWeaponRotation, WEAPON_LIMITS } from "./helpers";
+import {
+  drawReadableText,
+  resolveWeaponRotation,
+  WEAPON_LIMITS,
+} from "./helpers";
 
 export function drawEngineerHero(
   ctx: CanvasRenderingContext2D,
@@ -1188,8 +1192,8 @@ function drawArmsAndRifle(
   const handguardDist = s * 0.38;
   const gripWorldX = rifleX + sinA * gripDist;
   const gripWorldY = rifleY - cosA * gripDist;
-  const handguardWorldX = rifleX - sinA * handguardDist;
-  const handguardWorldY = rifleY + cosA * handguardDist;
+  const handguardWorldX = rifleX + sinA * handguardDist;
+  const handguardWorldY = rifleY - cosA * handguardDist;
 
   drawLeftArmDetailed(
     ctx,
@@ -2726,6 +2730,7 @@ function drawAttackEffects(
   time: number,
   zoom: number
 ) {
+  const mirrored = ctx.getTransform().a < 0;
   const holoAlpha = attackIntensity * 0.7;
 
   ctx.strokeStyle = `rgba(0, 255, 200, ${holoAlpha})`;
@@ -2757,5 +2762,5 @@ function drawAttackEffects(
   ctx.fillStyle = `rgba(0, 255, 200, ${holoAlpha * holoFlicker})`;
   ctx.font = `bold ${8 * zoom}px monospace`;
   ctx.textAlign = "center";
-  ctx.fillText("DEPLOYING", x, y - s * 0.75);
+  drawReadableText(ctx, "DEPLOYING", x, y - s * 0.75, mirrored);
 }
