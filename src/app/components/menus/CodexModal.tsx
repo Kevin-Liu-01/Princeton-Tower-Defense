@@ -1582,7 +1582,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
 
           {/* Header */}
           <div
-            className="sticky top-0 z-10 backdrop-blur px-9 py-4 flex items-center justify-between"
+            className="sticky top-0 z-10 backdrop-blur px-5 sm:px-9 py-3 sm:py-4 flex items-center justify-between"
             style={{
               background: `linear-gradient(90deg, ${PANEL.bgDark}, ${PANEL.bgLight}, ${PANEL.bgDark})`,
               borderBottom: `2px solid ${GOLD.border30}`,
@@ -1591,10 +1591,10 @@ export const CodexModal: React.FC<CodexModalProps> = ({
           >
             <div className="flex items-center gap-3">
               <Book className="text-amber-400 drop-shadow-lg" size={28} />
-              <h2 className="text-3xl font-bold text-amber-100 drop-shadow-lg tracking-wide">
+              <h2 className="text-2xl sm:text-3xl font-bold text-amber-100 drop-shadow-lg tracking-wide">
                 CODEX
               </h2>
-              <span className="text-xs text-amber-400/60 ml-2 font-medium tracking-wider uppercase">
+              <span className="hidden sm:block text-xs text-amber-400/60 ml-2 font-medium tracking-wider uppercase">
                 Battle Encyclopedia
               </span>
             </div>
@@ -1612,7 +1612,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
 
           {/* Tab bar */}
           <div
-            className="flex z-10 overflow-scroll relative"
+            className="flex z-10 overflow-x-auto relative"
             style={{
               background: PANEL.bgDeep,
               borderBottom: `1px solid ${GOLD.border25}`,
@@ -1675,7 +1675,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                   setSelectedTower(null);
                   setSelectedHeroDetail(null);
                 }}
-                className="flex-1 flex items-center justify-center gap-2 py-3 px-4 transition-all font-medium relative"
+                className="flex-1 flex items-center justify-center gap-2 py-3 px-3 sm:px-4 whitespace-nowrap transition-all font-medium relative"
                 style={
                   activeTab === tab.id
                     ? {
@@ -1716,7 +1716,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
           </div>
 
           {/* Content area */}
-          <div className="p-6 z-10 overflow-y-auto max-h-[calc(92dvh-140px)]">
+          <div className="p-3 sm:p-6 z-10 overflow-y-auto max-h-[calc(92dvh-128px)] sm:max-h-[calc(92dvh-140px)]">
             {activeTab === "towers" && !selectedTower && (
               <div className="space-y-5">
                 <div

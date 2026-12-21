@@ -73,7 +73,7 @@ export const MobileCampaignBar = memo(function MobileCampaignBar({
 
   return (
     <div
-      className="sm:hidden flex-shrink-0 px-2 pt-1.5 pb-1"
+      className="md:hidden flex-shrink-0 px-2 pt-1.5 pb-1"
       style={{
         background: `linear-gradient(180deg, ${PANEL.bgLight} 0%, ${PANEL.bgDark} 100%)`,
       }}

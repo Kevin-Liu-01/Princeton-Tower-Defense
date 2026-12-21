@@ -189,7 +189,7 @@ export const MobileLevelSheet = memo(function MobileLevelSheet({
               </div>
             )}
             <div className="relative px-3 py-3">
-              <p className="text-[11px] text-amber-300/60 italic leading-relaxed">
+              <p className="text-sm text-amber-300/60 italic leading-relaxed">
                 &ldquo;{level.description}&rdquo;
               </p>
             </div>
@@ -232,7 +232,7 @@ export const MobileLevelSheet = memo(function MobileLevelSheet({
             >
               <Skull size={14} className="text-amber-400" />
               <DifficultyDots difficulty={level.difficulty} />
-              <span className="text-[7px] text-amber-500/60 font-bold uppercase tracking-wider">
+              <span className="text-[9px] text-amber-500/60 font-bold uppercase tracking-wider">
                 Difficulty
               </span>
             </div>
@@ -249,7 +249,7 @@ export const MobileLevelSheet = memo(function MobileLevelSheet({
               <span className="text-sm font-bold text-amber-200">
                 {waveCount}
               </span>
-              <span className="text-[7px] text-amber-500/60 font-bold uppercase tracking-wider">
+              <span className="text-[9px] text-amber-500/60 font-bold uppercase tracking-wider">
                 Waves
               </span>
             </div>
@@ -264,7 +264,7 @@ export const MobileLevelSheet = memo(function MobileLevelSheet({
             >
               <Trophy size={14} className="text-yellow-500" />
               <StarRow earned={stars} />
-              <span className="text-[7px] text-amber-500/60 font-bold uppercase tracking-wider">
+              <span className="text-[9px] text-amber-500/60 font-bold uppercase tracking-wider">
                 Stars
               </span>
             </div>

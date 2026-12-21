@@ -144,9 +144,9 @@ export const MobileBottomSheet: React.FC<MobileBottomSheetProps> = ({
             <span
               style={{
                 color: "#fde68a",
-                fontSize: 12,
+                fontSize: 16,
                 fontWeight: 700,
-                letterSpacing: "0.15em",
+                letterSpacing: "0.07em",
                 minWidth: 0,
                 overflow: "hidden",
                 textOverflow: "ellipsis",

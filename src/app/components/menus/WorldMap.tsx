@@ -32,6 +32,7 @@ import type {
   CustomLevelUpsertResult,
 } from "../../customLevels/types";
 import type { LevelStats } from "../../hooks/useLocalStorage";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useSettings } from "../../hooks/useSettings";
 import { useUrlNavigation } from "../../hooks/useUrlNavigation";
 import { usesMobileRenderBudget } from "../../rendering/deviceProfile";
@@ -181,9 +182,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   const [loadoutCompact, setLoadoutCompact] = useState(true);
   const [hoveredHero, setHoveredHero] = useState<HeroType | null>(null);
   const [hoveredSpell, setHoveredSpell] = useState<SpellType | null>(null);
-  const [isMobile] = useState(
-    () => typeof window !== "undefined" && window.innerWidth < 768
-  );
+  const isMobile = useMediaQuery("(max-width: 767px)");
+  const floatingLoadout = useMediaQuery("(max-width: 1279px)");
   const imageCache = useRef<Record<string, HTMLImageElement>>({});
   const lastCanvasSizeRef = useRef({ h: 0, w: 0 });
   const backgroundRef = useRef<HTMLCanvasElement>(null);
@@ -993,7 +993,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
         {/* DESKTOP: LEFT SIDEBAR */}
         <div
-          className="hidden sm:flex sm:h-auto sm:w-72 flex-shrink-0 flex-col overflow-hidden pl-3 pt-3 pb-3 xl:pb-0 scene-enter scene-sidebar"
+          className="hidden md:flex sm:h-auto sm:w-72 flex-shrink-0 flex-col overflow-hidden pl-3 pt-3 pb-3 xl:pb-0 scene-enter scene-sidebar"
           style={{
             WebkitBackdropFilter: "blur(12px)",
             backdropFilter: "blur(12px)",
@@ -1593,7 +1593,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                     </div>
                   </div>
                   <div
-                    className="flex-shrink-0 p-2 sm:p-4"
+                    className="campaign-launch flex-shrink-0 p-2 sm:p-4"
                     style={{
                       background: `linear-gradient(180deg, transparent 0%, ${PANEL.bgDark} 100%)`,
                       borderTop: `1px solid ${GOLD.border25}`,
@@ -1808,6 +1808,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                         const btnTopPx = tooltipBelow
                           ? (yMap - nodeSize - gap - btnHeight) * scale
                           : (yMap + nodeSize + gap) * scale;
+                        // Keep the shortcut clear of the tablet's floating loadout.
+                        const besideNode =
+                          floatingLoadout &&
+                          btnTopPx + btnHeight * scale > displayH - 80;
                         const shieldPad = 14;
                         const handleBattleClick = (e: React.MouseEvent) => {
                           e.stopPropagation();
@@ -1822,8 +1826,20 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                             className="absolute z-40 pointer-events-auto"
                             style={{
                               height: `${btnHeight * scale + shieldPad * 2}px`,
-                              left: `${centerXPx - (btnWidth * scale) / 2 - shieldPad}px`,
-                              top: `${btnTopPx - shieldPad}px`,
+                              left: besideNode
+                                ? Math.min(
+                                    centerXPx + (nodeSize + gap) * scale,
+                                    displayW - btnWidth * scale
+                                  ) - shieldPad
+                                : centerXPx -
+                                  (btnWidth * scale) / 2 -
+                                  shieldPad,
+                              top: besideNode
+                                ? Math.min(
+                                    (yMap - btnHeight / 2) * scale,
+                                    displayH - 80 - btnHeight * scale
+                                  ) - shieldPad
+                                : btnTopPx - shieldPad,
                               width: `${btnWidth * scale + shieldPad * 2}px`,
                             }}
                             onClick={(e) => e.stopPropagation()}

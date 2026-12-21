@@ -73,7 +73,7 @@ export function FreeplayDisclaimer({
 
   return (
     <OrnateFrame
-      className="fixed inset-0 h-screen z-[9999]"
+      className="level-brief fixed inset-0 h-dvh z-[9999]"
       cornerSize={52}
       cornerVariant="standard"
       borderVariant="standard"
@@ -115,7 +115,7 @@ export function FreeplayDisclaimer({
         </button>
 
         {/* Main content */}
-        <div className="relative z-10 flex flex-col items-center gap-5 px-6 w-full max-w-lg">
+        <div className="brief-content relative z-10 flex flex-col items-center gap-5 px-6 w-full max-w-lg">
           {/* Region icon + Level name */}
           <div
             className="flex flex-col items-center gap-2 scene-enter scene-lift"

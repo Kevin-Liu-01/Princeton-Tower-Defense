@@ -34,7 +34,7 @@ const PrincetonLogo: React.FC = () => (
       <div className="absolute inset-0 bg-gradient-to-r from-orange-600/40 via-amber-400/50 to-orange-600/40 animate-pulse" />
     </div>
     <PrincetonTDLogo size="h-9 w-9 sm:h-11 sm:w-11" />
-    <div className="relative flex flex-col -mt-1">
+    <div className="relative flex sm:hidden lg:flex flex-col -mt-1">
       <span
         className="text-lg sm:text-2xl font-black tracking-wider"
         style={{
@@ -199,6 +199,7 @@ export function WorldMapTopBar({
               />
 
               <button
+                aria-label="Codex"
                 onClick={() => onOpenCodex("towers")}
                 className="relative z-10 flex items-center gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 transition-all duration-200 hover:bg-amber-600/15 hover:shadow-[inset_0_0_12px_rgba(180,140,60,0.12)]"
               >
@@ -206,7 +207,7 @@ export function WorldMapTopBar({
                   size={14}
                   className="text-amber-400 shrink-0 transition-transform duration-200 group-hover:scale-110"
                 />
-                <span className="hidden sm:inline text-xs text-amber-200/80 font-bold tracking-wider uppercase">
+                <span className="hidden md:inline text-xs text-amber-200/80 font-bold tracking-wider uppercase">
                   Codex
                 </span>
               </button>
@@ -217,11 +218,12 @@ export function WorldMapTopBar({
               />
 
               <button
+                aria-label="Creator"
                 onClick={onOpenCreator}
                 className="relative z-10 flex items-center gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 transition-all duration-200 hover:bg-amber-600/15 hover:shadow-[inset_0_0_12px_rgba(180,140,60,0.12)]"
               >
                 <Hammer size={14} className="text-amber-400 shrink-0" />
-                <span className="hidden sm:inline text-xs text-amber-200/80 font-bold tracking-wider uppercase">
+                <span className="hidden md:inline text-xs text-amber-200/80 font-bold tracking-wider uppercase">
                   Creator
                 </span>
               </button>
@@ -232,11 +234,12 @@ export function WorldMapTopBar({
               />
 
               <button
+                aria-label="Settings"
                 onClick={onOpenSettings}
                 className="relative z-10 flex items-center gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 transition-all duration-200 hover:bg-amber-600/15 hover:shadow-[inset_0_0_12px_rgba(180,140,60,0.12)]"
               >
                 <Settings size={14} className="text-amber-400 shrink-0" />
-                <span className="hidden sm:inline text-xs text-amber-200/80 font-bold tracking-wider uppercase">
+                <span className="hidden md:inline text-xs text-amber-200/80 font-bold tracking-wider uppercase">
                   Settings
                 </span>
               </button>
