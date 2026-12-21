@@ -1,5 +1,5 @@
 "use client";
-import { ChevronLeft, MapPin, Shield, Star, Swords } from "lucide-react";
+import { ChevronLeft, MapPin, Star, Swords } from "lucide-react";
 import Image from "next/image";
 import React, { useState, useEffect, useRef } from "react";
 
@@ -12,6 +12,7 @@ import {
 import type { LoadingTheme } from "../../constants/loadingAssets";
 import type { RegionType } from "../../sprites";
 import { OrnateFrame } from "../ui/primitives/OrnateFrame";
+import { LoadingOverlay } from "./LoadingOverlay";
 import { WORLD_LEVELS } from "./world-map/worldMapData";
 
 const REGION_LABEL: Record<string, string> = {
@@ -36,24 +37,11 @@ const DIFFICULTY_COLOR: Record<number, string> = {
 
 interface LoadingScreenProps {
   progress: number;
-  loaded: number;
-  total: number;
-  context: "worldmap" | "battle";
   levelName?: string;
   levelId?: string;
   theme?: LoadingTheme;
   onBack?: () => void;
 }
-
-const CONTEXT_TITLES: Record<string, string> = {
-  battle: "MARCHING TO BATTLE",
-  worldmap: "PREPARING THE KINGDOM",
-};
-
-const CONTEXT_ICONS: Record<string, typeof Shield> = {
-  battle: Swords,
-  worldmap: Shield,
-};
 
 function seededRandom(seed: number): number {
   const x = Math.sin(seed * 9301 + 49_297) * 233_280;
@@ -578,13 +566,7 @@ function ProgressBar({
   );
 }
 
-function TipDisplay({
-  context,
-  theme,
-}: {
-  context: "worldmap" | "battle";
-  theme: LoadingTheme;
-}) {
+function TipDisplay({ theme }: { theme: LoadingTheme }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [visible, setVisible] = useState(true);
 
@@ -606,8 +588,6 @@ function TipDisplay({
       clearTimeout(swapTimer);
     };
   }, []);
-
-  const IconComponent = CONTEXT_ICONS[context] ?? Shield;
 
   return (
     <OrnateFrame
@@ -640,7 +620,7 @@ function TipDisplay({
               background: `linear-gradient(90deg, transparent, rgba(${theme.accentDarkRgb},0.4))`,
             }}
           />
-          <IconComponent
+          <Swords
             size={12}
             style={{ color: `rgba(${theme.accentRgb},0.4)` }}
             strokeWidth={1.5}
@@ -651,7 +631,7 @@ function TipDisplay({
           >
             Tip
           </span>
-          <IconComponent
+          <Swords
             size={12}
             style={{ color: `rgba(${theme.accentRgb},0.4)` }}
             strokeWidth={1.5}
@@ -705,9 +685,6 @@ function LoreQuote({ theme }: { theme: LoadingTheme }) {
 
 export function LoadingScreen({
   progress,
-  loaded,
-  total,
-  context,
   levelName,
   levelId,
   theme: themeProp,
@@ -717,13 +694,7 @@ export function LoadingScreen({
   const isComplete = progress >= 1;
 
   const levelMeta = useLevelMeta(levelId);
-  const isBattle = context === "battle" && !!levelMeta;
-
-  const title = isBattle
-    ? levelMeta.name
-    : context === "battle" && levelName
-      ? levelName
-      : (CONTEXT_TITLES[context] ?? "LOADING");
+  const title = levelMeta?.name ?? levelName ?? "MARCHING TO BATTLE";
   const { subtitle } = theme;
 
   return (
@@ -770,7 +741,7 @@ export function LoadingScreen({
           </button>
         )}
 
-        {isBattle ? (
+        {levelMeta ? (
           <BattleLevelContent
             meta={levelMeta}
             title={title}
@@ -778,11 +749,10 @@ export function LoadingScreen({
             theme={theme}
           />
         ) : (
-          <WorldMapLoadingContent
+          <BattleFallbackContent
             title={title}
             subtitle={subtitle}
             theme={theme}
-            context={context}
             isComplete={isComplete}
           />
         )}
@@ -1084,25 +1054,23 @@ function BattleLevelContent({
         className="w-full flex justify-center scene-enter"
         style={{ animationDelay: "560ms" }}
       >
-        <TipDisplay context="battle" theme={theme} />
+        <TipDisplay theme={theme} />
       </div>
     </div>
   );
 }
 
-// ─── World-map loading content (generic) ──────────────────────────────────────
+// ─── Fallback for battles without level metadata ──────────────────────────────────────
 
-function WorldMapLoadingContent({
+function BattleFallbackContent({
   title,
   subtitle,
   theme,
-  context,
   isComplete,
 }: {
   title: string;
   subtitle: string;
   theme: LoadingTheme;
-  context: "worldmap" | "battle";
   isComplete: boolean;
 }) {
   return (
@@ -1140,7 +1108,7 @@ function WorldMapLoadingContent({
         className="w-full flex justify-center scene-enter scene-lift"
         style={{ animationDelay: "420ms" }}
       >
-        <TipDisplay context={context} theme={theme} />
+        <TipDisplay theme={theme} />
       </div>
 
       <div className="scene-enter mt-1" style={{ animationDelay: "560ms" }}>
@@ -1198,62 +1166,6 @@ function BattleBackground({ theme }: { theme: LoadingTheme }) {
           background: `linear-gradient(to bottom, rgba(${theme.bgRgb},0.7) 0%, transparent 100%)`,
         }}
       />
-    </div>
-  );
-}
-
-/**
- * Overlays children (typically a LoadingScreen) on top of content.
- * When `visible` transitions to false, fades out over `fadeDurationMs`
- * then unmounts entirely so it no longer blocks interaction.
- */
-export function LoadingOverlay({
-  visible,
-  children,
-  fadeDurationMs = 600,
-}: {
-  visible: boolean;
-  children: React.ReactNode;
-  fadeDurationMs?: number;
-}) {
-  const [mounted, setMounted] = useState(visible);
-
-  useEffect(() => {
-    if (visible) {
-      setMounted(true);
-    } else if (mounted) {
-      // A cached scene may hide before the browser commits its first paint.
-      const fallback = setTimeout(
-        () => setMounted(false),
-        fadeDurationMs + 100
-      );
-      return () => clearTimeout(fallback);
-    }
-  }, [visible, mounted, fadeDurationMs]);
-
-  if (!mounted && !visible) {
-    return null;
-  }
-
-  return (
-    <div
-      className="fixed inset-0 z-[9999] scene-overlay"
-      onTransitionEnd={(event) => {
-        if (
-          !visible &&
-          event.target === event.currentTarget &&
-          event.propertyName === "opacity"
-        ) {
-          setMounted(false);
-        }
-      }}
-      style={{
-        opacity: visible ? 1 : 0,
-        pointerEvents: visible ? "auto" : "none",
-        transition: `opacity ${fadeDurationMs}ms ease-out`,
-      }}
-    >
-      {children}
     </div>
   );
 }

@@ -83,6 +83,7 @@ import { getWorldLevelById, getLevelNodeY } from "./world-map/worldMapUtils";
 // =============================================================================
 
 interface WorldMapProps {
+  onReady: () => void;
   setSelectedMap: (map: string) => void;
   setGameState: (state: GameState) => void;
   levelStars: LevelStars;
@@ -124,6 +125,7 @@ interface SelectableLevel {
 }
 
 export const WorldMap: React.FC<WorldMapProps> = ({
+  onReady,
   setSelectedMap,
   setGameState,
   levelStars,
@@ -199,14 +201,17 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         new Worker(new URL("./world-map/backdrop.worker.ts", import.meta.url), {
           type: "module",
         }),
-      () => setMapReady(true)
+      () => {
+        setMapReady(true);
+        onReady();
+      }
     );
     painter.current = instance;
     return () => {
       instance.dispose();
       painter.current = null;
     };
-  }, []);
+  }, [onReady]);
   const fogOverlayCacheRef = useRef<{
     canvas: HTMLCanvasElement | null;
     w: number;
@@ -1745,14 +1750,6 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 className="absolute inset-0"
                 aria-busy={!mapReady}
               >
-                {!mapReady && (
-                  <div
-                    className="absolute inset-0 z-20 grid place-content-center bg-stone-950 text-amber-200 text-xs font-bold uppercase tracking-widest"
-                    role="status"
-                  >
-                    Charting the realm
-                  </div>
-                )}
                 <div
                   ref={scrollContainerRef}
                   className="absolute h-full inset-0 overflow-x-auto overflow-y-hidden z-10"

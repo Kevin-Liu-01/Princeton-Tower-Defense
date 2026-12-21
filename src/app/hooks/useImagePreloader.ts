@@ -98,20 +98,6 @@ export function useImagePreloader(urls: string[]): PreloaderState {
   return state;
 }
 
-/** Ready as soon as assets finish; the deadline only bounds slow requests. */
-export function usePreloadGate(
-  urls: string[],
-  maxWaitMs = 2000
-): PreloaderState & { isReady: boolean } {
-  const preloader = useImagePreloader(urls);
-  const [deadlinePassed, setDeadlinePassed] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setDeadlinePassed(true), maxWaitMs);
-    return () => clearTimeout(timer);
-  }, [maxWaitMs]);
-  return { ...preloader, isReady: preloader.isComplete || deadlinePassed };
-}
-
 /** Asset-driven handoff with a bounded deadline and one paint before reveal. */
 export function useBattleLoadingGate(
   getUrls: () => string[],

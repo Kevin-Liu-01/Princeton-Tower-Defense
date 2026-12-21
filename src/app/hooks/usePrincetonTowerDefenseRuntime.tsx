@@ -9,9 +9,9 @@ import React, {
 } from "react";
 
 import { FreeplayDisclaimer } from "../components/menus/FreeplayDisclaimer";
+import { LoadingOverlay } from "../components/menus/LoadingOverlay";
 import {
   LoadingScreen,
-  LoadingOverlay,
   SceneTransitionOverlay,
 } from "../components/menus/LoadingScreen";
 // Components
@@ -175,7 +175,10 @@ import { computeWavePreviewByPath } from "./runtime/wavePreview";
 import type { WaveStartConfirmState } from "./runtime/waveStartBubbles";
 import { useCustomLevels } from "./useCustomLevels";
 import { useGameEventLog } from "./useGameEventLog";
-import { usePreloadGate, useBattleLoadingGate } from "./useImagePreloader";
+import {
+  preloadImagesWithProgress,
+  useBattleLoadingGate,
+} from "./useImagePreloader";
 // Hooks
 import { useGameProgress, useLocalStorage } from "./useLocalStorage";
 import { usePawPoints } from "./usePawPoints";
@@ -184,7 +187,7 @@ import type { EncounterQueueItem } from "./useTutorial";
 
 type BattleOutcome = "victory" | "defeat";
 
-export function usePrincetonTowerDefenseRuntime() {
+export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
   // Game state
   const [gameState, setGameState] = useState<GameState>("menu");
   const [selectedMap, setSelectedMap] = useState<string>("poe");
@@ -203,8 +206,15 @@ export function usePrincetonTowerDefenseRuntime() {
   const [showFreeplayDisclaimer, setShowFreeplayDisclaimer] = useState(false);
 
   // ── Loading screens ──
-  const worldMapAssetUrls = useMemo(() => getWorldMapAssets(), []);
-  const worldMapPreload = usePreloadGate(worldMapAssetUrls, 1400);
+  // Preview images are optional; don't gate the map on every level thumbnail.
+  useEffect(() => {
+    void preloadImagesWithProgress(getWorldMapAssets(), () => {});
+  }, []);
+  useEffect(() => {
+    if (showFreeplayDisclaimer) {
+      onReady();
+    }
+  }, [showFreeplayDisclaimer, onReady]);
 
   const getBattleUrlsForMap = useCallback(
     () => getBattleAssets(selectedMap),
@@ -2218,9 +2228,6 @@ export function usePrincetonTowerDefenseRuntime() {
     return (
       <LoadingScreen
         progress={battleLoading.progress}
-        loaded={battleLoading.loaded}
-        total={battleLoading.total}
-        context="battle"
         levelId={selectedMap}
         levelName={levelData?.name}
         theme={battleTheme}
@@ -2244,11 +2251,12 @@ export function usePrincetonTowerDefenseRuntime() {
     );
   }
 
-  // World map + loading overlay (WorldMap renders behind and initializes canvas while loading)
+  // The page shell covers the initial map render until its first frame.
   if (gameState === "menu" || gameState === "setup") {
     return (
       <>
         <WorldMap
+          onReady={onReady}
           setGameState={setGameStateWithLoading}
           setSelectedMap={setSelectedMap}
           selectedHero={selectedHero}
@@ -2276,14 +2284,6 @@ export function usePrincetonTowerDefenseRuntime() {
           onFreeplayRequest={handleFreeplayRequest}
         />
         {devConfigMenu}
-        <LoadingOverlay visible={!worldMapPreload.isReady}>
-          <LoadingScreen
-            progress={worldMapPreload.progress}
-            loaded={worldMapPreload.loaded}
-            total={worldMapPreload.total}
-            context="worldmap"
-          />
-        </LoadingOverlay>
         <SceneTransitionOverlay visible={sceneTransitioning} />
       </>
     );
@@ -2436,9 +2436,6 @@ export function usePrincetonTowerDefenseRuntime() {
       <LoadingOverlay visible={battleLoading.active} fadeDurationMs={350}>
         <LoadingScreen
           progress={battleLoading.progress}
-          loaded={battleLoading.loaded}
-          total={battleLoading.total}
-          context="battle"
           levelId={selectedMap}
           levelName={selectedLevelData?.name}
           theme={resolveLoadingTheme(

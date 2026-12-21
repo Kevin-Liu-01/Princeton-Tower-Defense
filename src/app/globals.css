@@ -144,9 +144,6 @@ canvas {
   text-align: center;
   text-transform: uppercase;
 }
-.opening-screen[data-behind="true"] {
-  z-index: 9998;
-}
 .opening-screen::before {
   content: "";
   position: absolute;
