@@ -8,7 +8,7 @@ import {
   Star,
 } from "lucide-react";
 import Image from "next/image";
-import React, { useState, useEffect } from "react";
+import React from "react";
 
 import { LEVEL_DATA } from "../../constants";
 import { resolveLoadingTheme } from "../../constants/loadingAssets";
@@ -71,28 +71,6 @@ export function FreeplayDisclaimer({
   const tags = worldLevel?.tags ?? [];
   const kind = worldLevel?.kind ?? "campaign";
 
-  const [stageVisible, setStageVisible] = useState([
-    false,
-    false,
-    false,
-    false,
-    false,
-  ]);
-
-  useEffect(() => {
-    const delays = [80, 280, 480, 700, 950];
-    const timers = delays.map((delay, i) =>
-      setTimeout(() => {
-        setStageVisible((prev) => {
-          const next = [...prev];
-          next[i] = true;
-          return next;
-        });
-      }, delay)
-    );
-    return () => timers.forEach(clearTimeout);
-  }, []);
-
   return (
     <OrnateFrame
       className="fixed inset-0 h-screen z-[9999]"
@@ -140,11 +118,8 @@ export function FreeplayDisclaimer({
         <div className="relative z-10 flex flex-col items-center gap-5 px-6 w-full max-w-lg">
           {/* Region icon + Level name */}
           <div
-            className="flex flex-col items-center gap-2 transition-all duration-700 ease-out"
-            style={{
-              opacity: stageVisible[0] ? 1 : 0,
-              transform: stageVisible[0] ? "translateY(0)" : "translateY(14px)",
-            }}
+            className="flex flex-col items-center gap-2 scene-enter scene-lift"
+            style={{ animationDelay: "80ms" }}
           >
             <RegionIcon
               type={region}
@@ -200,13 +175,8 @@ export function FreeplayDisclaimer({
           {/* Preview image in ornate frame */}
           {previewImage && (
             <div
-              className="w-full max-w-sm transition-all duration-700 ease-out"
-              style={{
-                opacity: stageVisible[1] ? 1 : 0,
-                transform: stageVisible[1]
-                  ? "translateY(0) scale(1)"
-                  : "translateY(10px) scale(0.97)",
-              }}
+              className="w-full max-w-sm scene-enter scene-preview"
+              style={{ animationDelay: "280ms" }}
             >
               <OrnateFrame
                 className="rounded-lg"
@@ -243,11 +213,8 @@ export function FreeplayDisclaimer({
 
           {/* Description + tags */}
           <div
-            className="flex flex-col items-center gap-2 transition-all duration-700 ease-out"
-            style={{
-              opacity: stageVisible[2] ? 1 : 0,
-              transform: stageVisible[2] ? "translateY(0)" : "translateY(10px)",
-            }}
+            className="flex flex-col items-center gap-2 scene-enter"
+            style={{ animationDelay: "480ms" }}
           >
             <p
               className="text-center text-sm leading-relaxed max-w-xs"
@@ -277,13 +244,8 @@ export function FreeplayDisclaimer({
           {/* Disclaimer (only for locked levels) */}
           {isFreeplay && (
             <div
-              className="w-full max-w-sm transition-all duration-700 ease-out"
-              style={{
-                opacity: stageVisible[3] ? 1 : 0,
-                transform: stageVisible[3]
-                  ? "translateY(0)"
-                  : "translateY(10px)",
-              }}
+              className="w-full max-w-sm scene-enter"
+              style={{ animationDelay: "700ms" }}
             >
               <div
                 className="flex items-start gap-2.5 px-4 py-3 rounded-lg"
@@ -318,13 +280,7 @@ export function FreeplayDisclaimer({
           )}
 
           {/* Let's Battle button */}
-          <div
-            className="transition-all duration-700 ease-out"
-            style={{
-              opacity: stageVisible[4] ? 1 : 0,
-              transform: stageVisible[4] ? "translateY(0)" : "translateY(10px)",
-            }}
-          >
+          <div className="scene-enter" style={{ animationDelay: "950ms" }}>
             <button
               type="button"
               onClick={onStart}

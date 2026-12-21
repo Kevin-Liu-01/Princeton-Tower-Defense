@@ -486,7 +486,8 @@ function ProgressBar({
   isComplete: boolean;
   theme: LoadingTheme;
 }) {
-  const pct = Math.min(Math.max(progress, 0), 1) * 100;
+  const animatedProgress = useAnimatedProgress(progress);
+  const pct = Math.min(Math.max(animatedProgress, 0), 1) * 100;
 
   return (
     <div className="w-full relative">
@@ -592,15 +593,18 @@ function TipDisplay({
   }, []);
 
   useEffect(() => {
+    let swapTimer: ReturnType<typeof setTimeout> | undefined;
     const interval = setInterval(() => {
       setVisible(false);
-      const swapTimer = setTimeout(() => {
+      swapTimer = setTimeout(() => {
         setCurrentIndex((prev) => (prev + 1) % LOADING_TIPS.length);
         setVisible(true);
       }, 400);
-      return () => clearTimeout(swapTimer);
     }, 5500);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      clearTimeout(swapTimer);
+    };
   }, []);
 
   const IconComponent = CONTEXT_ICONS[context] ?? Shield;
@@ -710,7 +714,6 @@ export function LoadingScreen({
   onBack,
 }: LoadingScreenProps) {
   const theme = themeProp ?? DEFAULT_LOADING_THEME;
-  const animatedProgress = useAnimatedProgress(progress);
   const isComplete = progress >= 1;
 
   const levelMeta = useLevelMeta(levelId);
@@ -722,27 +725,6 @@ export function LoadingScreen({
       ? levelName
       : (CONTEXT_TITLES[context] ?? "LOADING");
   const { subtitle } = theme;
-  const [stageVisible, setStageVisible] = useState([
-    false,
-    false,
-    false,
-    false,
-    false,
-  ]);
-
-  useEffect(() => {
-    const delays = [40, 150, 280, 420, 560];
-    const timers = delays.map((delay, i) =>
-      setTimeout(() => {
-        setStageVisible((prev) => {
-          const next = [...prev];
-          next[i] = true;
-          return next;
-        });
-      }, delay)
-    );
-    return () => timers.forEach(clearTimeout);
-  }, []);
 
   return (
     <OrnateFrame
@@ -794,7 +776,6 @@ export function LoadingScreen({
             title={title}
             isComplete={isComplete}
             theme={theme}
-            stageVisible={stageVisible}
           />
         ) : (
           <WorldMapLoadingContent
@@ -803,19 +784,15 @@ export function LoadingScreen({
             theme={theme}
             context={context}
             isComplete={isComplete}
-            stageVisible={stageVisible}
           />
         )}
 
         <div
-          className="absolute bottom-0 left-0 right-0 z-10 transition-all duration-700 ease-out"
-          style={{
-            opacity: stageVisible[2] ? 1 : 0,
-            transform: stageVisible[2] ? "translateY(0)" : "translateY(8px)",
-          }}
+          className="absolute bottom-0 left-0 right-0 z-10 scene-enter scene-progress"
+          style={{ animationDelay: "280ms" }}
         >
           <ProgressBar
-            progress={animatedProgress}
+            progress={progress}
             isComplete={isComplete}
             theme={theme}
           />
@@ -914,14 +891,6 @@ export function LoadingScreen({
               transform: rotate(360deg);
             }
           }
-          @keyframes kenBurns {
-            0% {
-              transform: scale(1) translate(0, 0);
-            }
-            100% {
-              transform: scale(1.06) translate(-0.8%, -0.6%);
-            }
-          }
         `}</style>
       </div>
     </OrnateFrame>
@@ -989,23 +958,18 @@ function BattleLevelContent({
   title,
   isComplete,
   theme,
-  stageVisible,
 }: {
   meta: LevelMeta;
   title: string;
   isComplete: boolean;
   theme: LoadingTheme;
-  stageVisible: boolean[];
 }) {
   return (
     <div className="relative z-10 flex flex-col items-center gap-5 px-6 w-full max-w-lg">
       {/* Logo + Level name + subtitle */}
       <div
-        className="flex flex-col items-center gap-2 transition-all duration-700 ease-out"
-        style={{
-          opacity: stageVisible[0] ? 1 : 0,
-          transform: stageVisible[0] ? "translateY(0)" : "translateY(14px)",
-        }}
+        className="flex flex-col items-center gap-2 scene-enter scene-lift"
+        style={{ animationDelay: "40ms" }}
       >
         <LogoShield isComplete={isComplete} theme={theme} />
         <h1
@@ -1056,13 +1020,8 @@ function BattleLevelContent({
       {/* Preview image */}
       {meta.previewImage && (
         <div
-          className="w-full max-w-sm transition-all duration-700 ease-out"
-          style={{
-            opacity: stageVisible[1] ? 1 : 0,
-            transform: stageVisible[1]
-              ? "translateY(0) scale(1)"
-              : "translateY(10px) scale(0.97)",
-          }}
+          className="w-full max-w-sm scene-enter scene-preview"
+          style={{ animationDelay: "150ms" }}
         >
           <OrnateFrame
             className="rounded-lg"
@@ -1098,11 +1057,8 @@ function BattleLevelContent({
 
       {/* Description + tags */}
       <div
-        className="flex flex-col items-center gap-2 transition-all duration-700 ease-out"
-        style={{
-          opacity: stageVisible[3] ? 1 : 0,
-          transform: stageVisible[3] ? "translateY(0)" : "translateY(10px)",
-        }}
+        className="flex flex-col items-center gap-2 scene-enter"
+        style={{ animationDelay: "420ms" }}
       >
         <p
           className="text-center text-sm leading-relaxed max-w-xs"
@@ -1131,11 +1087,8 @@ function BattleLevelContent({
 
       {/* Loading tip */}
       <div
-        className="w-full flex justify-center transition-all duration-700 ease-out"
-        style={{
-          opacity: stageVisible[4] ? 1 : 0,
-          transform: stageVisible[4] ? "translateY(0)" : "translateY(10px)",
-        }}
+        className="w-full flex justify-center scene-enter"
+        style={{ animationDelay: "560ms" }}
       >
         <TipDisplay context="battle" theme={theme} />
       </div>
@@ -1151,33 +1104,25 @@ function WorldMapLoadingContent({
   theme,
   context,
   isComplete,
-  stageVisible,
 }: {
   title: string;
   subtitle: string;
   theme: LoadingTheme;
   context: "worldmap" | "battle";
   isComplete: boolean;
-  stageVisible: boolean[];
 }) {
   return (
     <div className="relative z-10 flex flex-col items-center gap-4 px-6 w-full max-w-md">
       <div
-        className="transition-all duration-700 ease-out"
-        style={{
-          opacity: stageVisible[0] ? 1 : 0,
-          transform: stageVisible[0] ? "translateY(0)" : "translateY(14px)",
-        }}
+        className="scene-enter scene-lift"
+        style={{ animationDelay: "40ms" }}
       >
         <LogoShield isComplete={isComplete} theme={theme} />
       </div>
 
       <div
-        className="flex flex-col items-center gap-1.5 transition-all duration-700 ease-out"
-        style={{
-          opacity: stageVisible[1] ? 1 : 0,
-          transform: stageVisible[1] ? "translateY(0)" : "translateY(14px)",
-        }}
+        className="flex flex-col items-center gap-1.5 scene-enter scene-lift"
+        style={{ animationDelay: "150ms" }}
       >
         <div className="flex items-center gap-2.5">
           <TitleOrnament theme={theme} />
@@ -1204,22 +1149,13 @@ function WorldMapLoadingContent({
       </div>
 
       <div
-        className="w-full flex justify-center transition-all duration-700 ease-out"
-        style={{
-          opacity: stageVisible[3] ? 1 : 0,
-          transform: stageVisible[3] ? "translateY(0)" : "translateY(14px)",
-        }}
+        className="w-full flex justify-center scene-enter scene-lift"
+        style={{ animationDelay: "420ms" }}
       >
         <TipDisplay context={context} theme={theme} />
       </div>
 
-      <div
-        className="transition-all duration-700 ease-out mt-1"
-        style={{
-          opacity: stageVisible[4] ? 1 : 0,
-          transform: stageVisible[4] ? "translateY(0)" : "translateY(10px)",
-        }}
-      >
+      <div className="scene-enter mt-1" style={{ animationDelay: "560ms" }}>
         <LoreQuote theme={theme} />
       </div>
     </div>
@@ -1292,23 +1228,37 @@ export function LoadingOverlay({
   children: React.ReactNode;
   fadeDurationMs?: number;
 }) {
-  const [mounted, setMounted] = useState(true);
+  const [mounted, setMounted] = useState(visible);
 
   useEffect(() => {
     if (visible) {
       setMounted(true);
-    } else {
-      const t = setTimeout(() => setMounted(false), fadeDurationMs);
-      return () => clearTimeout(t);
+    } else if (mounted) {
+      // A cached scene may hide before the browser commits its first paint.
+      const fallback = setTimeout(
+        () => setMounted(false),
+        fadeDurationMs + 100
+      );
+      return () => clearTimeout(fallback);
     }
-  }, [visible, fadeDurationMs]);
+  }, [visible, mounted, fadeDurationMs]);
 
-  if (!mounted) {
+  if (!mounted && !visible) {
     return null;
   }
 
   return (
     <div
+      className="fixed inset-0 z-[9999] scene-overlay"
+      onTransitionEnd={(event) => {
+        if (
+          !visible &&
+          event.target === event.currentTarget &&
+          event.propertyName === "opacity"
+        ) {
+          setMounted(false);
+        }
+      }}
       style={{
         opacity: visible ? 1 : 0,
         pointerEvents: visible ? "auto" : "none",
@@ -1331,30 +1281,14 @@ export function SceneTransitionOverlay({
   visible: boolean;
   fadeDurationMs?: number;
 }) {
-  const [mounted, setMounted] = useState(visible);
-
-  useEffect(() => {
-    if (visible) {
-      setMounted(true);
-    } else {
-      const t = setTimeout(() => setMounted(false), fadeDurationMs);
-      return () => clearTimeout(t);
-    }
-  }, [visible, fadeDurationMs]);
-
-  if (!mounted) {
-    return null;
-  }
-
   return (
-    <div
-      className="fixed inset-0 z-[9999]"
-      style={{
-        background: "linear-gradient(180deg, #0c0804 0%, #1a0f06 100%)",
-        opacity: visible ? 1 : 0,
-        pointerEvents: visible ? "auto" : "none",
-        transition: `opacity ${fadeDurationMs}ms ease-out`,
-      }}
-    />
+    <LoadingOverlay visible={visible} fadeDurationMs={fadeDurationMs}>
+      <div
+        className="absolute inset-0"
+        style={{
+          background: "linear-gradient(180deg, #0c0804 0%, #1a0f06 100%)",
+        }}
+      />
+    </LoadingOverlay>
   );
 }

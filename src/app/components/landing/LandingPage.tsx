@@ -57,7 +57,8 @@ export function LandingPage({ onPlay, onPlayIntent }: LandingPageProps) {
     if (!exiting) {
       return;
     }
-    const timer = setTimeout(onPlay, 200);
+    // A cancelled transition (including a backgrounded tab) must not strand Play.
+    const timer = setTimeout(onPlay, 350);
     return () => clearTimeout(timer);
   }, [exiting, onPlay]);
 
@@ -72,16 +73,25 @@ export function LandingPage({ onPlay, onPlayIntent }: LandingPageProps) {
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  });
+  }, [exiting, showCredits, handlePlay]);
 
   return (
     <div
       ref={scrollRef}
+      onTransitionEnd={(event) => {
+        if (
+          exiting &&
+          event.target === event.currentTarget &&
+          event.propertyName === "opacity"
+        ) {
+          onPlay();
+        }
+      }}
       className="fixed inset-0 z-[9999] overflow-y-auto overflow-x-hidden no-scrollbar"
       style={{
         background: T.bg,
         opacity: exiting ? 0 : 1,
-        transform: exiting ? "scale(1.02)" : "scale(1)",
+        transform: exiting ? "scale(1.02)" : "none",
         transition: "opacity 0.2s ease-out, transform 0.2s ease-out",
       }}
     >

@@ -66,7 +66,7 @@ export const BaseModal: React.FC<BaseModalProps> = ({
 
   const content = (
     <div
-      className={`fixed inset-0 ${zClass} flex items-center justify-center ${paddingClass} ${blurClass} ${className ?? ""}`}
+      className={`fixed inset-0 scene-dialog ${zClass} flex items-center justify-center ${paddingClass} ${blurClass} ${className ?? ""}`}
       style={{ background: backdropBg }}
       onClick={handleBackdropClick}
     >

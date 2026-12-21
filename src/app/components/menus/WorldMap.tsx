@@ -182,28 +182,6 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   const [isMobile] = useState(
     () => typeof window !== "undefined" && window.innerWidth < 768
   );
-  const [wmEntranceStage, setWmEntranceStage] = useState([
-    false,
-    false,
-    false,
-    false,
-    false,
-  ]);
-  useEffect(() => {
-    const delays = [0, 40, 80, 120, 160];
-    const timers = delays.map((d, i) =>
-      setTimeout(
-        () =>
-          setWmEntranceStage((prev) => {
-            const n = [...prev];
-            n[i] = true;
-            return n;
-          }),
-        d
-      )
-    );
-    return () => timers.forEach(clearTimeout);
-  }, []);
   const imageCache = useRef<Record<string, HTMLImageElement>>({});
   const lastCanvasSizeRef = useRef({ h: 0, w: 0 });
   const staticBgCacheRef = useRef<{
@@ -981,13 +959,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       }}
     >
       {/* TOP BAR */}
-      <div
-        className="mx-1.5 sm:mx-3 mt-1.5 sm:mt-3 transition-all duration-500 ease-out"
-        style={{
-          opacity: wmEntranceStage[0] ? 1 : 0,
-          transform: wmEntranceStage[0] ? "translateY(0)" : "translateY(-12px)",
-        }}
-      >
+      <div className="mx-1.5 sm:mx-3 mt-1.5 sm:mt-3 scene-enter scene-top">
         <WorldMapTopBar
           totalStars={totalStars}
           maxStars={maxStars}
@@ -1030,15 +1002,11 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
         {/* DESKTOP: LEFT SIDEBAR */}
         <div
-          className="hidden sm:flex sm:h-auto sm:w-72 flex-shrink-0 flex-col overflow-hidden pl-3 pt-3 pb-3 xl:pb-0 transition-all duration-600 ease-out"
+          className="hidden sm:flex sm:h-auto sm:w-72 flex-shrink-0 flex-col overflow-hidden pl-3 pt-3 pb-3 xl:pb-0 scene-enter scene-sidebar"
           style={{
             WebkitBackdropFilter: "blur(12px)",
             backdropFilter: "blur(12px)",
             background: `linear-gradient(180deg, rgba(52,36,20,0.85) 0%, rgba(32,22,12,0.88) 100%)`,
-            opacity: wmEntranceStage[1] ? 1 : 0,
-            transform: wmEntranceStage[1]
-              ? "translateX(0)"
-              : "translateX(-18px)",
           }}
         >
           <OrnateFrame
@@ -1768,16 +1736,14 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             </div>
           </OrnateFrame>
 
-          <WorldMapShoutOut visible={wmEntranceStage[4]} />
+          <WorldMapShoutOut />
         </div>
         {/* RIGHT: Map + Loadout column */}
         <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
           <div
-            className="relative flex-1 flex flex-col min-w-0 min-h-0 py-1 sm:py-3 px-1.5 sm:px-3 overflow-hidden transition-all duration-700 ease-out"
+            className="relative flex-1 flex flex-col min-w-0 min-h-0 py-1 sm:py-3 px-1.5 sm:px-3 overflow-hidden scene-enter scene-map"
             style={{
               background: `linear-gradient(180deg, ${PANEL.bgLight} 0%, ${PANEL.bgDark} 100%)`,
-              opacity: wmEntranceStage[2] ? 1 : 0,
-              transform: wmEntranceStage[2] ? "scale(1)" : "scale(0.97)",
             }}
           >
             <OrnateFrame
@@ -1921,16 +1887,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
             </OrnateFrame>
           </div>
 
-          <div
-            ref={bottomPanelRef}
-            className="transition-all duration-500 ease-out"
-            style={{
-              opacity: wmEntranceStage[3] ? 1 : 0,
-              transform: wmEntranceStage[3]
-                ? "translateY(0)"
-                : "translateY(14px)",
-            }}
-          >
+          <div ref={bottomPanelRef} className="scene-enter scene-loadout">
             <WorldMapDesktopLoadout
               loadoutCompact={loadoutCompact}
               setLoadoutCompact={setLoadoutCompact}

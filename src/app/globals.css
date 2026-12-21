@@ -126,20 +126,107 @@ canvas {
   animation: none;
 }
 
-@keyframes battle-ui-entrance {
+@keyframes kenBurns {
   from {
-    opacity: 0;
-    transform: translateY(6px);
+    transform: scale(1) translate(0, 0);
   }
   to {
-    opacity: 1;
-    transform: translateY(0);
+    transform: scale(1.06) translate(-0.8%, -0.6%);
   }
 }
 
+/* Only the entering scene moves. Backwards fill releases the composited
+   transform after the entrance, including on containers with fixed menus. */
+@keyframes scene-enter {
+  from {
+    opacity: 0;
+    transform: var(--scene-from, translateY(10px));
+  }
+}
+
+.scene-dialog {
+  --scene-from: none;
+  animation: scene-enter 160ms ease-out;
+}
+
+.scene-enter {
+  animation: scene-enter 700ms cubic-bezier(0, 0, 0.2, 1) backwards;
+}
+.scene-lift {
+  --scene-from: translateY(14px);
+}
+.scene-crest {
+  --scene-from: translateY(24px) scale(0.88);
+  animation-duration: 800ms;
+  animation-delay: 100ms;
+}
+.scene-tagline {
+  --scene-from: translateY(12px);
+  animation-delay: 300ms;
+}
+.scene-carousel {
+  --scene-from: translateY(20px);
+  animation-duration: 800ms;
+  animation-delay: 500ms;
+}
+.scene-play {
+  --scene-from: translateY(16px) scale(0.94);
+  animation-delay: 700ms;
+}
+.scene-scroll {
+  --scene-from: none;
+  animation-duration: 1s;
+  animation-delay: 900ms;
+}
+.scene-section {
+  --scene-from: translateY(40px);
+  animation-duration: 800ms;
+  animation-timing-function: ease-out;
+}
+.scene-progress {
+  --scene-from: translateY(8px);
+}
+.scene-preview {
+  --scene-from: translateY(10px) scale(0.97);
+}
+.scene-top {
+  --scene-from: translateY(-12px);
+  animation-duration: 500ms;
+}
+.scene-sidebar {
+  --scene-from: translateX(-18px);
+  animation-duration: 600ms;
+  animation-delay: 40ms;
+}
+.scene-map {
+  --scene-from: scale(0.97);
+  animation-delay: 80ms;
+}
+.scene-loadout,
+.scene-shout {
+  --scene-from: translateY(14px);
+  animation-duration: 500ms;
+  animation-delay: 120ms;
+}
+.scene-shout {
+  animation-delay: 160ms;
+}
+
 .battle-ui-fade {
-  opacity: 0;
-  animation: battle-ui-entrance 0.5s ease-out 0.3s forwards;
+  --scene-from: translateY(6px);
+  animation: scene-enter 500ms ease-out 300ms backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-dialog,
+  .scene-enter,
+  .battle-ui-fade,
+  .scene-scroll .animate-landing-scroll-bounce {
+    animation: none;
+  }
+  .scene-overlay {
+    transition-duration: 1ms !important;
+  }
 }
 
 /* Hide scroll bar but still allow scrolling */

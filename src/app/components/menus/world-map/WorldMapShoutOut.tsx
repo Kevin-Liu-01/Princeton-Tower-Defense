@@ -17,19 +17,9 @@ const SHARE_URL = `https://twitter.com/intent/tweet?text=${encodeURIComponent(
 
 const BG_IMAGE = "/images/new/gameplay_grounds.png";
 
-interface WorldMapShoutOutProps {
-  visible?: boolean;
-}
-
-export function WorldMapShoutOut({ visible = true }: WorldMapShoutOutProps) {
+export function WorldMapShoutOut() {
   return (
-    <div
-      className="hidden xl:block flex-shrink-0 pt-3 pb-3 transition-all duration-500 ease-out"
-      style={{
-        opacity: visible ? 1 : 0,
-        transform: visible ? "translateY(0)" : "translateY(14px)",
-      }}
-    >
+    <div className="hidden xl:block flex-shrink-0 pt-3 pb-3 scene-enter scene-shout">
       <OrnateFrame
         className="rounded-xl shadow-xl overflow-hidden"
         style={{ border: `2px solid ${GOLD.border30}` }}

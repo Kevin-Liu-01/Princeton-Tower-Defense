@@ -1,10 +1,9 @@
 "use client";
 import React, { useRef, useState, useEffect } from "react";
-import type { RefObject } from "react";
 
 interface SectionRevealProps {
   children: React.ReactNode;
-  scrollRoot: RefObject<HTMLDivElement | null>;
+  scrollRoot: React.RefObject<HTMLDivElement | null>;
   delay?: number;
   className?: string;
 }
@@ -17,7 +16,6 @@ export function SectionReveal({
 }: SectionRevealProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
-  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
@@ -28,9 +26,6 @@ export function SectionReveal({
       ([entry]) => {
         if (entry.isIntersecting) {
           setMounted(true);
-          requestAnimationFrame(() => {
-            requestAnimationFrame(() => setVisible(true));
-          });
           observer.disconnect();
         }
       },
@@ -43,12 +38,12 @@ export function SectionReveal({
   return (
     <div
       ref={ref}
-      className={className}
+      className={
+        mounted ? `${className ?? ""} scene-enter scene-section` : className
+      }
       style={{
         minHeight: mounted ? undefined : 300,
-        opacity: visible ? 1 : 0,
-        transform: visible ? "translateY(0)" : "translateY(40px)",
-        transition: `opacity 0.8s ease-out ${delay}ms, transform 0.8s ease-out ${delay}ms`,
+        animationDelay: `${delay}ms`,
       }}
     >
       {mounted ? children : null}

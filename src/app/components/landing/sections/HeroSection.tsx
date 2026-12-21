@@ -360,16 +360,11 @@ function ScrollColumn({
   );
 }
 
-function HeroTagline({ show }: { show: boolean }) {
+function HeroTagline() {
   return (
     <div
-      className="flex flex-wrap items-center justify-center gap-x-2 sm:gap-x-3 px-3 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.2em] tabular-nums"
+      className="flex flex-wrap items-center justify-center gap-x-2 sm:gap-x-3 px-3 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.2em] tabular-nums scene-enter scene-tagline"
       aria-label="Game contents"
-      style={{
-        opacity: show ? 1 : 0,
-        transform: show ? "translateY(0)" : "translateY(12px)",
-        transition: "all 700ms ease-out",
-      }}
     >
       {HERO_COUNTS.map((s, i) => (
         <React.Fragment key={s.label}>
@@ -488,7 +483,6 @@ export function HeroSection({
     HERO_SLIDESHOW_IMAGES.length,
     CROSSFADE_INTERVAL_MS
   );
-  const [stages, setStages] = useState<boolean[]>(new Array(6).fill(false));
   const [towerLevels, setTowerLevels] = useState<number[]>(() =>
     new Array(TOWER_ORDER.length).fill(0)
   );
@@ -517,20 +511,6 @@ export function HeroSection({
       CAROUSEL_INTERVAL_MS
     );
   }, [advanceCarousel]);
-
-  useEffect(() => {
-    const delays = [100, 300, 500, 700, 900, 1200];
-    const timers = delays.map((delay, i) =>
-      setTimeout(() => {
-        setStages((prev) => {
-          const next = [...prev];
-          next[i] = true;
-          return next;
-        });
-      }, delay)
-    );
-    return () => timers.forEach(clearTimeout);
-  }, []);
 
   const cycleTower = useCallback((idx: number, dir: 1 | -1) => {
     setTowerLevels((prev) => {
@@ -591,16 +571,7 @@ export function HeroSection({
 
       {/* Content — z-10 above everything */}
       <div className="relative z-10 flex flex-col items-center gap-4 sm:gap-6 px-4 w-full max-w-4xl">
-        <div
-          className="flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3"
-          style={{
-            opacity: stages[0] ? 1 : 0,
-            transform: stages[0]
-              ? "translateY(0) scale(1)"
-              : "translateY(24px) scale(0.88)",
-            transition: "all 800ms ease-out",
-          }}
-        >
+        <div className="flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3 scene-enter scene-crest">
           <Image
             src="/images/logos/princeton-td-logo.svg"
             alt="Princeton Tower Defense"
@@ -653,16 +624,9 @@ export function HeroSection({
           </div>
         </div>
 
-        <HeroTagline show={stages[1]} />
+        <HeroTagline />
 
-        <div
-          className="flex items-center justify-center w-full"
-          style={{
-            opacity: stages[2] ? 1 : 0,
-            transform: stages[2] ? "translateY(0)" : "translateY(20px)",
-            transition: "all 800ms ease-out",
-          }}
-        >
+        <div className="flex items-center justify-center w-full scene-enter scene-carousel">
           <div className="relative w-full" style={{ maxWidth: T_VP_W + 4 }}>
             <button
               onClick={() => {
@@ -889,16 +853,7 @@ export function HeroSection({
           </div>
         </div>
 
-        <div
-          className="flex flex-col items-center gap-5 mt-3 sm:mt-5"
-          style={{
-            opacity: stages[3] ? 1 : 0,
-            transform: stages[3]
-              ? "translateY(0) scale(1)"
-              : "translateY(16px) scale(0.94)",
-            transition: "all 700ms ease-out",
-          }}
-        >
+        <div className="flex flex-col items-center gap-5 mt-3 sm:mt-5 scene-enter scene-play">
           <div className="relative isolate">
             <div
               aria-hidden
@@ -919,23 +874,21 @@ export function HeroSection({
       </div>
 
       <div
-        className="absolute bottom-5 sm:bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center animate-landing-scroll-bounce"
-        style={{
-          opacity: stages[4] ? 1 : 0,
-          transition: "opacity 1s ease-out",
-        }}
+        className="absolute bottom-5 sm:bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center scene-enter scene-scroll"
         aria-hidden
       >
-        <ChevronDown
-          size={16}
-          strokeWidth={2.2}
-          style={{ color: `rgba(${T.accentRgb},0.22)`, marginBottom: -9 }}
-        />
-        <ChevronDown
-          size={16}
-          strokeWidth={2.2}
-          style={{ color: `rgba(${T.accentRgb},0.4)` }}
-        />
+        <div className="animate-landing-scroll-bounce">
+          <ChevronDown
+            size={16}
+            strokeWidth={2.2}
+            style={{ color: `rgba(${T.accentRgb},0.22)`, marginBottom: -9 }}
+          />
+          <ChevronDown
+            size={16}
+            strokeWidth={2.2}
+            style={{ color: `rgba(${T.accentRgb},0.4)` }}
+          />
+        </div>
       </div>
     </section>
   );
