@@ -2,12 +2,36 @@ const assert = require("node:assert/strict");
 const { test } = require("node:test");
 require("./register-typescript.cjs");
 const { startGameLoop } = require("../src/app/hooks/runtime/gameLoop.ts");
+const {
+  createHudFpsSampler,
+} = require("../src/app/components/ui/hud/useAutoPerformanceMode.ts");
 const ref = (current) => ({ current });
 const {
   needsMobileBudget,
   getBattleResolutionCap,
   createFramePacer,
 } = require("../src/app/rendering/deviceProfile.ts");
+
+test("HUD reports every 15 frames even after the averaging window fills", () => {
+  const sample = createHudFpsSampler();
+  const readings = [];
+  for (let i = 0; i <= 90; i++) {
+    const fps = sample(
+      i <= 60 ? (i * 1000) / 60 : 1000 + ((i - 60) * 1000) / 30
+    );
+    if (fps !== undefined) {
+      readings.push([i, fps]);
+    }
+  }
+  assert.deepEqual(readings, [
+    [15, 60],
+    [30, 60],
+    [45, 60],
+    [60, 60],
+    [75, 40],
+    [90, 30],
+  ]);
+});
 
 test("phones, tablets and constrained devices receive a smaller render budget", () => {
   assert.equal(
@@ -76,7 +100,15 @@ test("a long stall does not burst catch-up frames; resuming starts immediately",
   assert.equal(pacer.shouldDraw(30_002), true);
 });
 
-test("battle loop stops in the background and resumes without a simulation jump", () => {
+test("normal display drift does not cost a whole frame on 60Hz phones", () => {
+  const pacer = createFramePacer(60);
+  for (let frame = 0; frame < 1800; frame++) {
+    const now = frame * 16.65 + Math.sin(frame) * 0.24;
+    assert.equal(pacer.shouldDraw(now), true);
+  }
+});
+
+function withLoop(mobile, exercise) {
   const oldWindow = global.window,
     oldDocument = global.document,
     oldRaf = global.requestAnimationFrame,
@@ -85,7 +117,9 @@ test("battle loop stops in the background and resumes without a simulation jump"
     listeners = new Map();
   let nextId = 0;
   const updates = [];
-  global.window = { innerWidth: 390, matchMedia: () => ({ matches: true }) };
+  global.window = mobile
+    ? { innerWidth: 390, matchMedia: () => ({ matches: true }) }
+    : undefined;
   global.document = {
     hidden: false,
     addEventListener: (name, fn) => listeners.set(name, fn),
@@ -103,7 +137,7 @@ test("battle loop stops in the background and resumes without a simulation jump"
     qualityLastChangedAtRef: ref(0),
     qualityThresholdSustainedSinceRef: ref(0),
     qualityCooldownMsRef: ref(2000),
-    renderQualityRef: ref("medium"),
+    renderQualityRef: ref(mobile ? "medium" : "high"),
     gameSpeedRef: ref(1),
     devPerfEnabledRef: ref(false),
     devPerfLastPublishedAtRef: ref(0),
@@ -127,6 +161,32 @@ test("battle loop stops in the background and resumes without a simulation jump"
       () => {},
       () => {}
     );
+    exercise({ tick, updates, refs, listeners, callbacks });
+    cleanup();
+    cleanup = undefined;
+    assert.equal(callbacks.size, 0);
+    assert.equal(listeners.size, 0);
+  } finally {
+    cleanup?.();
+    global.window = oldWindow;
+    global.document = oldDocument;
+    global.requestAnimationFrame = oldRaf;
+    global.cancelAnimationFrame = oldCancel;
+  }
+}
+
+test("slow desktop frames do not trigger a quality change or cache reset", () => {
+  withLoop(false, ({ tick, updates, refs }) => {
+    for (let i = 0; i < 180; i++) {
+      tick(100 + (i * 1000) / 30);
+    }
+    assert.equal(updates.length, 180);
+    assert.equal(refs.renderQualityRef.current, "high");
+  });
+});
+
+test("battle loop stops in the background and resumes without a simulation jump", () => {
+  withLoop(true, ({ tick, updates, refs, listeners, callbacks }) => {
     for (let i = 0; i < 120; i++) {
       tick(100 + (i * 1000) / 120);
     }
@@ -144,15 +204,5 @@ test("battle loop stops in the background and resumes without a simulation jump"
     listeners.get("visibilitychange")();
     tick(60_000);
     assert.equal(updates.at(-1), 0);
-    cleanup();
-    cleanup = undefined;
-    assert.equal(callbacks.size, 0);
-    assert.equal(listeners.size, 0);
-  } finally {
-    cleanup?.();
-    global.window = oldWindow;
-    global.document = oldDocument;
-    global.requestAnimationFrame = oldRaf;
-    global.cancelAnimationFrame = oldCancel;
-  }
+  });
 });

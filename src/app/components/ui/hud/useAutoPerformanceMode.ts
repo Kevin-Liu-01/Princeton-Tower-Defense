@@ -1,11 +1,37 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   getPerformanceSettings,
   setPerformanceSettings,
 } from "../../../rendering/performance";
+
+// Publish every 15 frames, averaging the last two blocks. A capped array's
+// length stops advancing at 30, so it cannot double as the publish counter.
+export function createHudFpsSampler() {
+  let start: number | undefined;
+  let frames = 0;
+  let previous = 0;
+  return (now: number) => {
+    if (start === undefined) {
+      start = now;
+      return;
+    }
+    frames++;
+    if (frames < 15) {
+      return;
+    }
+    const duration = now - start;
+    const fps = Math.round(
+      (previous ? 30_000 : 15_000) / (duration + previous)
+    );
+    previous = duration;
+    start = now;
+    frames = 0;
+    return fps;
+  };
+}
 
 export function useAutoPerformanceMode() {
   const [performanceMode, setPerformanceMode] = useState(() => {
@@ -13,59 +39,30 @@ export function useAutoPerformanceMode() {
     return settings.disableShadows;
   });
   const [currentFps, setCurrentFps] = useState(60);
-  const frameTimesRef = useRef<number[]>([]);
-  const lastFrameTimeRef = useRef(performance.now());
-  const autoToggleCooldownRef = useRef(0);
 
   useEffect(() => {
     let animationFrameId: number;
 
-    const measureFps = () => {
-      const now = performance.now();
-      const delta = now - lastFrameTimeRef.current;
-      lastFrameTimeRef.current = now;
-
-      frameTimesRef.current.push(delta);
-      if (frameTimesRef.current.length > 30) {
-        frameTimesRef.current.shift();
-      }
-
-      if (
-        frameTimesRef.current.length >= 15 &&
-        frameTimesRef.current.length % 15 === 0
-      ) {
-        const avgFrameTime =
-          frameTimesRef.current.reduce((a, b) => a + b, 0) /
-          frameTimesRef.current.length;
-        const fps = Math.round(1000 / avgFrameTime);
+    let sample = createHudFpsSampler();
+    const reset = () => {
+      sample = createHudFpsSampler();
+    };
+    const measureFps = (now: number) => {
+      const fps = sample(now);
+      if (fps !== undefined) {
         setCurrentFps(fps);
-
-        if (
-          fps < 45 &&
-          !performanceMode &&
-          autoToggleCooldownRef.current <= 0
-        ) {
-          setPerformanceMode(true);
-          setPerformanceSettings({
-            disableShadows: true,
-            reducedFogQuality: true,
-            reducedParticles: true,
-            simplifiedGradients: true,
-          });
-          autoToggleCooldownRef.current = 10_000;
-        }
-
-        if (autoToggleCooldownRef.current > 0) {
-          autoToggleCooldownRef.current -= avgFrameTime * 15;
-        }
       }
 
       animationFrameId = requestAnimationFrame(measureFps);
     };
 
     animationFrameId = requestAnimationFrame(measureFps);
-    return () => cancelAnimationFrame(animationFrameId);
-  }, [performanceMode]);
+    document.addEventListener("visibilitychange", reset);
+    return () => {
+      document.removeEventListener("visibilitychange", reset);
+      cancelAnimationFrame(animationFrameId);
+    };
+  }, []);
 
   const togglePerformanceMode = () => {
     const nextMode = !performanceMode;
@@ -76,7 +73,6 @@ export function useAutoPerformanceMode() {
       reducedParticles: nextMode,
       simplifiedGradients: nextMode,
     });
-    autoToggleCooldownRef.current = 5000;
   };
 
   return {

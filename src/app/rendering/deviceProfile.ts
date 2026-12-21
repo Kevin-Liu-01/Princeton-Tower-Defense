@@ -18,7 +18,8 @@ let mobileBudget: boolean | undefined;
 
 /** Cache capabilities outside the drawing loop; SSR never poisons the cache. */
 export function usesMobileRenderBudget(): boolean {
-  if (typeof window === "undefined") {
+  // Client bundlers can fold a typeof window guard even in worker chunks.
+  if (!globalThis.window) {
     return false;
   }
   if (mobileBudget === undefined) {
@@ -50,11 +51,21 @@ export function getBattleResolutionCap(
 export function createFramePacer(maxFps: number) {
   const interval = 1000 / maxFps;
   let nextFrame = 0;
+  let previousTick = -Infinity;
   return {
     reset() {
       nextFrame = 0;
+      previousTick = -Infinity;
     },
     shouldDraw(timestamp: number): boolean {
+      // A panel running near the cap needs no downsampling. Don't accumulate
+      // sub-millisecond drift until the limiter drops an entire display tick.
+      const elapsed = timestamp - previousTick;
+      previousTick = timestamp;
+      if (elapsed >= interval - 1) {
+        nextFrame = timestamp + interval;
+        return true;
+      }
       if (timestamp + 0.5 < nextFrame) {
         return false;
       }

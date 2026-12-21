@@ -127,9 +127,12 @@ export function startGameLoop(
     refs.rollingFrameMsRef.current =
       refs.rollingFrameMsRef.current * 0.9 + sampleMs * 0.1;
 
+    // Desktop keeps the selected resolution and shadow quality throughout
+    // combat. Reallocating the battlefield mid-wave compounds a slow frame.
     if (
+      mobile &&
       timestamp - refs.qualityLastChangedAtRef.current >
-      refs.qualityCooldownMsRef.current
+        refs.qualityCooldownMsRef.current
     ) {
       const avgFrameMs = refs.rollingFrameMsRef.current;
       const currentQuality = refs.renderQualityRef.current;
@@ -145,7 +148,7 @@ export function startGameLoop(
         const sustainedSince = refs.qualityThresholdSustainedSinceRef.current;
         if (sustainedSince === 0) {
           refs.qualityThresholdSustainedSinceRef.current = timestamp;
-        } else if (timestamp - sustainedSince > (mobile ? 350 : 750)) {
+        } else if (timestamp - sustainedSince > 350) {
           refs.renderQualityRef.current = nextQuality;
           refs.qualityLastChangedAtRef.current = timestamp;
           refs.qualityThresholdSustainedSinceRef.current = 0;
