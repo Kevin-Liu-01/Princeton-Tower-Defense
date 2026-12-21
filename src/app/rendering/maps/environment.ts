@@ -149,43 +149,6 @@ function drawGlow(
 }
 
 // ============================================================================
-// BLACK VIGNETTE – Dark edge effect for all environments
-// ============================================================================
-
-function renderBlackVignette(
-  ctx: CanvasRenderingContext2D,
-  canvasWidth: number,
-  canvasHeight: number,
-  intensity: number = 0.6
-): void {
-  const centerX = canvasWidth / 2;
-  const centerY = canvasHeight / 2;
-  const diagonal = Math.sqrt(
-    canvasWidth * canvasWidth + canvasHeight * canvasHeight
-  );
-  const innerRadius = Math.min(canvasWidth, canvasHeight) * 0.25;
-  const outerRadius = diagonal * 0.58;
-
-  const grad = ctx.createRadialGradient(
-    centerX,
-    centerY,
-    innerRadius,
-    centerX,
-    centerY,
-    outerRadius
-  );
-  grad.addColorStop(0, "rgba(0,0,0,0)");
-  grad.addColorStop(0.3, `rgba(0,0,0,${(intensity * 0.15).toFixed(3)})`);
-  grad.addColorStop(0.55, `rgba(0,0,0,${(intensity * 0.35).toFixed(3)})`);
-  grad.addColorStop(0.75, `rgba(0,0,0,${(intensity * 0.6).toFixed(3)})`);
-  grad.addColorStop(0.9, `rgba(0,0,0,${(intensity * 0.85).toFixed(3)})`);
-  grad.addColorStop(1, `rgba(0,0,0,${intensity.toFixed(3)})`);
-
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-}
-
-// ============================================================================
 // EDGE FOG – Colored circular vignette
 // ============================================================================
 
@@ -645,7 +608,6 @@ export function renderGrasslandEnvironment(
   );
 
   renderEdgeFog(ctx, canvasWidth, canvasHeight, time, 50, 70, 40, 0.65);
-  renderBlackVignette(ctx, canvasWidth, canvasHeight, 0.5);
 }
 
 // ============================================================================
@@ -1018,7 +980,6 @@ export function renderDesertEnvironment(
   );
 
   renderEdgeFog(ctx, canvasWidth, canvasHeight, time, 120, 90, 50, 0.7);
-  renderBlackVignette(ctx, canvasWidth, canvasHeight, 0.5);
 }
 
 // ============================================================================
@@ -1375,7 +1336,6 @@ export function renderWinterEnvironment(
   );
 
   renderEdgeFog(ctx, canvasWidth, canvasHeight, time, 120, 140, 180, 0.7);
-  renderBlackVignette(ctx, canvasWidth, canvasHeight, 0.5);
 }
 
 // ============================================================================
@@ -1736,7 +1696,6 @@ export function renderVolcanicEnvironment(
   );
 
   renderEdgeFog(ctx, canvasWidth, canvasHeight, time, 70, 20, 5, 0.75);
-  renderBlackVignette(ctx, canvasWidth, canvasHeight, 0.6);
 }
 
 // ============================================================================
@@ -2204,7 +2163,6 @@ export function renderSwampEnvironment(
   );
 
   renderEdgeFog(ctx, canvasWidth, canvasHeight, time, 30, 50, 30, 0.75);
-  renderBlackVignette(ctx, canvasWidth, canvasHeight, 0.6);
 }
 
 // ============================================================================
@@ -2266,7 +2224,7 @@ export function renderAmbientVisuals(
 ): void {
   ctx.save();
 
-  // Circular vignette
+  // Single edge shade across all biomes, applied after the local weather.
   const diagonal = Math.sqrt(
     canvasWidth * canvasWidth + canvasHeight * canvasHeight
   );
@@ -2278,11 +2236,15 @@ export function renderAmbientVisuals(
     canvasHeight / 2,
     diagonal * 0.55
   );
-  vignetteGrad.addColorStop(0, "rgba(0,0,0,0)");
-  vignetteGrad.addColorStop(0.35, "rgba(0,0,0,0.04)");
-  vignetteGrad.addColorStop(0.6, "rgba(0,0,0,0.12)");
-  vignetteGrad.addColorStop(0.8, "rgba(0,0,0,0.22)");
-  vignetteGrad.addColorStop(1, "rgba(0,0,0,0.32)");
+  const twilight = theme === "swamp" || theme === "volcanic";
+  vignetteGrad.addColorStop(0, "rgba(10,18,39,0)");
+  vignetteGrad.addColorStop(0.35, "rgba(10,18,39,0.04)");
+  vignetteGrad.addColorStop(0.6, "rgba(10,18,39,0.14)");
+  vignetteGrad.addColorStop(0.8, "rgba(10,18,39,0.28)");
+  vignetteGrad.addColorStop(
+    1,
+    twilight ? "rgba(10,18,39,0.56)" : "rgba(10,18,39,0.44)"
+  );
   ctx.fillStyle = vignetteGrad;
   ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 

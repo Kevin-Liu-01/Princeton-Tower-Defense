@@ -303,8 +303,8 @@ function drawAtmosphere(params: TerrainTextureParams): void {
     cssHeight * 0.5,
     Math.max(cssWidth, cssHeight) * 0.65
   );
-  vig.addColorStop(0, hexToRgba(palette.highlight, 0.03));
-  vig.addColorStop(0.3, "rgba(0,0,0,0)");
+  vig.addColorStop(0, hexToRgba(palette.highlight, 0.085));
+  vig.addColorStop(0.38, hexToRgba(palette.highlight, 0));
   vig.addColorStop(0.6, hexToRgba(palette.shadow, 0.04));
   vig.addColorStop(1, hexToRgba(palette.shadow, 0.16));
   ctx.fillStyle = vig;
