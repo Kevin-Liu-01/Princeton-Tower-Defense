@@ -15,6 +15,14 @@ const root = path.resolve(__dirname, "..");
 const next = path.resolve(root, "node_modules/.bin/next");
 const port = process.env.BENCH_PORT || "3187";
 const url = "http://127.0.0.1:" + port;
+// BENCH_MS=22000 for sustained combat. Opt into per-entity timers separately:
+// hundreds of timer reads per frame perturb the pacing measurement itself.
+const duration = Number(process.env.BENCH_MS ?? 9000);
+if (!Number.isFinite(duration) || duration < 1000) {
+  throw new Error("BENCH_MS must be at least 1000");
+}
+const profile = process.env.BENCH_PROFILE === "1";
+const traceDir = process.env.BENCH_TRACE_DIR;
 function prepare(dir) {
   for (const file of [
     "src",
@@ -30,8 +38,18 @@ function prepare(dir) {
   ]) {
     fs.cpSync(path.join(root, file), path.join(dir, file), { recursive: true });
   }
+  // Turbopack resolves symlinks and rejects dependencies outside its root.
+  const turbo = process.env.BENCH_TURBOPACK === "1";
   for (const file of ["node_modules", "public"]) {
-    fs.symlinkSync(path.join(root, file), path.join(dir, file), "dir");
+    if (turbo) {
+      fs.cpSync(path.join(root, file), path.join(dir, file), {
+        recursive: true,
+        verbatimSymlinks: true,
+        mode: fs.constants.COPYFILE_FICLONE,
+      });
+    } else {
+      fs.symlinkSync(path.join(root, file), path.join(dir, file), "dir");
+    }
   }
   const runtime = path.join(
     dir,
@@ -45,7 +63,7 @@ function prepare(dir) {
     code = code.replace(marker, replacement);
   }
   inject(
-    "updateGameRef.current = (delta) =>",
+    "updateGameRef.current = (delta) =>\n    battle.tick(performance.now(), () => updateGame(delta));",
     `
  useEffect(()=>{
  if(gameState!=="playing"||selectedMap!=="sandbox")return;
@@ -59,7 +77,11 @@ function prepare(dir) {
  window.addEventListener("load-battle",load);
  return ()=>window.removeEventListener("load-battle",load);
  },[gameState,selectedMap,battle]);
- updateGameRef.current = (delta) =>`
+ const benchStart = useRef(0);
+ updateGameRef.current = (delta) => {
+   benchStart.current=performance.now();
+   battle.tick(benchStart.current, () => updateGame(delta));
+ };`
   );
   inject(
     "waveStartConfirm,\n    });\n  };\n  targetingSpellRef",
@@ -67,7 +89,7 @@ function prepare(dir) {
  waveStartConfirm,
  });
  const end=performance.now();
- window.dispatchEvent(new CustomEvent("battle-frame",{detail:{end,draw:end-now, ...entityCountsRef.current,gameSpeed,golems:battle.troops.current.filter(t=>t.type==="campus_golem").length}}));
+ window.dispatchEvent(new CustomEvent("battle-frame",{detail:{end,draw:end-now,update:now-benchStart.current,tick:lastTimeRef.current,quality:renderQualityRef.current,dpr:getRenderDpr(), ...entityCountsRef.current,gameSpeed,golems:battle.troops.current.filter(t=>t.type==="campus_golem").length}}));
  };
  targetingSpellRef`
   );
@@ -89,8 +111,14 @@ function prepare(dir) {
   ) {
     throw new Error("Missing scene markers");
   }
-  fs.writeFileSync(scene, instrumented);
-  execFileSync(next, ["build", "--webpack"], { cwd: dir, stdio: "inherit" });
+  if (profile) {
+    fs.writeFileSync(scene, instrumented);
+  }
+  const buildArgs = turbo ? ["build"] : ["build", "--webpack"];
+  execFileSync(path.join(dir, "node_modules/.bin/next"), buildArgs, {
+    cwd: dir,
+    stdio: "inherit",
+  });
 }
 function scenario() {
   const towers = buildPhotoModeTowers("sandbox").map((t, i) => ({
@@ -158,27 +186,37 @@ async function measure(browser, mobile) {
     await btn.click({ timeout: 8000 });
     await page.getByText("Skip", { exact: true }).click({ timeout: 16_000 });
     await page.waitForTimeout(800);
-    const result = await page.evaluate(async (data) => {
-      const frames = [];
-      let costs;
-      window.addEventListener("draw-cost", ({ detail }) => {
-        costs = detail;
-      });
-      window.addEventListener("battle-frame", ({ detail }) =>
-        frames.push({ ...detail, costs })
-      );
-      window.dispatchEvent(new CustomEvent("load-battle", { detail: data }));
-      await new Promise((resolve) => {
-        setTimeout(resolve, 2500);
-      });
-      frames.length = 0;
-      await new Promise((resolve) => {
-        setTimeout(resolve, 9000);
-      });
-      return frames;
-    }, scenario());
+    const result = await page.evaluate(
+      async ({ data, duration }) => {
+        const frames = [];
+        let costs;
+        window.addEventListener("draw-cost", ({ detail }) => {
+          costs = detail;
+        });
+        window.addEventListener("battle-frame", ({ detail }) =>
+          frames.push({ ...detail, costs })
+        );
+        window.dispatchEvent(new CustomEvent("load-battle", { detail: data }));
+        await new Promise((resolve) => {
+          setTimeout(resolve, 2500);
+        });
+        frames.length = 0;
+        await new Promise((resolve) => {
+          setTimeout(resolve, duration);
+        });
+        return frames;
+      },
+      { data: scenario(), duration }
+    );
     const first = result[0],
       last = result.at(-1);
+    if (traceDir) {
+      fs.mkdirSync(traceDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(traceDir, mobile ? "mobile.json" : "desktop.json"),
+        JSON.stringify(result)
+      );
+    }
     if (
       errors.length ||
       !first ||
@@ -197,20 +235,56 @@ async function measure(browser, mobile) {
       a.sort((x, y) => x - y);
       return [0.5, 0.95].map((n) => +a[Math.floor(a.length * n)].toFixed(2));
     };
+    const ticks = result.slice(1).map((f, i) => f.tick - result[i].tick);
+    const fpsBy5s = [];
+    for (let i = 0; i + 5000 <= duration; i += 5000) {
+      fpsBy5s.push(
+        result.filter(
+          (f) => f.tick >= first.tick + i && f.tick < first.tick + i + 5000
+        ).length / 5
+      );
+    }
     console.log(
       JSON.stringify({
         mobile,
-        meanMs: Object.fromEntries(
-          ["enemy", "tower", "effect", "troop", "decoration"].map((type) => [
-            type,
-            +(
-              result.reduce((n, f) => n + (f.costs?.[type] ?? 0), 0) /
-              result.length
-            ).toFixed(2),
-          ])
+        duration,
+        fpsBy5s,
+        tickMs: stats(ticks),
+        missedTicks: ticks.reduce(
+          (sum, ms) => sum + Math.max(0, Math.round((ms * 60) / 1000) - 1),
+          0
         ),
+        updateMs: stats(result.map((f) => f.update)),
+        workMs: stats(result.map((f) => f.update + f.draw)),
+        meanMs:
+          first.costs &&
+          Object.fromEntries(
+            [
+              "enemy",
+              "tower",
+              "effect",
+              "troop",
+              "decoration",
+              "hero",
+              "projectile",
+            ].map((type) => [
+              type,
+              +(
+                result.reduce((n, f) => n + (f.costs?.[type] ?? 0), 0) /
+                result.length
+              ).toFixed(2),
+            ])
+          ),
         first,
         last,
+        qualityChanges: result.flatMap((f, i) =>
+          i && result[i - 1].quality !== f.quality
+            ? [{ ms: Math.round(f.tick - first.tick), quality: f.quality }]
+            : []
+        ),
+        callbackDelayMs: stats(
+          result.map((f) => f.end - f.draw - f.update - f.tick)
+        ),
         fps: +((1000 * (result.length - 1)) / (last.end - first.end)).toFixed(
           2
         ),
@@ -249,7 +323,9 @@ async function run() {
       });
     }
     b = await chromium.launch({ channel: "chrome", headless: true });
-    for (const mobile of [false, true]) {
+    for (const mobile of process.env.BENCH_DESKTOP_ONLY === "1"
+      ? [false]
+      : [false, true]) {
       await measure(b, mobile);
     }
   } finally {
