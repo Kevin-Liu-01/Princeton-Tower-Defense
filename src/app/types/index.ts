@@ -139,7 +139,9 @@ export interface Tower {
   // Mortar Missile Battery (4A) targeting
   mortarTarget?: Position;
   mortarAutoAim?: boolean;
+  mortarCycleMs?: number;
   // Rendering-only transient fields
+  _cannonPose?: { angle: number; x: number; y: number; spin: number };
   _orbScreenY?: number;
   _portalScreenY?: number;
   spawnEffect?: number;

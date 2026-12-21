@@ -22,7 +22,7 @@ import {
   HERO_SUMMON_RANGE,
   ENEMY_DATA,
 } from "../constants";
-import { MASTERWORK_MORTAR_HEIGHT } from "../constants/masterworkGeometry";
+import { mortarMuzzle } from "../constants/masterworkGeometry";
 import { getBarracksOwnerId, isBarracksOwnerId } from "../game/movement";
 import type {
   Position,
@@ -1640,12 +1640,23 @@ export function getMortarBarrelOrigin(
   targetPos: Position,
   level: number,
   upgrade?: string,
-  capstone = false
+  capstone = false,
+  pod = 6
 ): { from: Position; elevation: number } {
+  const dx = targetPos.x - towerPos.x;
+  const dy = targetPos.y - towerPos.y;
   if (capstone && (upgrade === "A" || upgrade === "B")) {
+    const tip = mortarMuzzle(
+      Math.atan2(dx + dy, dx - dy),
+      upgrade === "A",
+      pod
+    );
     return {
-      from: towerPos,
-      elevation: MASTERWORK_MORTAR_HEIGHT[upgrade] + isoTileDiamondHalfH(1),
+      from: {
+        x: towerPos.x + tip.depth + tip.x,
+        y: towerPos.y + tip.depth - tip.x,
+      },
+      elevation: tip.height + isoTileDiamondHalfH(1),
     };
   }
   const isMissile = level === 4 && upgrade === "A";
@@ -1666,8 +1677,6 @@ export function getMortarBarrelOrigin(
   const elevation = baseToTopY + barrelTotalH;
 
   // Forward offset in world space along the aim direction (barrel lean).
-  const dx = targetPos.x - towerPos.x;
-  const dy = targetPos.y - towerPos.y;
   const dist = Math.sqrt(dx * dx + dy * dy);
   const barrelForward = isMissile ? 10 : isEmber ? 8 : 6 + level;
   const nx = dist > 0 ? dx / dist : 0;

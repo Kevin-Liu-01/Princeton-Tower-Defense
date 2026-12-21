@@ -164,6 +164,7 @@ test("targeted seventh missile in both aiming modes and burning ammo", () => {
       mortarTarget: aim,
     }).store.projectiles.current;
     assert.equal(shots.length, 7);
+    assert.equal(new Set(shots.map((p) => JSON.stringify(p.from))).size, 7);
     assert.equal(shots[6].damage, shots[0].damage * 2);
     if (!auto) {
       assert.deepEqual(shots[6].to, aim);
@@ -171,6 +172,36 @@ test("targeted seventh missile in both aiming modes and burning ammo", () => {
   }
   assert.ok(
     battle("mortar", "B").store.projectiles.current.every((p) => p.pyre)
+  );
+});
+test("rocket pods hold their aim through a paused volley and resume at game speed", () => {
+  const origin = gridToWorld(MAP_PATHS.sandbox[12]);
+  const { store, tick } = battle("mortar", "A", {
+    mortarAutoAim: false,
+    mortarTarget: { x: origin.x + 40, y: origin.y - 40 },
+  });
+  const rack = () => store.towers.current[0];
+  assert.equal(rack().rotation, 0);
+  const initial = rack().mortarCycleMs;
+  tick(0);
+  assert.equal(rack().mortarCycleMs, initial);
+  store.towers.set([
+    { ...rack(), mortarTarget: { x: origin.x + 40, y: origin.y + 40 } },
+  ]);
+  tick(2);
+  assert.equal(rack().mortarCycleMs, initial + 32);
+  for (let i = 0; i < 29; i++) {
+    const age = rack().mortarCycleMs;
+    if (age < 900) {
+      assert.equal(rack().rotation, 0);
+      assert.equal(store.projectiles.current.at(-1).spawnDelay, 900 - age);
+    }
+    tick(2);
+  }
+  assert.equal(rack().rotation, Math.PI / 2);
+  assert.equal(
+    battle("mortar", "A", { capstone: false }).store.projectiles.current.length,
+    6
   );
 });
 test("two golems deploy separately and only the ready slot respawns", () => {

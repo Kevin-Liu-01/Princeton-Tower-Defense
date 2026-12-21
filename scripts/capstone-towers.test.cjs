@@ -102,22 +102,75 @@ test("masterwork solids and gun barrels use the map's 2:1 projection", () => {
   }
 });
 
-test("masterwork mortars launch vertically and beam anchors scale with the camera", () => {
+test("masterwork mortar origins follow the inclined rack and pyre", () => {
+  const pos = { x: 240, y: 370 };
+  for (let i = 0; i < 8; i++) {
+    const angle = (i * Math.PI) / 4;
+    const cos = Math.cos(angle),
+      sin = Math.sin(angle);
+    const target = {
+      x: pos.x + 100 * (sin + cos),
+      y: pos.y + 100 * (sin - cos),
+    };
+    for (let j = 0; j < 8; j++) {
+      const { from, elevation } = getMortarBarrelOrigin(
+        pos,
+        target,
+        4,
+        j === 7 ? "B" : "A",
+        true,
+        j
+      );
+      const dx = from.x - pos.x,
+        dy = from.y - pos.y;
+      const r = j < 6 ? 19 : 0;
+      const lean = (j < 6 ? 13 : j === 6 ? 21 : 34) * 0.32;
+      const bearing = angle + (j * Math.PI) / 3;
+      assert.ok(
+        Math.abs((dx - dy) / 2 - (r * Math.cos(bearing) + lean * cos)) < 1e-6
+      );
+      assert.ok(
+        Math.abs((dx + dy) / 2 - (r * Math.sin(bearing) + lean * sin)) < 1e-6
+      );
+      assert.equal(
+        elevation,
+        isoTileDiamondHalfH(1) + (j < 6 ? 75 : j === 6 ? 83 : 77)
+      );
+    }
+  }
+});
+
+test("all moving masterworks turn and return to the same pose after one revolution", () => {
+  for (const type of ["cannon", "mortar"]) {
+    for (const upgrade of ["A", "B"]) {
+      const frame = (rotation, mortarCycleMs) => {
+        const canvas = createCanvas(180, 200);
+        drawCapstoneModel(
+          canvas.getContext("2d"),
+          { x: 90, y: 150 },
+          { ...tower, type, upgrade, rotation, mortarCycleMs },
+          1,
+          2
+        );
+        return canvas.toBuffer("image/png").toString("base64");
+      };
+      const poses = new Set(
+        Array.from({ length: 8 }, (_, i) => frame((i * Math.PI) / 4))
+      );
+      assert.equal(poses.size, 8, type + upgrade);
+      assert.equal(frame(0.27), frame(0.27 + Math.PI * 2));
+      if (type === "mortar") {
+        assert.notEqual(frame(0.27, 50), frame(0.27));
+        assert.equal(frame(0.27, 2400), frame(0.27));
+      }
+    }
+  }
+});
+
+test("beam anchors scale with the camera", () => {
   const ctx = createCanvas(480, 480).getContext("2d");
   const pos = { x: 240, y: 370 };
   for (const upgrade of ["A", "B"]) {
-    const origin = getMortarBarrelOrigin(
-      pos,
-      { x: 31, y: 82 },
-      4,
-      upgrade,
-      true
-    );
-    assert.deepEqual(origin.from, pos);
-    assert.equal(
-      origin.elevation,
-      isoTileDiamondHalfH(1) + (upgrade === "A" ? 83 : 77)
-    );
     for (const zoom of [0.5, 2]) {
       const arch = { ...tower, type: "arch", upgrade };
       const lab = { ...tower, type: "lab", upgrade };

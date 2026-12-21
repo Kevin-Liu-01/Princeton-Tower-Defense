@@ -988,12 +988,13 @@ export function renderEffect(
           towerScreen.y -= isoTileDiamondHalfH(zoom);
 
           if (sourceTower.capstone) {
-            const angle = effect.rotation ?? sourceTower.rotation;
-            const muzzle = cannonMuzzle(
-              angle,
-              sourceTower.upgrade === "B",
-              cannonRecoil(sourceTower.lastAttack)
-            );
+            const muzzle =
+              sourceTower._cannonPose ??
+              cannonMuzzle(
+                sourceTower.rotation,
+                sourceTower.upgrade === "B",
+                cannonRecoil(sourceTower.lastAttack)
+              );
             sourceX = towerScreen.x + muzzle.x * zoom;
             sourceY = towerScreen.y + muzzle.y * zoom;
           } else {
@@ -1003,7 +1004,7 @@ export function renderEffect(
             const turretY = towerScreen.y - baseHeight - 12 * zoom;
 
             // Calculate barrel end position based on rotation
-            const rotation = effect.rotation || sourceTower.rotation || 0;
+            const rotation = effect.rotation ?? sourceTower.rotation ?? 0;
             const cosR = Math.cos(rotation);
             const sinR = Math.sin(rotation);
             const foreshorten = Math.abs(cosR);
@@ -1207,7 +1208,10 @@ export function renderEffect(
 
           ctx.shadowBlur = 0;
         } else if (effect.type === "bullet_stream") {
-          const rotation = effect.rotation || 0;
+          const pose = sourceTower?.capstone
+            ? sourceTower._cannonPose
+            : undefined;
+          const rotation = pose?.angle ?? effect.rotation ?? 0;
           const cosR = Math.cos(rotation);
           const sinR = Math.sin(rotation);
           const foreshorten = Math.abs(cosR);
@@ -1218,22 +1222,21 @@ export function renderEffect(
           const bulletSourceX = sourceX + cosR * barrelOffset;
           const bulletSourceY = sourceY + sinR * barrelOffset * 0.5;
 
-          const bulletDx = targetScreen.x - bulletSourceX;
-          const bulletDy = targetScreen.y - bulletSourceY;
-          const bulletDist = Math.sqrt(
-            bulletDx * bulletDx + bulletDy * bulletDy
-          );
           const now = Date.now();
-
           for (let barrel = 0; barrel < 4; barrel++) {
-            const barrelAngle =
-              (now / 50 + (barrel * Math.PI * 2) / 8) % (Math.PI * 2);
-            const perpOffset = Math.sin(barrelAngle) * 3 * zoom;
-            const perpX = -sinR * perpOffset;
-            const perpY = cosR * perpOffset * 0.5;
-
-            const thisSourceX = bulletSourceX + perpX;
-            const thisSourceY = bulletSourceY + perpY;
+            const barrelAngle = pose
+              ? pose.spin + (barrel * Math.PI) / 3
+              : now / 50 + (barrel * Math.PI) / 4;
+            const across =
+              (pose ? Math.cos(barrelAngle) * 9 : Math.sin(barrelAngle) * 3) *
+              zoom;
+            const vertical = pose ? Math.sin(barrelAngle) * 9 * zoom : 0;
+            const thisSourceX = bulletSourceX - sinR * across;
+            const thisSourceY =
+              bulletSourceY + cosR * across * ISO_Y_RATIO + vertical;
+            const bulletDx = targetScreen.x - thisSourceX;
+            const bulletDy = targetScreen.y - thisSourceY;
+            const bulletDist = Math.hypot(bulletDx, bulletDy) || 1;
 
             for (let b = 0; b < 3; b++) {
               const bulletT = Math.min(
@@ -1393,7 +1396,12 @@ export function renderEffect(
 
           // Bezier arc: flame leaves nozzle along barrel direction,
           // then curves smoothly toward the target — no sharp angle break.
-          const flameRotation = effect.rotation || 0;
+          const flameRotation =
+            (sourceTower?.capstone
+              ? sourceTower._cannonPose?.angle
+              : undefined) ??
+            effect.rotation ??
+            0;
           const barrelCos = Math.cos(flameRotation);
           const barrelSin = Math.sin(flameRotation);
           const barrelDirX = barrelCos;

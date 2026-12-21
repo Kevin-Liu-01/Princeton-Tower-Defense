@@ -3,10 +3,15 @@ import {
   MASTERWORKS,
   MASTERWORK_ORB_HEIGHT,
   MASTERWORK_PORTAL_HEIGHT,
-  MASTERWORK_MORTAR_HEIGHT,
+  MORTAR_DECK,
+  PYRE_HEIGHT,
+  LAUNCHER_LEAN,
+  POD_STAGGER_MS,
+  rocketPod,
   MASTERWORK_CANNON_HEIGHT,
   cannonMuzzle,
   cannonRecoil,
+  gatlingSpin,
 } from "../../constants/masterworkGeometry";
 import type { Position, Tower } from "../../types";
 import {
@@ -28,6 +33,7 @@ import {
   coal,
 } from "./isometricSolids";
 import type { Material, Point } from "./isometricSolids";
+import { drawCachedBase } from "./towerSpriteCache";
 
 const sides = [-1, 1];
 const amber = "#ffab39",
@@ -442,7 +448,7 @@ function dial(
   p.glow(x, y, 3, light);
 }
 
-function bellTower(p: Iso, a: boolean, t: number) {
+function bellTowerBase(p: Iso, a: boolean) {
   const wall = a ? brick : indigo,
     trim = a ? brass : ice,
     light = a ? amber : aqua;
@@ -454,6 +460,9 @@ function bellTower(p: Iso, a: boolean, t: number) {
   p.box(0, 0, 64, 19, 3, trim, 2);
   p.box(0, 0, 67, 17, 1, wall, 2);
   p.shadow(0, 0, 68, 20);
+}
+
+function bellTower(p: Iso, a: boolean, t: number) {
   if (a) {
     // The rear post and yoke sit behind the swinging bell.
     p.box(-13, -13, 67, 3, 56, stone);
@@ -545,7 +554,7 @@ function bellTower(p: Iso, a: boolean, t: number) {
   }
 }
 
-function club(p: Iso, a: boolean, t: number) {
+function clubBase(p: Iso, a: boolean) {
   if (a) {
     hall(p, 18, 8, 46, jade, brass, mint);
     for (const s of sides) {
@@ -577,6 +586,15 @@ function club(p: Iso, a: boolean, t: number) {
     }
     p.drum(0, -92, 9, 6, brass);
     p.drum(0, -98, 6, 6, iron);
+  } else {
+    hall(p, 18, 8, 48, brick, stone, amber, true);
+    hall(p, 13, 59, 32, brick, brass, amber);
+    p.roof(0, 0, 94, 16, 25, jade);
+  }
+}
+
+function club(p: Iso, a: boolean, t: number) {
+  if (a) {
     const cy = -119 + Math.sin(t * 2) * 2;
     p.ctx.save();
     p.ctx.translate(0, cy);
@@ -605,9 +623,6 @@ function club(p: Iso, a: boolean, t: number) {
       p.drum(31 * Math.cos(angle), -81 + 12 * Math.sin(angle), 3.2, 2, brass);
     }
   } else {
-    hall(p, 18, 8, 48, brick, stone, amber, true);
-    hall(p, 13, 59, 32, brick, brass, amber);
-    p.roof(0, 0, 94, 16, 25, jade);
     for (const s of sides) {
       spire(p, s * 16, -s * 16, 8, 64, 6, brick, jade, amber);
       pennant(p, s * 16, -s * 16, 92, s, t, crimson);
@@ -617,7 +632,7 @@ function club(p: Iso, a: boolean, t: number) {
   }
 }
 
-function station(p: Iso, a: boolean, t: number) {
+function stationBase(p: Iso, a: boolean) {
   const m = a ? brick : indigo,
     trim = a ? stone : steel,
     light = a ? amber : aqua;
@@ -628,6 +643,12 @@ function station(p: Iso, a: boolean, t: number) {
     p.line([project(x, 13, 11), project(x, 31, 11)], steel[4], 1.2);
   }
   hall(p, 18, 12, 38, m, trim, light, !a);
+}
+
+function station(p: Iso, a: boolean, t: number) {
+  const m = a ? brick : indigo,
+    trim = a ? stone : steel,
+    light = a ? amber : aqua;
   if (a) {
     p.roof(0, 0, 53, 21, 21, jade, 5);
     p.box(0, 0, 66, 9, 32, brick);
@@ -788,11 +809,14 @@ function guardian(p: Iso, t: number) {
   }
 }
 
-function library(p: Iso, a: boolean, t: number) {
+function libraryBase(p: Iso, a: boolean) {
   const light = a ? mint : aqua;
   hall(p, 20, 8, 43, a ? stone : indigo, a ? brass : steel, light, true);
   p.box(0, 0, 54, 22, 5, a ? brick : indigo, 3);
   p.box(0, 0, 59, 22, 2, a ? brass : ice, 3);
+}
+
+function library(p: Iso, a: boolean, t: number) {
   if (a) {
     guardian(p, t);
     for (let i = -2; i <= 2; i++) {
@@ -892,7 +916,7 @@ function chassis(
   p.box(0, 0, h + 13, r + 1, 1.5, m, 4);
 }
 
-function lab(p: Iso, a: boolean, t: number) {
+function labBase(p: Iso, a: boolean) {
   const light = a ? "#ff63ac" : "#8adfff";
   chassis(p, 19, 26, indigo, brass, light);
   p.drum(0, -40, 24, 14, iron, 16);
@@ -900,6 +924,10 @@ function lab(p: Iso, a: boolean, t: number) {
     p.drum(0, -54 - i * 7, 14, 5, amethyst);
     p.drum(0, -59 - i * 7, 19 - i, 2, brass);
   }
+}
+
+function lab(p: Iso, a: boolean, t: number) {
+  const light = a ? "#ff63ac" : "#8adfff";
   const y = -MASTERWORK_ORB_HEIGHT[a ? "A" : "B"];
   if (a) {
     const c = p.ctx;
@@ -1030,9 +1058,82 @@ function flames(p: Iso, x: number, y: number, r: number, t: number) {
   p.glow(x, y, r, amber);
 }
 
-function mortar(p: Iso, a: boolean, t: number) {
-  const z = MASTERWORK_MORTAR_HEIGHT[a ? "A" : "B"];
+// The shear is zero at the pivot, so only the launcher tilts, not the base.
+function tilt(p: Iso, angle: number) {
+  const x = LAUNCHER_LEAN * Math.cos(angle);
+  const y = LAUNCHER_LEAN * Math.sin(angle) * ISO_Y_RATIO;
+  p.ctx.transform(1, 0, -x, 1 - y, 0, 0);
+}
+
+function launcher(p: Iso, tower: Tower, t: number) {
+  const angle = tower.rotation;
+  const cycle = tower.mortarCycleMs ?? Infinity;
+  const pods = Array.from({ length: 7 }, (_, i) => ({
+    ...rocketPod(angle, i),
+    i,
+  }));
+  pods.sort((a, b) => a.depth - b.depth);
+  for (const { x, depth, height, i } of pods) {
+    const y = depth * ISO_Y_RATIO - MORTAR_DECK;
+    const age = cycle - i * POD_STAGGER_MS;
+    const load = age < 0 ? 1 : Math.min(1, Math.max(0, (age - 680) / 490));
+    const ready = load * load * (3 - 2 * load);
+    p.drum(x, y, 8, 3, i === 6 ? brass : steel);
+    p.oval(x, y - 3, 6.6, 3.3, iron[0], steel[1]);
+    if (age >= 0 && age < 180) {
+      const flash = 1 - age / 180;
+      p.glow(x, y - 4, 13 * flash, amber);
+      p.oval(
+        x,
+        y - 7 - (1 - flash) * 10,
+        6 - flash * 3,
+        6 - flash * 3,
+        "rgba(212,222,225," + flash * 0.6 + ")"
+      );
+    }
+    if (!ready) {
+      continue;
+    }
+    p.ctx.save();
+    p.ctx.translate(x, y);
+    tilt(p, angle);
+    // Clip reload travel against the near rim instead of shrinking the rocket.
+    p.ctx.beginPath();
+    p.ctx.rect(-10, -40, 20, 38);
+    p.ctx.clip();
+    p.ctx.translate(0, (height + 10) * (1 - ready));
+    for (const side of sides) {
+      p.poly(
+        [
+          [4 * side, -3],
+          [7 * side, -3],
+          [4 * side, 1 - height],
+        ],
+        crimson[2]
+      );
+    }
+    p.drum(0, -2, 4.9, height - 2, ivory);
+    p.drum(0, -height + 4, 5.1, 2, i === 6 ? brass : crimson);
+    p.drum(0, -height, 5, 12, crimson, 0.45);
+    p.line(
+      [
+        [-3, -height - 1],
+        [0, -height - 11],
+      ],
+      crimson[4],
+      0.85
+    );
+    p.glow(0, -height - 12, 2.6 + Math.sin(t * 4 + i), ruby);
+    p.ctx.restore();
+  }
+}
+
+function mortarBase(p: Iso, a: boolean) {
   chassis(p, 21, 22, a ? jade : iron, a ? steel : copper, a ? mint : ruby);
+}
+
+function mortar(p: Iso, a: boolean, t: number, tower: Tower) {
+  const z = PYRE_HEIGHT;
   if (a) {
     p.drum(0, -36, 32, 9, iron);
     p.drum(0, -45, 34, 3, steel);
@@ -1060,32 +1161,7 @@ function mortar(p: Iso, a: boolean, t: number) {
     }
     p.drum(0, -58, 34, 4, steel);
     p.oval(0, -62, 31, 15.5, iron[1]);
-    for (let i = -1; i <= 1; i++) {
-      for (let j = -1; j <= 1; j++) {
-        if (i !== 0 && j === 0) {
-          continue;
-        }
-        const x = j * 17 + (i !== 0 ? -j * 7 : 0),
-          y = i * 9 - 62;
-        const h = i === 0 && j === 0 ? z - 62 : 13;
-        p.drum(x, y, 8, 3, steel);
-        p.drum(x, y - 3, 6.2, 2, iron);
-        for (const side of sides) {
-          p.poly(
-            [
-              [x + 4 * side, y - 5],
-              [x + 8 * side, y - 4],
-              [x + 4 * side, y - h + 1],
-            ],
-            crimson[2]
-          );
-        }
-        p.drum(x, y - 5, 5, h - 5, ivory);
-        p.drum(x, y - h + 4, 5.3, 2, crimson);
-        p.drum(x, y - h, 5, 13, crimson, 0.38);
-        p.glow(x, y - h - 12, 2.6 + Math.sin(t * 4 + x), ruby);
-      }
-    }
+    launcher(p, tower, t);
   } else {
     for (const s of sides) {
       const x = s * 32;
@@ -1119,6 +1195,13 @@ function mortar(p: Iso, a: boolean, t: number) {
       flames(p, x, -75, 6, t + s);
     }
     p.drum(0, -36, 21, 7, brass);
+    const age = tower.mortarCycleMs ?? Infinity;
+    const kick = Math.max(0, 1 - age / 360);
+    p.ctx.save();
+    p.ctx.translate(0, -43);
+    tilt(p, tower.rotation);
+    p.ctx.scale(1, 1 - 0.16 * kick);
+    p.ctx.translate(0, 43);
     p.drum(0, -43, 21, 24, iron, 28);
     for (let i = -3; i <= 3; i++) {
       const a0 = i * 0.43;
@@ -1133,23 +1216,54 @@ function mortar(p: Iso, a: boolean, t: number) {
     p.drum(0, -67, 29, 3, brass);
     p.drum(0, -70, 31, z - 70, iron);
     p.oval(0, -z, 27, 13.5, ruby, brass[3], 2);
-    flames(p, 0, -z, 23, t);
+    p.ctx.restore();
+    const lift = (z - 43) * (1 - 0.16 * kick);
+    const x = LAUNCHER_LEAN * lift * Math.cos(tower.rotation);
+    const y =
+      -43 -
+      lift +
+      LAUNCHER_LEAN * lift * Math.sin(tower.rotation) * ISO_Y_RATIO;
+    flames(p, x, y, 23 + 6 * kick, t);
     for (let i = 0; i < 12; i++) {
       const k = (i / 12 + t * 0.7) % 1;
-      p.glow(Math.sin(i * 7 + k * 2) * 19, -z - 8 - k * 38, 2.8 - k * 2, amber);
+      p.glow(
+        x + Math.sin(i * 7 + k * 2) * 19,
+        y - 8 - k * 38,
+        2.8 - k * 2,
+        amber
+      );
     }
   }
 }
 
-// Extrude a circular cross section along the turret's local aim axis.
-// The projected winding determines which strips face the camera.
-function weapon(p: Iso, angle: number, length: number, a: boolean, t: number) {
+// Sections touch at common stations along the gun axis. Reverse their paint
+// order with depth, not their geometry: a rear view must never show bore caps.
+const rim = Array.from({ length: 12 }, (_, i) => {
+  const a = (i * TAU) / 12;
+  return {
+    w: Math.cos(a),
+    v: Math.sin(a),
+    nw: Math.cos(a + TAU / 24),
+    nv: Math.sin(a + TAU / 24),
+  };
+});
+
+function weapon(
+  p: Iso,
+  angle: number,
+  length: number,
+  a: boolean,
+  t: number,
+  spin: number
+) {
   const dx = Math.cos(angle),
     dy = Math.sin(angle);
   const at = (d: number, w: number, v: number): Point => [
     dx * d - dy * w,
     (dy * d + dx * w) * ISO_Y_RATIO - MASTERWORK_CANNON_HEIGHT + v,
   ];
+  const ring = (d: number, r: number, w = 0, v = 0) =>
+    rim.map((pt) => at(d, w + r * pt.w, v + r * pt.v));
   function tube(
     start: number,
     end: number,
@@ -1159,105 +1273,191 @@ function weapon(p: Iso, angle: number, length: number, a: boolean, t: number) {
     v = 0,
     tip = r
   ) {
-    const ring = (d: number, radius: number) =>
-      Array.from({ length: 12 }, (_, i) =>
-        at(
-          d,
-          w + radius * Math.cos((i * TAU) / 12),
-          v + radius * Math.sin((i * TAU) / 12)
-        )
-      );
-    const base = ring(start, r),
-      mouth = ring(end, tip);
-    if (dy < 0) {
-      p.poly(base, m[1]);
-    }
-    for (let i = 0; i < 12; i++) {
-      const j = (i + 1) % 12;
-      const b = ((i + 0.5) * TAU) / 12;
-      const face = [base[i], mouth[i], mouth[j], base[j]];
-      const cross =
-        (mouth[i][0] - base[i][0]) * (mouth[j][1] - mouth[i][1]) -
-        (mouth[i][1] - base[i][1]) * (mouth[j][0] - mouth[i][0]);
-      if (cross < 0) {
+    const base = ring(start, r, w, v),
+      mouth = ring(end, tip, w, v);
+    for (let i = 0; i < rim.length; i++) {
+      const j = (i + 1) % rim.length;
+      const x = mouth[i][0] - base[i][0],
+        y = mouth[i][1] - base[i][1];
+      if (x * (mouth[j][1] - mouth[i][1]) <= y * (mouth[j][0] - mouth[i][0])) {
         continue;
       }
-      const light = -Math.sin(b) + dy * Math.cos(b) * 0.4;
-      p.poly(
-        face,
-        m[light > 0.9 ? 3 : light > 0.3 ? 2 : light > -0.3 ? 1 : 0],
-        m[0],
-        0.32
-      );
+      const normal = rim[i];
+      const light = -normal.nv + dy * normal.nw * 0.42;
+      const shade =
+        m[
+          light > 0.97
+            ? 4
+            : light > 0.58
+              ? 3
+              : light > 0.05
+                ? 2
+                : light > -0.6
+                  ? 1
+                  : 0
+        ];
+      p.poly([base[i], mouth[i], mouth[j], base[j]], shade, shade, 0.32);
     }
-    if (dy >= 0) {
-      p.poly(mouth, m[1], m[4], 0.7);
+    if (Math.abs(dy) > 0.001) {
+      p.poly(dy < 0 ? base : mouth, m[1], m[3], 0.6);
     }
   }
-  if (a) {
-    tube(12, 21, 16, steel);
-    tube(16, 21, 19, brass);
-    tube(21, 25, 13, iron);
-    tube(25, 28, 15, brass);
-    tube(28, length - 12, 9, iron);
-    for (let i = 0; i < 6; i++) {
-      const b = (i * TAU) / 6 + t * 0.55;
-      tube(27, length - 11, 4.5, steel, 9 * Math.cos(b), 9 * Math.sin(b));
-    }
-    tube(length - 13, length - 8, 15, brass);
-    tube(length - 8, length - 4, 15, steel);
-    for (let i = 0; i < 6; i++) {
-      const b = (i * TAU) / 6 + t * 0.55;
-      const w = 9 * Math.cos(b),
-        v = 9 * Math.sin(b);
-      tube(length - 4, length, 4.5, steel, w, v);
-      if (dy > 0) {
-        tube(length, length + 0.3, 3.1, iron, w, v);
-      }
-    }
-  } else {
-    tube(6, 22, 17, crimson);
-    tube(17, 20, 19, brass);
-    for (let i = 0; i < 3; i++) {
-      tube(21 + i * 6, 28 + i * 6, 17 - i * 2, crimson, 0, 0, 13 - i * 2);
-    }
-    tube(37, length, 10, iron, 0, 0, 12);
-    tube(length - 4, length, 13, copper);
-    if (dy > 0.001) {
-      tube(length, length + 0.2, 9, crimson);
-      p.glow(...at(length, 0, 0), 10 + 2 * Math.sin(t * 6), ruby);
-    }
-    for (const s of sides) {
-      if (s * dx < -0.4) {
-        continue;
-      }
-      const horn = at(3, 21 * s, -32);
-      p.poly([at(29, 13 * s, -8), at(14, 15 * s, -6), horn], brass[2]);
-      p.poly([at(29, 13 * s, -8), at(25, 11 * s, -16), horn], brass[4]);
+
+  // Trunnion plates pivot with the breech. Only draw the outside bearing
+  // on the nearer cheek; the far cheek is obscured by the receiver.
+  function cheek(s: number) {
+    const plate = (w: number): Point[] => [
+      at(-19, w * s, 13),
+      at(-15, w * s, -7),
+      at(2, w * s, -13),
+      at(17, w * s, -5),
+      at(20, w * s, 13),
+    ];
+    const outer = plate(20),
+      inner = plate(16);
+    const m = a ? steel : crimson;
+    p.poly(inner, m[0]);
+    for (let i = 0; i < 4; i++) {
       p.poly(
-        [
-          at(17, s * 17, -7),
-          at(36, s * 13, -6),
-          at(31, s * 14, 6),
-          at(19, s * 17, 9),
-        ],
-        crimson[2]
+        [inner[i], outer[i], outer[i + 1], inner[i + 1]],
+        m[i === 1 ? 3 : 2]
       );
-      p.line([at(22, s * 17, -6), at(33, s * 15, -1)], brass[4], 2);
-      p.glow(...at(28, s * 16, -1), 5, ruby);
-      for (const d of [34, 40]) {
-        p.poly(
-          [at(d, s * 10, 4), at(d + 4, s * 10, 4), at(d + 2, s * 10, 12)],
-          ivory[4]
+    }
+    if (s * dx <= 0) {
+      return;
+    }
+    p.poly(outer, m[1]);
+    p.line(outer.slice(0, 4), m[3], 1.2);
+    const hub = (r: number) => rim.map((pt) => at(r * pt.w, 20 * s, r * pt.v));
+    p.poly(hub(9), iron[0], brass[3], 1);
+    p.poly(hub(6), m[2], m[4]);
+    p.poly(hub(3), brass[3]);
+    for (const d of [-15, 15]) {
+      p.oval(...at(d, s * 20, 9), 1.5, 1.5, brass[3], iron[0]);
+    }
+  }
+
+  function axialOrder(sections: (() => void)[]) {
+    for (let i = 0; i < sections.length; i++) {
+      sections[dy < 0 ? sections.length - 1 - i : i]();
+    }
+  }
+  const rear = () => {
+    axialOrder([
+      () => tube(-27, -22, 12, brass, 0, 0, 16),
+      () => tube(-22, -17, 16, iron),
+    ]);
+    if (dy < -0.001) {
+      p.poly(ring(-27, 10), iron[0], brass[4]);
+      for (let i = -2; i <= 2; i++) {
+        const span = 8 - Math.abs(i) * 1.6;
+        p.line(
+          [at(-27, -span, i * 3.5), at(-27, span, i * 3.5)],
+          a ? steel[3] : copper[3],
+          1.7 * Math.abs(dy)
         );
       }
     }
+  };
+  const body = () => {
+    tube(-17, 15, 17, a ? steel : crimson);
+    for (const d of [-12, -6, 0, 6, 12]) {
+      p.line([at(d, -6, -16), at(d, 0, -17.3), at(d, 6, -16)], iron[0], 2);
+      p.line(
+        [at(d, -4, -16.6), at(d, 0, -17.4), at(d, 4, -16.6)],
+        a ? brass[3] : ruby,
+        0.85
+      );
+    }
+  };
+
+  const gatling = () => {
+    const barrels = Array.from({ length: 6 }, (_, i) => {
+      const b = spin + (i * TAU) / 6;
+      const w = 9 * Math.cos(b),
+        v = 9 * Math.sin(b);
+      return { w, v, depth: w * dx - v * ISO_Y_RATIO };
+    });
+    barrels.sort((l, r) => l.depth - r.depth);
+    const pipes = (start: number, end: number, bore: boolean) => {
+      for (const { w, v } of barrels) {
+        tube(start, end, 4.4, steel, w, v);
+        if (bore && dy > 0.001) {
+          p.poly(ring(end, 3.3, w, v), iron[0], steel[4], 0.6);
+          p.poly(ring(end, 1.9, w, v), "#060811", steel[1], 0.55);
+        }
+      }
+    };
+    axialOrder([
+      () => tube(15, 21, 18, brass),
+      () => tube(21, 24, 15, iron),
+      () => pipes(24, length - 12, false),
+      () => tube(length - 12, length - 8, 15, brass),
+      () => tube(length - 8, length - 5, 15, iron),
+      () => pipes(length - 5, length, true),
+    ]);
+  };
+  const dragon = () => {
+    axialOrder([
+      () => tube(15, 20, 18, brass),
+      () => tube(20, 27, 17, crimson, 0, 0, 13),
+      () => tube(27, 33, 15, crimson, 0, 0, 11),
+      () => tube(33, 39, 13, crimson, 0, 0, 9),
+      () => tube(39, length - 4, 10, iron, 0, 0, 12),
+      () => tube(length - 4, length, 13, copper),
+    ]);
+    if (dy > 0.001) {
+      p.poly(ring(length, 10), crimson[0], brass[3], 0.9);
+      p.poly(ring(length, 7), ruby, crimson[2]);
+      p.glow(
+        ...at(length, 0, 0),
+        Math.sqrt(dy) * (10 + 2 * Math.sin(t * 6)),
+        amber
+      );
+    }
+  };
+  function horn(s: number) {
+    const tip = at(5, 22 * s, -32);
+    p.poly([at(30, 13 * s, -8), at(16, 15 * s, -6), tip], brass[2]);
+    p.poly([at(30, 13 * s, -8), at(25, 11 * s, -16), tip], brass[4]);
+    if (s * dx < 0) {
+      return;
+    }
+    p.ctx.save();
+    p.ctx.globalAlpha *= Math.min(1, Math.abs(dx) * 5);
+    p.poly(
+      [
+        at(20, s * 17, -7),
+        at(36, s * 13, -6),
+        at(31, s * 14, 6),
+        at(20, s * 17, 9),
+      ],
+      crimson[2]
+    );
+    p.line([at(22, s * 17, -6), at(33, s * 15, -1)], brass[4], 2);
+    p.glow(...at(28, s * 16, -1), 5, ruby);
+    for (const d of [34, 40]) {
+      p.poly(
+        [at(d, s * 10, 4), at(d + 4, s * 10, 4), at(d + 2, s * 10, 12)],
+        ivory[4]
+      );
+    }
+    p.ctx.restore();
+  }
+  const near = dx > 0 ? 1 : -1;
+  cheek(-near);
+  if (!a) {
+    horn(-near);
+  }
+  const front = a ? gatling : dragon;
+  axialOrder([rear, body, front]);
+  cheek(near);
+  if (!a) {
+    horn(near);
   }
 }
 
-function cannon(p: Iso, a: boolean, t: number, tower: Tower) {
-  const angle = tower.rotation;
-  const muzzle = cannonMuzzle(angle, !a, cannonRecoil(tower.lastAttack));
+function cannonBase(p: Iso, a: boolean) {
   chassis(p, 20, 29, iron, a ? steel : copper, a ? amber : ruby);
   for (const s of sides) {
     for (let i = -1; i <= 1; i++) {
@@ -1270,63 +1470,81 @@ function cannon(p: Iso, a: boolean, t: number, tower: Tower) {
   p.drum(0, -43, 31, 5, steel);
   p.drum(0, -48, 29, 7, iron);
   p.drum(0, -55, 30, 3, brass);
-  const gun = () => weapon(p, angle, muzzle.length, a, t);
-  if (Math.sin(angle) < 0) {
-    gun();
-  }
-  p.drum(0, -58, 24, 27, a ? steel : crimson, 21);
-  p.drum(0, -85, 22, 4, iron);
-  p.drum(0, -89, 16, 4, a ? steel : copper);
-  p.drum(0, -93, 10, 2, iron);
-  for (let i = 0; i < 10; i++) {
-    const b = (i * TAU) / 10;
-    p.oval(
-      13 * Math.cos(b),
-      -93 + 6.5 * Math.sin(b),
-      1,
-      0.75,
-      brass[3],
-      iron[0]
-    );
-  }
-  p.drum(0, -95, 6, 1, brass);
-  p.oval(0, -96, 4, 2, iron[0]);
-  p.glow(0, -96, 3, a ? amber : ruby);
-  for (let i = -3; i <= 3; i++) {
-    const x = 23 * Math.sin(i * 0.47),
-      y = 11 * Math.cos(i * 0.47) - 69;
-    p.oval(x, y, 1.8, 2.4, iron[0]);
-    p.glow(x, y, 3.6, a ? amber : ruby);
-  }
-  if (Math.sin(angle) >= 0) {
-    gun();
-  }
+  p.drum(0, -58, 26, 6, a ? steel : crimson);
+  p.drum(0, -64, 25, 3, iron);
 }
 
+function cannon(p: Iso, a: boolean, t: number, tower: Tower) {
+  const angle = tower.rotation;
+  const muzzle = cannonMuzzle(
+    angle,
+    !a,
+    cannonRecoil(tower.lastAttack, t * 1000)
+  );
+  for (let i = 0; i < 16; i++) {
+    const b = angle + (i * TAU) / 16;
+    if (Math.sin(b) > 0) {
+      p.oval(
+        26 * Math.cos(b),
+        13 * Math.sin(b) - 61,
+        1.4,
+        1.6,
+        brass[3],
+        iron[0]
+      );
+    }
+  }
+  const spin = gatlingSpin(t, tower.lastAttack);
+  tower._cannonPose = { angle, x: muzzle.x, y: muzzle.y, spin };
+  weapon(p, angle, muzzle.length, a, t, spin);
+}
+
+const bases = {
+  arch: bellTowerBase,
+  cannon: cannonBase,
+  club: clubBase,
+  lab: labBase,
+  library: libraryBase,
+  mortar: mortarBase,
+  station: stationBase,
+};
 const models = { arch: bellTower, cannon, club, lab, library, mortar, station };
 
-export function drawCapstoneModel(
-  ctx: CanvasRenderingContext2D,
-  position: Position,
-  tower: Tower,
-  zoom: number,
-  time: number
-): void {
-  if (!tower.capstone || !tower.upgrade) {
-    return;
-  }
-  ctx.save();
-  ctx.translate(position.x, position.y);
-  ctx.scale(zoom, zoom);
-  ctx.lineJoin = "round";
-  const a = tower.upgrade === "A";
-  const p = new Iso(ctx);
+function drawBase(p: Iso, tower: Tower, a: boolean) {
   foundation(
     p,
     MASTERWORKS[tower.type].radius,
     a ? brass : steel,
     a ? amber : aqua
   );
+  bases[tower.type](p, a);
+}
+
+export function drawCapstoneModel(
+  ctx: CanvasRenderingContext2D,
+  position: Position,
+  tower: Tower,
+  zoom: number,
+  time: number,
+  cacheBase = false
+): void {
+  if (!tower.capstone || !tower.upgrade) {
+    return;
+  }
+  const a = tower.upgrade === "A";
+  const base =
+    cacheBase &&
+    drawCachedBase(ctx, position, tower.type + tower.upgrade, zoom, (target) =>
+      drawBase(new Iso(target), tower, a)
+    );
+  ctx.save();
+  ctx.translate(position.x, position.y);
+  ctx.scale(zoom, zoom);
+  ctx.lineJoin = "round";
+  const p = new Iso(ctx);
+  if (!base) {
+    drawBase(p, tower, a);
+  }
   models[tower.type](p, a, time, tower);
   if (tower.type === "arch") {
     tower._portalScreenY =

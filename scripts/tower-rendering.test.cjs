@@ -7,6 +7,9 @@ const {
   clearTowerSpriteCache,
   canCacheTowerSprite,
 } = require("../src/app/rendering/towers/towerSpriteCache.ts");
+const {
+  drawCapstoneModel,
+} = require("../src/app/rendering/towers/capstoneModels.ts");
 const { drawTowerSprite } = require("../src/app/rendering/towers/index.ts");
 const { TOWER_COLORS } = require("../src/app/constants/index.ts");
 const {
@@ -185,7 +188,7 @@ test("busy tower cache tracks pan, new attacks, and large aim changes", () => {
   global.document = { createElement: () => createCanvas(1, 1) };
   const ctx = createCanvas(400, 400).getContext("2d");
   try {
-    for (const type of ["arch", "lab", "cannon"]) {
+    for (const type of ["arch", "lab", "cannon", "mortar"]) {
       const tower = {
         type,
         id: "busy-" + type,
@@ -230,10 +233,133 @@ test("busy tower cache tracks pan, new attacks, and large aim changes", () => {
       tower.lastAttack++;
       draw(260);
       assert.equal(draws, 2);
-      if (type === "cannon") {
+      if (type === "cannon" || type === "mortar") {
+        tower.rotation = Math.PI * 2;
+        draw(260);
+        assert.equal(draws, 2);
         tower.rotation = 1;
         draw(260);
         assert.equal(draws, 3);
+      }
+      if (type === "mortar") {
+        tower.mortarCycleMs = 150;
+        draw(260);
+        assert.equal(draws, 4);
+        tower.mortarCycleMs = 300;
+        draw(260);
+        assert.equal(draws, 5);
+      }
+    }
+  } finally {
+    clearTowerSpriteCache();
+    global.document = original;
+  }
+});
+
+test("matching masterworks share artwork but not world anchors or gun poses", () => {
+  const original = global.document;
+  global.document = { createElement: () => createCanvas(1, 1) };
+  try {
+    const ctx = createCanvas(400, 400).getContext("2d");
+    for (const type of types) {
+      let draws = 0;
+      const draw = (y, upgrade) => {
+        const tower = {
+          id: String(y),
+          capstone: true,
+          type,
+          upgrade,
+          rotation: 0,
+          lastAttack: y,
+          pos: { x: 1, y },
+        };
+        drawCachedTowerSprite(
+          ctx,
+          200,
+          y,
+          type,
+          4,
+          upgrade,
+          0,
+          1,
+          1,
+          (off, x, cy) => {
+            draws++;
+            drawCapstoneModel(off, { x, y: cy }, tower, 1, 1);
+          },
+          "capstone",
+          tower
+        );
+        return tower;
+      };
+      const first = draw(200, "A");
+      const second = draw(270, "A");
+      const gun = type === "cannon" || type === "mortar";
+      assert.equal(draws, gun ? 2 : 1, type);
+      if (type === "arch" || type === "lab") {
+        const key = type === "arch" ? "_portalScreenY" : "_orbScreenY";
+        assert.equal(second[key] - first[key], 70);
+      }
+      draw(300, "B");
+      assert.equal(draws, gun ? 3 : 2);
+    }
+  } finally {
+    clearTowerSpriteCache();
+    global.document = original;
+  }
+});
+
+test("compact masterwork cache keeps full rotating models and recoil in bounds", () => {
+  const original = global.document;
+  const canvas = createCanvas(360, 360);
+  const ctx = canvas.getContext("2d");
+  let offscreen;
+  global.document = {
+    createElement: () => {
+      offscreen = createCanvas(1, 1);
+      return offscreen;
+    },
+  };
+  try {
+    for (const type of types) {
+      for (const upgrade of ["A", "B"]) {
+        const moving = type === "mortar" || type === "cannon";
+        for (let i = 0; i < (moving ? 24 : 4); i++) {
+          const time = 3 + i / 8;
+          const tower = {
+            type,
+            upgrade,
+            level: 4,
+            capstone: true,
+            id: "bounds",
+            pos: { x: 0, y: 0 },
+            rotation: (i * Math.PI) / 12,
+            lastAttack: time * 1000 - 20,
+            mortarCycleMs: i % 2 ? 20 : undefined,
+          };
+          const paint = (target, x, y) =>
+            drawCapstoneModel(target, { x, y }, tower, 1, time, target !== ctx);
+          ctx.clearRect(0, 0, 360, 360);
+          drawCachedTowerSprite(
+            ctx,
+            180,
+            210,
+            type,
+            4,
+            upgrade,
+            tower.rotation,
+            1,
+            time,
+            paint,
+            "bounds",
+            tower
+          );
+          const cached = bounds(canvas);
+          assert.ok(offscreen.width * offscreen.height <= 144 * 220);
+          ctx.clearRect(0, 0, 360, 360);
+          paint(ctx, 180, 210);
+          assert.deepEqual(cached, bounds(canvas), type + upgrade + " " + i);
+        }
       }
     }
   } finally {

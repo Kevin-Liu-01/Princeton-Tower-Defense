@@ -1,4 +1,5 @@
 import { ISO_Y_RATIO } from "../../constants";
+import { POD_STAGGER_MS } from "../../constants/masterworkGeometry";
 import { TOWER_STATS } from "../../constants/towerStats";
 import type { Tower, Position } from "../../types";
 import {
@@ -51,7 +52,7 @@ export function renderMortarTower(
   const hexSides = 8;
   const isoOff: IsoOffFn = (dx, dy) => ({ x: dx, y: dy * ISO_Y_RATIO });
 
-  const timeSinceFire = Date.now() - tower.lastAttack;
+  const timeSinceFire = tower.mortarCycleMs ?? Date.now() - tower.lastAttack;
   const recoilDur = 600;
   let recoilBase = 0,
     recoilMid = 0,
@@ -6615,7 +6616,7 @@ export function renderMortarEmberTurret(
   timeSinceFire: number
 ) {
   const { level } = tower;
-  const rot = tower.rotation || -Math.PI / 4;
+  const rot = tower.rotation ?? -Math.PI / 4;
   const cosR = Math.cos(rot);
   const sinR = Math.sin(rot);
   const hexSides = 8;
@@ -8246,7 +8247,7 @@ function drawMissileSiloDepthSortedAccessories(
       ctx.lineWidth = 0.5 * zoom;
       ctx.strokeRect(rdX - 2.5 * zoom, rdY - 1.5 * zoom, 5 * zoom, 3 * zoom);
       for (let ri = 0; ri < 6; ri++) {
-        const mSince = timeSinceFire - ri * 150;
+        const mSince = timeSinceFire - ri * POD_STAGGER_MS;
         const isReady = mSince < 0 || mSince >= 2100;
         ctx.fillStyle = isReady
           ? "#00cc44"
@@ -8275,7 +8276,7 @@ export function renderMortarMissileSilo(
   timeSinceFire: number
 ) {
   const { level } = tower;
-  const rot = tower.rotation || -Math.PI / 4;
+  const rot = tower.rotation ?? -Math.PI / 4;
   const cosR = Math.cos(rot);
   const sinR = Math.sin(rot);
   const hexSides = 8;
@@ -8726,7 +8727,7 @@ export function renderMortarMissileSilo(
           continue;
         }
 
-        const lMSince = timeSinceFire - si * 150 - ti * 450;
+        const lMSince = timeSinceFire - (si + ti * 3) * POD_STAGGER_MS;
         const lFiring = lMSince >= 0 && lMSince < 400;
         const lOn = Math.sin(time * 4 + si * 2.1 + ti * 1.3) > 0.4;
         const lColor = lFiring ? "#ff2200" : lOn ? "#00ff44" : "#003310";
@@ -8946,7 +8947,7 @@ export function renderMortarMissileSilo(
       ctx.ellipse(tubeX, tubeY, tubeR * 0.55, tubeR * 0.31, 0, 0, Math.PI * 2);
       ctx.stroke();
 
-      const fireDelay = podIdx * 150;
+      const fireDelay = podIdx * POD_STAGGER_MS;
       const mSince = timeSinceFire - fireDelay;
       const launchDur = 350;
       const emptyDur = 800;
@@ -9144,7 +9145,7 @@ export function renderMortarMissileSilo(
       const lx = tipPt2.x + lat * bNx + dep * bAx;
       const ly = tipPt2.y + lat * bNy + dep * bAy;
 
-      const mSince = timeSinceFire - li * 150;
+      const mSince = timeSinceFire - li * POD_STAGGER_MS;
       const isLaunching = mSince >= 0 && mSince < 450;
       const lightOn = Math.sin(time * 4 + li) > 0.5;
       const color = isLaunching ? "#ff2200" : lightOn ? "#00ff44" : "#004410";

@@ -271,7 +271,8 @@ export function renderTower(
         targetPosition,
         tower,
         zoom,
-        gameSettings.animation.towerAnimations ? time : 0
+        gameSettings.animation.towerAnimations ? time : 0,
+        targetCtx !== ctx
       );
       return;
     }
@@ -369,7 +370,7 @@ export function renderTower(
       cacheTime,
       drawTowerBody,
       `${tower.capstone ?? false}:${tower.mortarAutoAim !== false}`,
-      busy ? tower : undefined
+      busy || tower.type === "mortar" ? tower : undefined
     );
   } else {
     drawTowerBody(ctx, screenPos.x, screenPos.y);

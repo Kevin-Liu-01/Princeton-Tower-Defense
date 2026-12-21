@@ -49,6 +49,10 @@ import {
   SUMMON_CHANNEL_DURATION,
   SUMMON_MINION_FADE_DURATION,
 } from "../../constants";
+import {
+  POD_STAGGER_MS,
+  SALVO_END_MS,
+} from "../../constants/masterworkGeometry";
 import { calculateTowerStats } from "../../constants/towerStats";
 import { EnemyMutationBatch } from "../../game/enemyMutationBatch";
 import { acquireEnemy } from "../../game/entityPool";
@@ -5003,150 +5007,91 @@ export function updateGameTick(
           mortarStats.splashRadius || mortarStats.range * 0.33;
         const damage = mortarStats.damage * finalDamageMult;
 
-        // Missile Battery: defaults to auto-aim; manual uses stored position
-        if (
-          isMissileBattery &&
-          missileMortarTargetingIdRef.current === tower.id
-        ) {
-          const cursorScreen = mousePosRef.current;
-          if (cursorScreen.x > 0 && cursorScreen.y > 0) {
-            const { width: cW, height: cH, dpr: cDpr } = getCanvasDimensions();
-            const cursorWorld = screenToWorld(
-              cursorScreen,
-              cW,
-              cH,
-              cDpr,
+        if (isMissileBattery) {
+          // Keep the rack aligned with the origins of the delayed projectiles.
+          if (
+            tower.capstone &&
+            (tower.mortarCycleMs ?? Infinity) < SALVO_END_MS
+          ) {
+            return;
+          }
+          const preview = missileMortarTargetingIdRef.current === tower.id;
+          let aim: Position;
+          let targetId: string | undefined;
+          if (preview) {
+            const cursor = mousePosRef.current;
+            if (cursor.x <= 0 || cursor.y <= 0) {
+              return;
+            }
+            const { width, height, dpr } = getCanvasDimensions();
+            aim = screenToWorld(
+              cursor,
+              width,
+              height,
+              dpr,
               cameraOffset,
               cameraZoom
             );
-            const cDx = cursorWorld.x - towerWorldPos.x;
-            const cDy = cursorWorld.y - towerWorldPos.y;
-            queueTowerPatch(tower.id, {
-              rotation: Math.atan2(cDx + cDy, cDx - cDy),
-            });
-          }
-        } else if (
-          isMissileBattery &&
-          tower.mortarAutoAim === false &&
-          tower.mortarTarget
-        ) {
-          const missileTarget = tower.mortarTarget;
-          const tDx = missileTarget.x - towerWorldPos.x;
-          const tDy = missileTarget.y - towerWorldPos.y;
-          const trackRotation = Math.atan2(tDx + tDy, tDx - tDy);
-          queueTowerPatch(tower.id, { rotation: trackRotation });
-
-          if (now - tower.lastAttack > effectiveAttackCooldown) {
-            const missileCount = tower.capstone ? 7 : 6;
-            const barrelOrigin = getMortarBarrelOrigin(
-              towerWorldPos,
-              missileTarget,
-              tower.level,
-              tower.upgrade,
-              tower.capstone
-            );
-            const impactRadius = splashRadius * 0.6;
-            const podStaggerMs = 150;
-            for (let i = 0; i < missileCount; i++) {
-              const circleAngle =
-                (i / missileCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.6;
-              const radiusJitter =
-                i === 6 ? 0 : impactRadius * (0.4 + Math.random() * 0.6);
-              const targetPos = {
-                x: missileTarget.x + Math.cos(circleAngle) * radiusJitter,
-                y: missileTarget.y + Math.sin(circleAngle) * radiusJitter,
-              };
-              const dx = targetPos.x - towerWorldPos.x;
-              const dy = targetPos.y - towerWorldPos.y;
-              const rotation = Math.atan2(dy, dx);
-              queuedTowerProjectiles.push({
-                aoeRadius: splashRadius * 0.75,
-                arcHeight: 130 + i * 15,
-                color: "#ff2200",
-                damage: damage * (i === 6 ? 0.7 : 0.35),
-                elevation: barrelOrigin.elevation,
-                from: barrelOrigin.from,
-                id: generateId("msl"),
-                isAoE: true,
-                progress: 0,
-                rotation,
-                spawnDelay: i * podStaggerMs,
-                speed: 0.16 + i * 0.02,
-                targetType: "enemy",
-                to: targetPos,
-                trailColor: "#ffaa00",
-                type: "missile",
-              });
-            }
-            queueTowerPatch(tower.id, { lastAttack: now });
-            addParticles(barrelOrigin.from, "smoke", 6);
-          }
-        } else if (isMissileBattery) {
-          const autoEnemies = getEnemiesInRange(towerWorldPos, finalRange, 1);
-          if (autoEnemies.length > 0) {
-            const autoTarget = autoEnemies[0];
-            const autoPos = getEnemyAimPosCached(autoTarget);
-            missileAutoAimRef.current.set(tower.id, {
-              x: autoPos.x,
-              y: autoPos.y,
-            });
-            const aDx = autoPos.x - towerWorldPos.x;
-            const aDy = autoPos.y - towerWorldPos.y;
-            const aRot = Math.atan2(aDx + aDy, aDx - aDy);
-            queueTowerPatch(tower.id, {
-              rotation: aRot,
-              targetId: autoTarget.id,
-            });
-
-            if (now - tower.lastAttack > effectiveAttackCooldown) {
-              const missileCount = tower.capstone ? 7 : 6;
-              const barrelOrigin = getMortarBarrelOrigin(
-                towerWorldPos,
-                autoPos,
-                tower.level,
-                tower.upgrade,
-                tower.capstone
-              );
-              const impactRadius = splashRadius * 0.6;
-              const podStaggerMs = 150;
-              for (let i = 0; i < missileCount; i++) {
-                const circleAngle =
-                  (i / missileCount) * Math.PI * 2 +
-                  (Math.random() - 0.5) * 0.6;
-                const radiusJitter =
-                  i === 6 ? 0 : impactRadius * (0.4 + Math.random() * 0.6);
-                const targetPos = {
-                  x: autoPos.x + Math.cos(circleAngle) * radiusJitter,
-                  y: autoPos.y + Math.sin(circleAngle) * radiusJitter,
-                };
-                const dx = targetPos.x - towerWorldPos.x;
-                const dy = targetPos.y - towerWorldPos.y;
-                const rotation = Math.atan2(dy, dx);
-                queuedTowerProjectiles.push({
-                  aoeRadius: splashRadius * 0.75,
-                  arcHeight: 130 + i * 15,
-                  color: "#ff2200",
-                  damage: damage * (i === 6 ? 0.7 : 0.35),
-                  elevation: barrelOrigin.elevation,
-                  from: barrelOrigin.from,
-                  id: generateId("msl"),
-                  isAoE: true,
-                  progress: 0,
-                  rotation,
-                  spawnDelay: i * podStaggerMs,
-                  speed: 0.16 + i * 0.02,
-                  targetType: "enemy",
-                  to: targetPos,
-                  trailColor: "#ffaa00",
-                  type: "missile",
-                });
-              }
-              queueTowerPatch(tower.id, { lastAttack: now });
-              addParticles(barrelOrigin.from, "smoke", 6);
-            }
+          } else if (tower.mortarAutoAim === false && tower.mortarTarget) {
+            aim = tower.mortarTarget;
           } else {
-            missileAutoAimRef.current.delete(tower.id);
+            const target = getEnemiesInRange(towerWorldPos, finalRange, 1)[0];
+            if (!target) {
+              missileAutoAimRef.current.delete(tower.id);
+              return;
+            }
+            targetId = target.id;
+            aim = getEnemyAimPosCached(target);
+            missileAutoAimRef.current.set(tower.id, { x: aim.x, y: aim.y });
           }
+          const dx = aim.x - towerWorldPos.x;
+          const dy = aim.y - towerWorldPos.y;
+          const rotation = Math.atan2(dx + dy, dx - dy);
+          if (rotation !== tower.rotation || targetId !== tower.targetId) {
+            queueTowerPatch(tower.id, { rotation, targetId });
+          }
+          if (preview || now - tower.lastAttack <= effectiveAttackCooldown) {
+            return;
+          }
+          const missileCount = tower.capstone ? 7 : 6;
+          for (let i = 0; i < missileCount; i++) {
+            const barrel = getMortarBarrelOrigin(
+              towerWorldPos,
+              aim,
+              tower.level,
+              "A",
+              tower.capstone,
+              i
+            );
+            const bearing =
+              (i / missileCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.6;
+            const radius =
+              i === 6 ? 0 : splashRadius * 0.6 * (0.4 + Math.random() * 0.6);
+            const to = {
+              x: aim.x + Math.cos(bearing) * radius,
+              y: aim.y + Math.sin(bearing) * radius,
+            };
+            queuedTowerProjectiles.push({
+              aoeRadius: splashRadius * 0.75,
+              arcHeight: 130 + i * 15,
+              color: "#ff2200",
+              damage: damage * (i === 6 ? 0.7 : 0.35),
+              elevation: barrel.elevation,
+              from: barrel.from,
+              id: generateId("msl"),
+              isAoE: true,
+              progress: 0,
+              rotation: Math.atan2(to.y - barrel.from.y, to.x - barrel.from.x),
+              spawnDelay: i * POD_STAGGER_MS,
+              speed: 0.16 + i * 0.02,
+              targetType: "enemy",
+              to,
+              trailColor: "#ffaa00",
+              type: "missile",
+            });
+          }
+          queueTowerPatch(tower.id, { lastAttack: now, mortarCycleMs: 0 });
+          addParticles(towerWorldPos, "smoke", 6);
         } else {
           // Non-missile mortar types need enemies in range (cannot hit flying)
           const validEnemies = getEnemiesInRange(
@@ -5218,7 +5163,7 @@ export function updateGameTick(
                   type: "ember",
                 });
               }
-              queueTowerPatch(tower.id, { lastAttack: now });
+              queueTowerPatch(tower.id, { lastAttack: now, mortarCycleMs: 0 });
               addParticles(emberBarrel.from, "fire", 5);
             } else {
               // Base mortar: single high-arc explosive shell
@@ -5342,7 +5287,35 @@ export function updateGameTick(
       return nextEnemies;
     });
   }
+  // Update projectiles with a throttled simulation step and batched impact handling.
+  projectileUpdateAccumulator.current += deltaTime;
+  const projectilePressure =
+    entityCountsRef.current.projectiles +
+    entityCountsRef.current.enemies * 0.35;
+  const projectileUpdateInterval =
+    projectilePressure > 260
+      ? 42
+      : projectilePressure > 180
+        ? 32
+        : projectilePressure > 110
+          ? 24
+          : 16;
+  const projectileDelta =
+    projectileUpdateAccumulator.current >= projectileUpdateInterval
+      ? projectileUpdateAccumulator.current
+      : 0;
   for (const tower of towers) {
+    // Advance the reload and the delayed rounds on the same simulation step.
+    if (tower.type === "mortar" && projectileDelta) {
+      const cycle =
+        queuedTowerPatches.get(tower.id)?.mortarCycleMs ?? tower.mortarCycleMs;
+      if (cycle != null) {
+        const elapsed = cycle + projectileDelta;
+        queueTowerPatch(tower.id, {
+          mortarCycleMs: elapsed < 2700 ? elapsed : undefined,
+        });
+      }
+    }
     const count = troopsByOwner.get(tower.id)?.length ?? 0;
     if (
       (tower.type === "station" || count || tower.currentTroopCount) &&
@@ -6012,23 +5985,8 @@ export function updateGameTick(
         : null
     );
   }
-  // Update projectiles with a throttled simulation step and batched impact handling.
-  projectileUpdateAccumulator.current += deltaTime;
-  const projectilePressure =
-    entityCountsRef.current.projectiles +
-    entityCountsRef.current.enemies * 0.35;
-  const projectileUpdateInterval =
-    projectilePressure > 260
-      ? 42
-      : projectilePressure > 180
-        ? 32
-        : projectilePressure > 110
-          ? 24
-          : 16;
-  if (projectileUpdateAccumulator.current >= projectileUpdateInterval) {
-    const projectileDelta = projectileUpdateAccumulator.current;
+  if (projectileDelta > 0) {
     projectileUpdateAccumulator.current = 0;
-
     setProjectiles((prev) => {
       if (prev.length === 0) {
         return prev;

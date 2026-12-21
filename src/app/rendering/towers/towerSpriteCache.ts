@@ -1,3 +1,4 @@
+import { POD_STAGGER_MS } from "../../constants/masterworkGeometry";
 import type { Tower } from "../../types";
 import {
   getEffectiveShadowBlur,
@@ -11,6 +12,7 @@ interface CachedTowerSprite {
   frame: number;
   portalOffset?: number;
   orbOffset?: number;
+  cannonPose?: Tower["_cannonPose"];
   lastAttack?: number;
   lastRotation?: number;
   lastUse?: number;
@@ -22,6 +24,63 @@ interface CachedTowerSprite {
 }
 
 const cache = new Map<string, CachedTowerSprite>();
+const bases = new Map<string, HTMLCanvasElement>();
+let baseScale = 0;
+let baseResolution = 0;
+
+// Only the 14 masterwork variants at the current camera scale. Retain
+// at most 8 MiB; oversized close-ups fall back to the vector path.
+export function drawCachedBase(
+  ctx: CanvasRenderingContext2D,
+  position: { x: number; y: number },
+  key: string,
+  zoom: number,
+  paint: (target: CanvasRenderingContext2D) => void
+): boolean {
+  const resolution = ctx.getTransform().a;
+  const scale = zoom * resolution;
+  const x = Math.ceil(72 * scale);
+  const y = Math.ceil(136 * scale);
+  const height = y + Math.ceil(46 * scale);
+  if (scale <= 0 || x * 2 * height * 14 > 2 * 1024 * 1024) {
+    return false;
+  }
+  if (scale !== baseScale || resolution !== baseResolution) {
+    clearBases();
+    baseScale = scale;
+    baseResolution = resolution;
+  }
+  let canvas = bases.get(key);
+  if (!canvas) {
+    canvas = document.createElement("canvas");
+    canvas.width = x * 2;
+    canvas.height = height;
+    const target = canvas.getContext("2d");
+    if (!target) {
+      return false;
+    }
+    target.setTransform(scale, 0, 0, scale, x, y);
+    target.lineJoin = "round";
+    paint(target);
+    bases.set(key, canvas);
+  }
+  ctx.drawImage(
+    canvas,
+    position.x - x / resolution,
+    position.y - y / resolution,
+    canvas.width / resolution,
+    height / resolution
+  );
+  return true;
+}
+
+function clearBases() {
+  for (const base of bases.values()) {
+    base.width = 1;
+    base.height = 1;
+  }
+  bases.clear();
+}
 const MAX_ENTRIES = 64;
 const MAX_PIXELS = 8 * 1024 * 1024; // 32 MiB of retained RGBA artwork.
 const ANIMATION_FPS = 30;
@@ -69,25 +128,42 @@ export function drawCachedTowerSprite(
   );
   // One slot per active gun, not one bitmap for each aim angle. Sample
   // recoil on the opening frame and spread idle animation across frames.
-  const identity = activeTower ? activeTower.id : rotation;
-  const key = `${type}:${level}:${upgrade ?? ""}:${identity}:${zoom}:${resolution}:${getEffectiveShadowBlur(1)}:${getScenePressure().skipDecorativeEffects}:${visualVariant}`;
+  const aimed = type === "cannon" || type === "mortar";
+  // Non-weapon masterworks depend only on branch and time. Their beam
+  // origins are restored in camera space below, including on shared hits.
+  const shared = activeTower?.capstone && upgrade && !aimed;
+  const identity = shared
+    ? "shared"
+    : activeTower
+      ? "id:" + activeTower.id
+      : rotation;
+  const lastAttack = shared ? undefined : activeTower?.lastAttack;
+  const pressure = getScenePressure().skipDecorativeEffects;
+  const key = `${type}:${level}:${upgrade ?? ""}:${identity}:${zoom}:${resolution}:${getEffectiveShadowBlur(1)}:${pressure}:${visualVariant}`;
   const slice = Math.floor(time * 60);
-  const frame = activeTower
-    ? Math.floor(
-        time *
-          (activeTower.type === "cannon" || activeTower.type === "mortar"
-            ? 12
-            : 7) +
-          ((activeTower.pos.x * 0.37 + activeTower.pos.y * 0.71) % 1)
-      )
-    : Math.floor(time * ANIMATION_FPS);
+  const cycle = activeTower?.mortarCycleMs;
+  const frame =
+    cycle != null
+      ? -2 - Math.floor(cycle / (POD_STAGGER_MS / (pressure ? 2 : 5)))
+      : activeTower && pressure
+        ? Math.floor(
+            time * (aimed ? 12 : 7) +
+              (shared
+                ? ((type.codePointAt(1) ?? 0) * 0.37 +
+                    (upgrade === "A" ? 0 : 0.5)) %
+                  1
+                : (activeTower.pos.x * 0.37 + activeTower.pos.y * 0.71) % 1)
+          )
+        : Math.floor(time * ANIMATION_FPS);
   let sprite = cache.get(key);
   if (!sprite) {
-    // Includes tall spires, wide upgrade models, smoke and ground effects.
-    const cx = Math.ceil(128 * zoom);
-    const cy = Math.ceil(224 * zoom);
+    // Masterworks don't draw the old ground effects or tall smoke plumes.
+    // Leave room for a full turn, recoil and the highest animated pennant.
+    const compact = activeTower?.capstone && upgrade;
+    const cx = Math.ceil((compact ? 72 : 128) * zoom);
+    const cy = Math.ceil((compact ? 174 : 224) * zoom);
     const width = cx * 2;
-    const height = cy + Math.ceil(96 * zoom);
+    const height = cy + Math.ceil((compact ? 46 : 96) * zoom);
     const pixelWidth = Math.ceil(width * resolution);
     const pixelHeight = Math.ceil(height * resolution);
     const pixels = pixelWidth * pixelHeight;
@@ -132,12 +208,14 @@ export function drawCachedTowerSprite(
   sprite.lastUse = slice;
   cache.delete(key);
   cache.set(key, sprite);
-  const aimed = activeTower && (type === "cannon" || type === "mortar");
+  const delta = Math.abs(rotation - (sprite.lastRotation ?? 0)) % (2 * Math.PI);
   const changedAim =
-    aimed && Math.abs((sprite.lastRotation ?? 0) - rotation) > 0.12;
+    activeTower &&
+    aimed &&
+    Math.min(delta, 2 * Math.PI - delta) > (pressure ? 0.065 : 0.025);
   if (
     sprite.frame !== frame ||
-    sprite.lastAttack !== activeTower?.lastAttack ||
+    sprite.lastAttack !== lastAttack ||
     changedAim
   ) {
     sprite.lastRotation = rotation;
@@ -147,7 +225,8 @@ export function drawCachedTowerSprite(
     sprite.context.restore();
     sprite.frame = frame;
     if (activeTower) {
-      sprite.lastAttack = activeTower.lastAttack;
+      sprite.lastAttack = lastAttack;
+      sprite.cannonPose = activeTower._cannonPose;
       if (activeTower._portalScreenY !== undefined) {
         sprite.portalOffset = activeTower._portalScreenY - sprite.cy;
       }
@@ -158,6 +237,9 @@ export function drawCachedTowerSprite(
   }
   // Beam renderers must see this frame's camera space even on cache hits.
   if (activeTower) {
+    if (sprite.cannonPose) {
+      activeTower._cannonPose = sprite.cannonPose;
+    }
     if (sprite.portalOffset !== undefined) {
       activeTower._portalScreenY = y + sprite.portalOffset;
     }
@@ -181,6 +263,7 @@ function releaseSprite(sprite: CachedTowerSprite): void {
 }
 
 export function clearTowerSpriteCache(): void {
+  clearBases();
   for (const sprite of cache.values()) {
     releaseSprite(sprite);
   }

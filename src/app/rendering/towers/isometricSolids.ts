@@ -110,7 +110,7 @@ export class Iso {
     this.ctx = ctx;
   }
 
-  poly(points: Point[], fill: Paint, edge: Paint = coal, width = 0.7) {
+  poly(points: Point[], fill: Paint, edge?: Paint, width = 0.7) {
     const c = this.ctx;
     c.beginPath();
     c.moveTo(...points[0]);
@@ -120,7 +120,7 @@ export class Iso {
     c.closePath();
     c.fillStyle = fill;
     c.fill();
-    if (width > 0) {
+    if (edge && width > 0) {
       c.strokeStyle = edge;
       c.lineWidth = width;
       c.stroke();
@@ -199,12 +199,24 @@ export class Iso {
     };
     const base = ring(z, 1);
     const top = ring(z + h, topScale);
-    for (let i = 2; i <= 4; i++) {
-      if (i === 3 && !cut) {
-        continue;
-      }
-      this.poly([base[i], base[i + 1], top[i + 1], top[i]], m[i === 2 ? 1 : 2]);
-    }
+    // Paint through shared edges. Adjacent antialiased polygons otherwise
+    // expose the background, and outlining both makes a dark grid.
+    this.poly(
+      [
+        base[2],
+        base[3],
+        base[4],
+        base[5],
+        top[5],
+        top[6],
+        top[7],
+        top[0],
+        top[1],
+        top[2],
+      ],
+      m[2]
+    );
+    this.poly([base[2], base[3], top[3], top[2]], m[1]);
     if (topScale > 0) {
       this.poly(top, m[3]);
       this.line([top[6], top[5], top[4], top[3]], m[4], 0.65);
@@ -247,14 +259,11 @@ export class Iso {
     c.beginPath();
     c.ellipse(x, y, r, ry, 0, 0, Math.PI);
     c.lineTo(x - top, y - h);
-    c.ellipse(x, y - h, top, ty, 0, Math.PI, 0, true);
+    c.ellipse(x, y - h, top, ty, 0, Math.PI, TAU);
     c.closePath();
     c.fillStyle = g;
     c.fill();
-    c.strokeStyle = coal;
-    c.lineWidth = 0.65;
-    c.stroke();
-    this.oval(x, y - h, top, ty, m[3], m[0]);
+    this.oval(x, y - h, top, ty, m[3]);
     c.beginPath();
     c.ellipse(x, y - h, top, ty, 0, 0.6, Math.PI);
     c.strokeStyle = m[4];
@@ -274,15 +283,25 @@ export class Iso {
     this.box(u, v, z, r + 1, 2, m);
     for (let i = 0; i < rows; i++) {
       const width = r * (1 - i / rows);
+      const bottom = z + 2 + (i * h) / rows;
       this.box(
         u,
         v,
-        z + 2 + (i * h) / rows,
+        bottom,
         width,
         h / rows,
         m,
         0,
         Math.max(0, 1 - r / rows / width - 0.065)
+      );
+      this.line(
+        [
+          project(u - width, v + width, bottom),
+          project(u + width, v + width, bottom),
+          project(u + width, v - width, bottom),
+        ],
+        m[0] + "66",
+        0.65
       );
     }
     const tip = project(u, v, z + 2 + h);
