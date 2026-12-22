@@ -8,8 +8,12 @@ import {
   ISO_TILE_HEIGHT_FACTOR,
   getLevelPathKeys,
 } from "../../constants";
-import type { DecorationType, GridPosition, Position } from "../../types";
-import type { MapTheme } from "../../types";
+import type {
+  DecorationType,
+  GridPosition,
+  Position,
+  MapTheme,
+} from "../../types";
 import {
   gridToWorld,
   gridToWorldPath,
@@ -1667,7 +1671,7 @@ function renderChallengeWorldMountain(
   const zoom = tileWidth / TILE_SIZE;
   const blockHeight =
     CHALLENGE_MOUNTAIN_DEPTH.terraceStep * CHALLENGE_TERRACE_BLOCK_SCALE * zoom;
-  const layerDepthByIndex = new Array<number>(maxLayerIndex + 1).fill(0);
+  const layerDepthByIndex = Array.from({ length: maxLayerIndex + 1 }, () => 0);
   const depthProfileRandom = createSeededRandom(mapSeed + 1883);
   let cumulativeLayerDepth = 0;
   for (let layer = 1; layer <= maxLayerIndex; layer++) {
@@ -2108,7 +2112,10 @@ function renderChallengeWorldMountain(
   let deferredEdgeDecos: PrecomputedCell[] = [];
 
   for (const layerIdx of sortedLayerIndices) {
-    const layerCells = cellsByLayer.get(layerIdx)!;
+    const layerCells = cellsByLayer.get(layerIdx);
+    if (!layerCells) {
+      continue;
+    }
     layerCells.sort((a, b) => {
       const ay = a.topY;
       const by = b.topY;
@@ -2181,7 +2188,7 @@ function renderChallengeWorldMountain(
     );
   }
 
-  const distanceByCell = new Array<number>(GRID_WIDTH * GRID_HEIGHT);
+  const distanceByCell: number[] = [];
   for (let gy = 0; gy < GRID_HEIGHT; gy++) {
     for (let gx = 0; gx < GRID_WIDTH; gx++) {
       const idx = gy * GRID_WIDTH + gx;

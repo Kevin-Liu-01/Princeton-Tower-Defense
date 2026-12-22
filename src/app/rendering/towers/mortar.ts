@@ -3073,6 +3073,8 @@ export function drawMortarCradleArm(
 
 // Standard mortar barrel (L1-3): rigid-body tilt, quadpod, sights, propellant injectors
 // Standard mortar barrel (L1-3): rich per-level detail, rigid-body tilt
+const isoDepthOfAngle = (a: number) => Math.cos(a) + 0.5 * Math.sin(a);
+
 export function renderMortarStandardBarrel(
   ctx: CanvasRenderingContext2D,
   screenPos: Position,
@@ -3145,7 +3147,7 @@ export function renderMortarStandardBarrel(
   // Isometric depth for an offset direction: matches the camera model
   // used by computeHexSideNormals (cos(a) * cosR + 0.5 * sin(a)).
   // Positive = closer to camera (draw later), negative = farther (draw earlier).
-  const isoDepthOfAngle = (a: number) => Math.cos(a) + 0.5 * Math.sin(a);
+
   // Which perpendicular side is closer to the camera?
   const perpAngle = Math.atan2(cosR, -sinR);
   const perpDepth = isoDepthOfAngle(perpAngle);
@@ -4398,7 +4400,11 @@ export function renderMortarStandardBarrel(
           const ha = (h * Math.PI) / 3;
           const hx = boltX + Math.cos(ha) * 0.3 * zoom;
           const hy = boltY + Math.sin(ha) * 0.3 * zoom;
-          h === 0 ? ctx.moveTo(hx, hy) : ctx.lineTo(hx, hy);
+          if (h === 0) {
+            ctx.moveTo(hx, hy);
+          } else {
+            ctx.lineTo(hx, hy);
+          }
         }
         ctx.closePath();
         ctx.stroke();
@@ -6669,7 +6675,6 @@ export function renderMortarEmberTurret(
   const bNx = -bAy;
   const bNy = bAx;
 
-  const isoDepthOfAngle = (a: number) => Math.cos(a) + 0.5 * Math.sin(a);
   const perpAngle = Math.atan2(cosR, -sinR);
   const perpDepth = isoDepthOfAngle(perpAngle);
   const nearSide = perpDepth >= 0 ? 1 : -1;
@@ -7741,6 +7746,8 @@ export function renderMortarEmberTurret(
 
 // Depth-sorted accessories for missile silo — drawn in two passes (behind/front)
 // to ensure correct isometric layering at all rotation angles.
+const isoDepth = (px: number, py: number) => px + 0.5 * py;
+
 function drawMissileSiloDepthSortedAccessories(
   ctx: CanvasRenderingContext2D,
   p: {
@@ -7774,7 +7781,7 @@ function drawMissileSiloDepthSortedAccessories(
     totalH,
   } = p;
   const isoOff: IsoOffFn = (dx, dy) => ({ x: dx, y: dy * ISO_Y_RATIO });
-  const isoDepth = (px: number, py: number) => px + 0.5 * py;
+
   const barrelMidDepth = isoDepth(
     maxTiltX * 0.5,
     -totalH * 0.5 + maxTiltY * 0.5
@@ -8327,7 +8334,6 @@ export function renderMortarMissileSilo(
   const bNx = -bAy;
   const bNy = bAx;
 
-  const isoDepthOfAngle = (a: number) => Math.cos(a) + 0.5 * Math.sin(a);
   const perpAngle = Math.atan2(cosR, -sinR);
   const perpDepth = isoDepthOfAngle(perpAngle);
   const nearSide = perpDepth >= 0 ? 1 : -1;

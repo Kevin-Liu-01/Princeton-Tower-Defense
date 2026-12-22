@@ -1,5 +1,4 @@
 import { ISO_Y_RATIO } from "../../constants";
-import type { Position } from "../../types";
 
 function parseRgb(rgb: string): [number, number, number] {
   const parts = rgb.split(",").map((s) => Number.parseInt(s.trim(), 10));

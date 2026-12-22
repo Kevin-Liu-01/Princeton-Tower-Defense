@@ -3,7 +3,6 @@ import type { MapTheme } from "../../types";
 import { setShadowBlur, clearShadow } from "../performance";
 import { drawPulsingGlowRings, drawShiftingSegments } from "./animationHelpers";
 import { drawPathArm, drawPathLegs } from "./darkFantasyHelpers";
-import { drawFaceCircle } from "./helpers";
 import { getRegionMaterials, drawRegionBodyAccent } from "./regionVariants";
 
 const TAU = Math.PI * 2;
@@ -567,7 +566,7 @@ export function drawDefaultEnemy(
     (isAttacking ? attackIntensity * size * 0.1 : 0);
   const voidPulse = 0.5 + Math.sin(time * 5) * 0.3;
   const corruptionWave = Math.sin(time * 3) * 0.15;
-  const breathe = Math.sin(time * 2) * 0.02;
+
   const eyeFlicker = 0.7 + Math.sin(time * 8) * 0.3;
   const runeGlow = 0.4 + Math.sin(time * 3.5) * 0.4;
   size *= 1.3;
@@ -1180,7 +1179,6 @@ export function drawTrusteeEnemy(
   const deepPurple = "#3b0764";
   const royalPurple = "#581c87";
   const darkNavy = "#0c0a20";
-  const obsidian = "#0a0a14";
 
   // === HELLFIRE CORRUPTION AURA ===
   // Outer dark corruption ring
@@ -1503,7 +1501,6 @@ export function drawTrusteeEnemy(
     ctx.strokeStyle = "rgba(80,30,120,0.2)";
     ctx.lineWidth = 0.6 * zoom;
     for (let v = 0; v < 6; v++) {
-      const t = 0.2 + v * 0.12;
       const vx1 = size * 0.08 + v * size * 0.06;
       const vy1 = -size * 0.05 - v * size * 0.04;
       const vx2 = vx1 + size * 0.08;
@@ -2508,7 +2505,7 @@ export function drawTrusteeEnemy(
     const wispAlpha = 0.25 + goldPulse * 0.2;
     for (let w = 0; w < 3; w++) {
       const wLen = size * 0.02 + w * size * 0.012;
-      const wAngle = side * 0.4 + Math.sin(time * 4 + w * 1.5) * 0.2;
+
       ctx.strokeStyle = `rgba(255, 120, 30, ${wispAlpha * (1 - w * 0.25)})`;
       ctx.lineWidth = (1.2 - w * 0.3) * zoom;
       ctx.beginPath();

@@ -348,7 +348,7 @@ export function renderTargetingReticle(
     const cdColor = cooldownColor ?? color;
     const cdR = radius * 1.12;
     const rX = cdR * zoom;
-    const rY = rX * ISO_Y_RATIO;
+
     const fillAngle = cooldownProgress * Math.PI * 2;
     const startAngle = -Math.PI / 2;
 
@@ -829,7 +829,7 @@ export function renderAestheticCrosshair(
     ctx.moveTo(x, y - r);
     ctx.lineTo(x, y + r);
   } else {
-    const d = r * 0.707;
+    const d = r * Math.SQRT1_2;
     ctx.moveTo(x - d, y - d);
     ctx.lineTo(x + d, y + d);
     ctx.moveTo(x + d, y - d);

@@ -19,20 +19,151 @@ import { renderInspectIndicator } from "../effects/inspectIndicator";
 import type { InspectRenderPass } from "../effects/inspectIndicator";
 import { getScenePressure, getPerformanceSettings } from "../performance";
 import {
+  getAbilityActivationPhase,
+  renderAbilityActivation,
+} from "./abilityEffects";
+import {
+  drawFreshmanEnemy,
+  drawSophomoreEnemy,
+  drawJuniorEnemy,
+  drawSeniorEnemy,
+  drawGradStudentEnemy,
+  drawProfessorEnemy,
+  drawDeanEnemy,
+} from "./academic";
+import {
   HEAVY_GROUND_SLAM_TYPES,
   renderEnemyAttackEffect,
   renderGroundSlam,
 } from "./attackEffects";
+import {
+  drawOrbWeaverEnemy,
+  drawMantisEnemy,
+  drawBombardierBeetleEnemy,
+  drawMosquitoEnemy,
+  drawCentipedeEnemy,
+  drawDragonflyEnemy,
+  drawSilkMothEnemy,
+  drawAntSoldierEnemy,
+  drawLocustEnemy,
+  drawTrapdoorSpiderEnemy,
+  drawIceBeetleEnemy,
+  drawFrostTickEnemy,
+  drawSnowMothEnemy,
+  drawFireAntEnemy,
+  drawMagmaBeetleEnemy,
+  drawAshMothEnemy,
+  drawBroodMotherEnemy,
+} from "./bugs";
+import {
+  drawSkeletonFootmanEnemy,
+  drawSkeletonKnightEnemy,
+  drawSkeletonArcherEnemy,
+  drawSkeletonKingEnemy,
+  drawZombieShamblerEnemy,
+  drawZombieBruteEnemy,
+  drawZombieSpitterEnemy,
+  drawGhoulEnemy,
+  drawDarkKnightEnemy,
+  drawDeathKnightEnemy,
+} from "./darkfantasy";
+import {
+  drawFallenPaladinEnemy,
+  drawBlackGuardEnemy,
+  drawLichEnemy,
+  drawWraithEnemy,
+  drawBoneMageEnemy,
+  drawDarkPriestEnemy,
+  drawRevenantEnemy,
+  drawAbominationEnemy,
+  drawHellhoundEnemy,
+  drawDoomHeraldEnemy,
+} from "./darkfantasyB";
+import { drawNomadEnemy, drawScorpionEnemy, drawScarabEnemy } from "./desert";
 import { directedAttacks } from "./directedAttacks";
+import {
+  drawThornwalkerEnemy,
+  drawSandwormEnemy,
+  drawFrostlingEnemy,
+  drawInfernalEnemy,
+  drawBansheeEnemy,
+  drawJuggernautEnemy,
+  drawAssassinEnemy,
+  drawDragonEnemy,
+} from "./elemental";
 import { hasEnemyAura, renderEnemyAura } from "./enemyAuras";
 import { drawCachedEnemySprite } from "./enemySpriteCache";
+import {
+  drawDireBearEnemy,
+  drawAncientEntEnemy,
+  drawForestTrollEnemy,
+  drawTimberWolfEnemy,
+  drawGiantEagleEnemy,
+  drawSwampHydraEnemy,
+  drawGiantToadEnemy,
+  drawVineSerpentEnemy,
+  drawMarshTrollEnemy,
+  drawPhoenixEnemy,
+  drawBasiliskEnemy,
+  drawDjinnEnemy,
+  drawManticoreEnemy,
+  drawFrostTrollEnemy,
+  drawDireWolfEnemy,
+  drawWendigoEnemy,
+  drawMammothEnemy,
+  drawLavaGolemEnemy,
+  drawVolcanicDrakeEnemy,
+  drawSalamanderEnemy,
+} from "./fantasy";
+import { drawHarpyEnemy, drawWyvernEnemy } from "./flying";
+import { drawAthleteEnemy, drawTigerFanEnemy } from "./forest";
 import { drawHealthBar } from "./healthBar";
 import {
   getEnemyAttackEffectFacingScale,
   getEnemySpriteFacingScale,
 } from "./orientation";
+import {
+  drawArcherEnemy,
+  drawMageEnemy,
+  drawCatapultEnemy,
+  drawWarlockEnemy,
+  drawCrossbowmanEnemy,
+  drawHexerEnemy,
+} from "./ranged";
+import {
+  drawTitanOfNassauEnemy,
+  drawSwampLeviathanEnemy,
+  drawSphinxGuardianEnemy,
+  drawFrostColossusEnemy,
+  drawInfernoWyrmEnemy,
+} from "./regionbosses";
 import { getRegionalPalette } from "./regionColors";
+import { drawMascotEnemy, drawDefaultEnemy, drawTrusteeEnemy } from "./special";
+import {
+  drawBogCreatureEnemy,
+  drawWillOWispEnemy,
+  drawSwampTrollEnemy,
+} from "./swamp";
 import { getSlowAuraColors, getEnemyFlashProfile } from "./types";
+import {
+  drawSpecterEnemy,
+  drawBerserkerEnemy,
+  drawGolemEnemy,
+  drawNecromancerEnemy,
+  drawShadowKnightEnemy,
+  drawCultistEnemy,
+  drawPlaguebearerEnemy,
+} from "./undead";
+import {
+  drawMagmaSpawnEnemy,
+  drawFireImpEnemy,
+  drawEmberGuardEnemy,
+} from "./volcanic";
+import {
+  drawSnowGoblinEnemy,
+  drawYetiEnemy,
+  drawIceWitchEnemy,
+} from "./winter";
 
 /**
  * Internal `size *=` multiplier used by each enemy's draw function.
@@ -137,138 +268,6 @@ const ENEMY_DRAW_SCALE: Partial<Record<string, number>> = {
   ash_moth: 1.2,
   brood_mother: 1.8,
 };
-
-import {
-  getAbilityActivationPhase,
-  renderAbilityActivation,
-} from "./abilityEffects";
-import {
-  drawFreshmanEnemy,
-  drawSophomoreEnemy,
-  drawJuniorEnemy,
-  drawSeniorEnemy,
-  drawGradStudentEnemy,
-  drawProfessorEnemy,
-  drawDeanEnemy,
-} from "./academic";
-import {
-  drawOrbWeaverEnemy,
-  drawMantisEnemy,
-  drawBombardierBeetleEnemy,
-  drawMosquitoEnemy,
-  drawCentipedeEnemy,
-  drawDragonflyEnemy,
-  drawSilkMothEnemy,
-  drawAntSoldierEnemy,
-  drawLocustEnemy,
-  drawTrapdoorSpiderEnemy,
-  drawIceBeetleEnemy,
-  drawFrostTickEnemy,
-  drawSnowMothEnemy,
-  drawFireAntEnemy,
-  drawMagmaBeetleEnemy,
-  drawAshMothEnemy,
-  drawBroodMotherEnemy,
-} from "./bugs";
-import {
-  drawSkeletonFootmanEnemy,
-  drawSkeletonKnightEnemy,
-  drawSkeletonArcherEnemy,
-  drawSkeletonKingEnemy,
-  drawZombieShamblerEnemy,
-  drawZombieBruteEnemy,
-  drawZombieSpitterEnemy,
-  drawGhoulEnemy,
-  drawDarkKnightEnemy,
-  drawDeathKnightEnemy,
-} from "./darkfantasy";
-import {
-  drawFallenPaladinEnemy,
-  drawBlackGuardEnemy,
-  drawLichEnemy,
-  drawWraithEnemy,
-  drawBoneMageEnemy,
-  drawDarkPriestEnemy,
-  drawRevenantEnemy,
-  drawAbominationEnemy,
-  drawHellhoundEnemy,
-  drawDoomHeraldEnemy,
-} from "./darkfantasyB";
-import { drawNomadEnemy, drawScorpionEnemy, drawScarabEnemy } from "./desert";
-import {
-  drawThornwalkerEnemy,
-  drawSandwormEnemy,
-  drawFrostlingEnemy,
-  drawInfernalEnemy,
-  drawBansheeEnemy,
-  drawJuggernautEnemy,
-  drawAssassinEnemy,
-  drawDragonEnemy,
-} from "./elemental";
-import {
-  drawDireBearEnemy,
-  drawAncientEntEnemy,
-  drawForestTrollEnemy,
-  drawTimberWolfEnemy,
-  drawGiantEagleEnemy,
-  drawSwampHydraEnemy,
-  drawGiantToadEnemy,
-  drawVineSerpentEnemy,
-  drawMarshTrollEnemy,
-  drawPhoenixEnemy,
-  drawBasiliskEnemy,
-  drawDjinnEnemy,
-  drawManticoreEnemy,
-  drawFrostTrollEnemy,
-  drawDireWolfEnemy,
-  drawWendigoEnemy,
-  drawMammothEnemy,
-  drawLavaGolemEnemy,
-  drawVolcanicDrakeEnemy,
-  drawSalamanderEnemy,
-} from "./fantasy";
-import { drawHarpyEnemy, drawWyvernEnemy } from "./flying";
-import { drawAthleteEnemy, drawTigerFanEnemy } from "./forest";
-import {
-  drawArcherEnemy,
-  drawMageEnemy,
-  drawCatapultEnemy,
-  drawWarlockEnemy,
-  drawCrossbowmanEnemy,
-  drawHexerEnemy,
-} from "./ranged";
-import {
-  drawTitanOfNassauEnemy,
-  drawSwampLeviathanEnemy,
-  drawSphinxGuardianEnemy,
-  drawFrostColossusEnemy,
-  drawInfernoWyrmEnemy,
-} from "./regionbosses";
-import { drawMascotEnemy, drawDefaultEnemy, drawTrusteeEnemy } from "./special";
-import {
-  drawBogCreatureEnemy,
-  drawWillOWispEnemy,
-  drawSwampTrollEnemy,
-} from "./swamp";
-import {
-  drawSpecterEnemy,
-  drawBerserkerEnemy,
-  drawGolemEnemy,
-  drawNecromancerEnemy,
-  drawShadowKnightEnemy,
-  drawCultistEnemy,
-  drawPlaguebearerEnemy,
-} from "./undead";
-import {
-  drawMagmaSpawnEnemy,
-  drawFireImpEnemy,
-  drawEmberGuardEnemy,
-} from "./volcanic";
-import {
-  drawSnowGoblinEnemy,
-  drawYetiEnemy,
-  drawIceWitchEnemy,
-} from "./winter";
 
 export function renderEnemy(
   ctx: CanvasRenderingContext2D,

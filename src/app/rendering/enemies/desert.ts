@@ -1320,7 +1320,7 @@ export function drawScorpionEnemy(
 ) {
   // GIANT SCORPION - Ancient armored desert predator with venomous stinger
   const isAttacking = attackPhase > 0;
-  const legWave = Math.sin(time * 6);
+
   const tailSway = Math.sin(time * 2.5) * 0.25;
   const clawSnap = isAttacking ? Math.sin(attackPhase * Math.PI * 3) * 0.4 : 0;
   const breathe = Math.sin(time * 2) * 0.02;
@@ -1374,7 +1374,7 @@ export function drawScorpionEnemy(
       const gaitOffset = (leg % 2) ^ (side === 1 ? 1 : 0) ? 0 : Math.PI;
       const stride = Math.sin(crawlSpeed + gaitOffset);
       const liftPhase = Math.max(0, stride);
-      const pushPhase = Math.max(0, -stride);
+
       const legAngle = legAngles[leg];
       const legLen = legLengths[leg];
 

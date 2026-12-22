@@ -13,6 +13,7 @@ import type {
   TowerType,
   SpellType,
 } from "../types";
+import { hexToRgba } from "../utils/colorUtils";
 import {
   setupSpriteCanvas,
   useSpriteTicker,
@@ -30,8 +31,6 @@ export interface SpriteFrameTheme {
   border: string;
   glow: string;
 }
-
-import { hexToRgba } from "../utils/colorUtils";
 
 export function buildThemeFromAccent(accentHex: string): SpriteFrameTheme {
   return {
@@ -146,16 +145,6 @@ export const SPECIAL_TOWER_SPRITE_THEME: Record<
 // =============================================================================
 // HAZARD SPRITE THEMES
 // =============================================================================
-
-type HazardSpriteType =
-  | "poison_fog"
-  | "deep_water"
-  | "maelstrom"
-  | "storm_field"
-  | "quicksand"
-  | "ice_sheet"
-  | "ice_spikes"
-  | "lava_geyser";
 
 export const HAZARD_SPRITE_THEME: Partial<
   Record<HazardType, SpriteFrameTheme>

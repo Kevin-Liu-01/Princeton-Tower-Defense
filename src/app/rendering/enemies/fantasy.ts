@@ -2481,7 +2481,7 @@ export function drawAncientEntEnemy(
     for (let layer = 0; layer < 3; layer++) {
       const lOff = (layer - 1) * size * 0.06;
       const lR = size * (0.28 - layer * 0.03);
-      const lRy = lR * 0.6;
+
       for (let cl = 0; cl < 18; cl++) {
         const angle =
           cl * (TAU / 18) + Math.sin(time * 1.5 + cl + layer) * 0.15;
@@ -9001,7 +9001,7 @@ export function drawVineSerpentEnemy(
   const headPulse = 1 + Math.sin(time * 3) * 0.08;
   const petalBreath = Math.sin(time * 2) * 0.05;
 
-  creatureCrest(ctx, headP.x, headP.y - size * 0, size * 0.066, "thorn");
+  creatureCrest(ctx, headP.x, headP.y, size * 0.066, "thorn");
   // Sepals (green structures behind petals)
   for (let sp = 0; sp < 5; sp++) {
     const spAngle = headAngle + sp * (TAU / 5) + TAU / 10;

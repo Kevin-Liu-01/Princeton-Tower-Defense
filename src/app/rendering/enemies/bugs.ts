@@ -2,7 +2,6 @@ import { ISO_Y_RATIO } from "../../constants/isometric";
 // Bug enemy sprites - Insect and arachnid enemies across all regions
 import { setShadowBlur, clearShadow } from "../performance";
 import { creatureCrest } from "./creatureCrests";
-import { drawRadialAura } from "./helpers";
 
 // =====================================================
 // SHARED BUG RENDERING HELPERS
@@ -95,66 +94,6 @@ function drawBugLeg(
     endY + Math.sin(footDir - 0.5) * clawLen
   );
   ctx.stroke();
-}
-
-function drawSpiderLegs(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  size: number,
-  time: number,
-  zoom: number,
-  bodyColor: string,
-  bodyColorDark: string,
-  legCount: number = 4,
-  crawlSpeed: number = 5
-) {
-  const angles = [-0.6, -0.2, 0.2, 0.6];
-  const lengths = [0.4, 0.45, 0.45, 0.38];
-  const crawl = time * crawlSpeed;
-  for (let side = -1; side <= 1; side += 2) {
-    for (let leg = 0; leg < legCount; leg++) {
-      const gaitOffset = (leg % 2) ^ (side === 1 ? 1 : 0) ? 0 : Math.PI;
-      const stride = Math.sin(crawl + gaitOffset);
-      const lift = Math.max(0, stride);
-      const a = angles[leg];
-      const l = lengths[leg];
-
-      const bx = x + side * (size * 0.1 + leg * size * 0.06);
-      const by = y + leg * size * 0.04;
-      const mx = bx + side * size * 0.18 + side * stride * size * 0.02;
-      const my = by + a * size * 0.12 - size * 0.05 - lift * size * 0.08;
-      const ex = bx + side * size * l + stride * size * 0.04 * a;
-      const ey = by + a * size * 0.3 + size * 0.18 - lift * size * 0.03;
-
-      drawBugLeg(
-        ctx,
-        bx,
-        by,
-        mx,
-        my,
-        ex,
-        ey,
-        3.5,
-        zoom,
-        bodyColor,
-        bodyColorDark,
-        size * 0.025
-      );
-
-      ctx.strokeStyle = bodyColorDark;
-      ctx.lineWidth = 0.7 * zoom;
-      for (let h = 0; h < 2; h++) {
-        const ht = 0.3 + h * 0.3;
-        const hx = bx + (mx - bx) * ht;
-        const hy = by + (my - by) * ht;
-        ctx.beginPath();
-        ctx.moveTo(hx, hy);
-        ctx.lineTo(hx + side * size * 0.02, hy - size * 0.025);
-        ctx.stroke();
-      }
-    }
-  }
 }
 
 function drawInsectWings(

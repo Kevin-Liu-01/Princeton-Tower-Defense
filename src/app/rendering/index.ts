@@ -3871,7 +3871,7 @@ export function renderEffect(
 
     case "meteor_strike": {
       const strikeRadius = effect.size * zoom * (0.4 + progress * 0.6);
-      const time = Date.now() / 1000;
+
       const sx = screenPos.x;
       const sy = screenPos.y;
       const mSeed = hashString32(effect.id);

@@ -49,7 +49,7 @@ export function drawArcherEnemy(
   y += size * 0.08;
   const isAttacking = attackPhase > 0;
   const attackIntensity = attackPhase;
-  const breath = getBreathScale(time, 2.2, 0.02);
+
   const sway = getIdleSway(time, 0.9, 1.4, 0.8);
   const cx = x + sway.dx;
   const bodyBob = sway.dy;
@@ -1946,7 +1946,7 @@ export function drawArcherEnemy(
   ctx.save();
   ctx.translate(headX, headY - size * 0.28);
   const plumeWave = Math.sin(time * 2.5) * 0.15;
-  const plumeWave2 = Math.sin(time * 1.8 + 1) * 0.08;
+
   ctx.rotate(plumeWave * 0.25);
   const plumeH = size * 0.48;
 
@@ -2175,13 +2175,11 @@ export function drawMageEnemy(
   y += size * 0.08;
   const isAttacking = attackPhase > 0;
   const attackIntensity = attackPhase;
-  const breath = getBreathScale(time, 1.8, 0.025);
+
   const sway = getIdleSway(time, 0.7, 1.5, 1);
   const cx = x + sway.dx;
   const bodyBob = sway.dy;
 
-  const accent = bodyColor;
-  const accentDark = bodyColorDark;
   const alchemyPulse = 0.6 + Math.sin(time * 4) * 0.3;
 
   let robeBase = "#1a4a3a";
@@ -4107,7 +4105,6 @@ export function drawWarlockEnemy(
   const accentDark = bodyColorDark;
   const voidPulse = 0.5 + Math.sin(time * 3.5) * 0.4;
   const paleSkin = "#c8b8a8";
-  const paleSkinDark = "#988878";
 
   const rm = getRegionMaterials(region);
   if (region !== "grassland") {
@@ -5482,7 +5479,7 @@ export function drawCrossbowmanEnemy(
   y += size * 0.08;
   const isAttacking = attackPhase > 0;
   const attackIntensity = attackPhase;
-  const breath = getBreathScale(time, 1.4, 0.018);
+
   const sway = getIdleSway(time, 0.4, 0.6, 0.5);
   const cx = x + sway.dx;
   const bodyBob = sway.dy;
@@ -5491,7 +5488,7 @@ export function drawCrossbowmanEnemy(
   let metalMid = "#706860";
   let metalDark = "#3a3430";
   const accent = bodyColor;
-  const accentDark = bodyColorDark;
+
   const curseGlow = 0.5 + Math.sin(time * 3) * 0.3;
 
   const rm = getRegionMaterials(region);
@@ -5825,7 +5822,7 @@ export function drawCrossbowmanEnemy(
         const boltVibrate = isAttacking
           ? Math.sin(time * 30) * size * 0.002
           : 0;
-        const stringPull = isAttacking ? attackIntensity * size * 0.05 : 0;
+
         const stringVibrate =
           isAttacking && attackIntensity < 0.3
             ? Math.sin(time * 40) * size * 0.004
@@ -6454,13 +6451,13 @@ export function drawHexerEnemy(
   y += size * 0.08;
   const isAttacking = attackPhase > 0;
   const attackIntensity = attackPhase;
-  const breath = getBreathScale(time, 2, 0.025);
+
   const sway = getIdleSway(time, 0.9, 1.5, 1);
   const cx = x + sway.dx;
   const bodyBob = sway.dy;
 
   const accent = bodyColor;
-  const accentDark = bodyColorDark;
+
   const bladePulse = 0.5 + Math.sin(time * 3.5) * 0.4;
   const windPhase = time * 1.8;
 

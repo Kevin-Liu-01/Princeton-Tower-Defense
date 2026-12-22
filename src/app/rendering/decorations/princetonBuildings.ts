@@ -16,7 +16,6 @@ import {
   drawIsoFaceQuad,
   drawWindowOnFace,
   drawRoundWindowOnCylinder,
-  drawFlyingButtress,
   drawBrickTexture,
   drawStoneBlockTexture,
   drawTowerFoundation,
@@ -372,7 +371,6 @@ export function renderFirestoneLibrary(p: LandmarkParams): void {
   const Ds_fl = bodyD * s;
   const iW = Ws * ISO_COS;
   const iD = Ds_fl * ISO_SIN;
-  const wt = by - Hs;
 
   // Tower positions — top-right and bottom-left diagonal, pulled close to building
   const tDist = 16;
@@ -2371,8 +2369,6 @@ export function renderRobertsonHall(p: LandmarkParams): void {
     pal.wallRight
   );
 
-  const iW = bodyWs * ISO_COS;
-  const iD = bodyWs * ISO_SIN;
   const wt = by - bodyHs;
 
   // Blue-tinted glass curtain walls
@@ -3532,7 +3528,7 @@ export function renderFineHall(p: LandmarkParams): void {
   drawChimney(ctx, bx - iW * 0.3, wt + 2 * s, s, "#201010", "#302020", 0.08);
 
   // Cylindrical stair tower — front-right (foundation already drawn at top)
-  const tDist = tDist_fine;
+
   const tBx = tBx_fine;
   const tBy = tBy_fine;
   drawCylindricalTower(

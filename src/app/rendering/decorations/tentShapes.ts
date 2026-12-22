@@ -456,7 +456,7 @@ function drawMarketStall(
 
   // Goods on table
   const tIW = tableW * ISO_COS;
-  const tID = tableW * ISO_SIN;
+
   const tableTop = ty - tableH;
 
   // Pot (small iso cylinder)
@@ -827,8 +827,7 @@ function drawMysticalPavilion(
   tx: number,
   ty: number,
   s: number,
-  decorTime: number,
-  decorX: number
+  decorTime: number
 ): void {
   const pavSize = 14 * s;
   const pavH = 22 * s;
@@ -1110,7 +1109,7 @@ export function drawTent(
       break;
     }
     case 3: {
-      drawMysticalPavilion(ctx, x, y, s, decorTime, decorX);
+      drawMysticalPavilion(ctx, x, y, s, decorTime);
       break;
     }
   }

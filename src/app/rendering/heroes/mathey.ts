@@ -335,9 +335,7 @@ function drawFrostSkirtArmor(
       bandCount,
       totalHeight,
       gapHalf,
-      gemPulse,
-      isAttacking,
-      attackIntensity
+      gemPulse
     );
   }
 
@@ -357,9 +355,7 @@ function drawFrostTassetSide(
   bandCount: number,
   totalHeight: number,
   gapHalf: number,
-  gemPulse: number,
-  isAttacking: boolean,
-  attackIntensity: number
+  gemPulse: number
 ) {
   const shear = size * -0.12;
   const bandHeight = totalHeight / bandCount;

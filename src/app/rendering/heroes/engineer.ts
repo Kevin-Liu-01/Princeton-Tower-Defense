@@ -21,7 +21,7 @@ export function drawEngineerHero(
   const s = size;
   const isAttacking = attackPhase > 0;
   const workAnimation = isAttacking ? Math.sin(attackPhase * Math.PI * 4) : 0;
-  const toolSpark = isAttacking ? Math.sin(attackPhase * Math.PI * 8) : 0;
+
   const attackIntensity = attackPhase;
   const dataPulse = Math.sin(time * 5) * 0.5 + 0.5;
   const holoFlicker = Math.sin(time * 15) * 0.1 + 0.9;

@@ -8,8 +8,8 @@ import {
   LEVEL_3_RANGE_MULT,
   LEVEL_4_RANGE_MULT,
 } from "../../constants";
-import type { MapTheme } from "../../constants/maps";
 import { LEVEL_DATA } from "../../constants/maps";
+import type { MapTheme } from "../../constants/maps";
 import { TOWER_STATS } from "../../constants/towerStats";
 import { getGameSettings } from "../../hooks/useSettings";
 import type { Tower, DraggingTower, Position, TowerType } from "../../types";
@@ -162,18 +162,21 @@ let _previewCanvas: HTMLCanvasElement | null = null;
 let _previewCtx: CanvasRenderingContext2D | null = null;
 const PREVIEW_CANVAS_SIZE = 600;
 
-function getPreviewCtx(): {
+function getPreviewCtx(): null | {
   ctx: CanvasRenderingContext2D;
   canvas: HTMLCanvasElement;
 } {
-  if (!_previewCanvas) {
+  if (!_previewCanvas || !_previewCtx) {
     _previewCanvas = document.createElement("canvas");
     _previewCanvas.width = PREVIEW_CANVAS_SIZE;
     _previewCanvas.height = PREVIEW_CANVAS_SIZE;
-    _previewCtx = _previewCanvas.getContext("2d")!;
+    _previewCtx = _previewCanvas.getContext("2d");
+    if (!_previewCtx) {
+      return null;
+    }
   }
-  _previewCtx!.clearRect(0, 0, PREVIEW_CANVAS_SIZE, PREVIEW_CANVAS_SIZE);
-  return { canvas: _previewCanvas, ctx: _previewCtx! };
+  _previewCtx.clearRect(0, 0, PREVIEW_CANVAS_SIZE, PREVIEW_CANVAS_SIZE);
+  return { canvas: _previewCanvas, ctx: _previewCtx };
 }
 
 function renderTowerOnCtx(
@@ -338,7 +341,11 @@ export function renderTowerPreview(
   ctx.stroke();
 
   // Render the actual tower model onto an offscreen canvas, then tint it
-  const { ctx: tCtx, canvas: tCanvas } = getPreviewCtx();
+  const preview = getPreviewCtx();
+  if (!preview) {
+    return;
+  }
+  const { ctx: tCtx, canvas: tCanvas } = preview;
   const center = PREVIEW_CANVAS_SIZE / 2;
   const time = Date.now() / 1000;
 

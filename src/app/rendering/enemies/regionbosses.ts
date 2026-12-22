@@ -4,7 +4,6 @@ import { ISO_Y_RATIO } from "../../constants/isometric";
 import { cabochon } from "../lapidary";
 import { setShadowBlur, clearShadow } from "../performance";
 import {
-  drawGlowingEyes,
   drawShadowWisps,
   drawPoisonBubbles,
   drawOrbitingDebris,
@@ -16,7 +15,6 @@ import {
   drawFrostCrystals,
 } from "./animationHelpers";
 import { drawPathArm, drawPathLegs } from "./darkFantasyHelpers";
-import { drawRadialAura } from "./helpers";
 
 const TAU = Math.PI * 2;
 
@@ -47,10 +45,7 @@ export function drawTitanOfNassauEnemy(
   const sin5 = Math.sin(time * 5);
   const sin6 = Math.sin(time * 6);
   const sin8 = Math.sin(time * 8);
-  const cos3 = Math.cos(time * 3);
-  const cos4 = Math.cos(time * 4);
-  const prowl =
-    sin3 * 3 * zoom + (isAttacking ? attackIntensity * size * 0.25 : 0);
+
   const breathe = sin2 * size * 0.025;
   const crackGlow = 0.5 + sin3 * 0.35;
   const maneFlow = sin4 * 0.08;
@@ -58,7 +53,6 @@ export function drawTitanOfNassauEnemy(
   const eyeIntensity = 0.7 + sin6 * 0.3;
   const jawOpen =
     sin25 * size * 0.01 + (isAttacking ? attackIntensity * size * 0.04 : 0);
-  const shoulderShift = sin3 * size * 0.015;
 
   // === GROUND POWER AURA (enhanced with multiple layers) ===
   const auraGrad = ctx.createRadialGradient(
@@ -1059,17 +1053,15 @@ export function drawSwampLeviathanEnemy(
 ) {
   const isAttacking = attackPhase > 0;
   const attackIntensity = attackPhase;
-  const sin15 = Math.sin(time * 1.5);
+
   const sin2 = Math.sin(time * 2);
   const sin3 = Math.sin(time * 3);
-  const sin4 = Math.sin(time * 4);
+
   const sin5 = Math.sin(time * 5);
-  const sin6 = Math.sin(time * 6);
-  const cos2 = Math.cos(time * 2);
-  const cos3 = Math.cos(time * 3);
+
   const bodyUndulate = sin2 * size * 0.03;
   const toxicPulse = 0.5 + sin3 * 0.35;
-  const neckWeave = sin4 * 0.15;
+
   const jawSnap = isAttacking
     ? attackIntensity * size * 0.05
     : sin5 * size * 0.005;
@@ -1702,15 +1694,13 @@ export function drawSphinxGuardianEnemy(
   const sin3 = Math.sin(time * 3);
   const sin4 = Math.sin(time * 4);
   const sin5 = Math.sin(time * 5);
-  const sin6 = Math.sin(time * 6);
-  const cos2 = Math.cos(time * 2);
-  const cos3 = Math.cos(time * 3);
+
   const breathe = sin2 * size * 0.02;
   const goldPulse = 0.5 + sin3 * 0.35;
   const wingFold = 0.3 + sin25 * 0.05;
   const pawShift = sin3 * size * 0.04;
   const thirdEyePulse = 0.6 + sin4 * 0.4;
-  const sandSwirl = time * 0.8;
+
   const heatShimmer = sin5 * size * 0.005;
 
   // === HEAT SHIMMER / GROUND DISTORTION ===
@@ -2471,22 +2461,19 @@ export function drawFrostColossusEnemy(
 ) {
   const isAttacking = attackPhase > 0;
   const attackIntensity = attackPhase;
-  const sin15 = Math.sin(time * 1.5);
+
   const sin2 = Math.sin(time * 2);
-  const sin25 = Math.sin(time * 2.5);
+
   const sin3 = Math.sin(time * 3);
-  const sin4 = Math.sin(time * 4);
+
   const sin5 = Math.sin(time * 5);
   const sin6 = Math.sin(time * 6);
-  const sin8 = Math.sin(time * 8);
-  const cos3 = Math.cos(time * 3);
-  const cos4 = Math.cos(time * 4);
+
   const breathe = sin2 * size * 0.02;
   const icePulse = 0.5 + sin3 * 0.35;
-  const crystalShift = sin4 * size * 0.015;
+
   const bob = Math.abs(sin3) * size * 0.015;
   const headY = y - size * 0.42 - bob;
-  const stomp = isAttacking ? Math.abs(sin8) * size * 0.03 : 0;
 
   // === ICY BLUE AURA ON GROUND (isometric) ===
   const iceAuraGrad = ctx.createRadialGradient(
@@ -3052,23 +3039,18 @@ export function drawInfernoWyrmEnemy(
 ) {
   const isAttacking = attackPhase > 0;
   const attackIntensity = attackPhase;
-  const sin15 = Math.sin(time * 1.5);
-  const sin2 = Math.sin(time * 2);
+
   const sin25 = Math.sin(time * 2.5);
   const sin3 = Math.sin(time * 3);
   const sin4 = Math.sin(time * 4);
-  const sin5 = Math.sin(time * 5);
+
   const sin6 = Math.sin(time * 6);
-  const sin8 = Math.sin(time * 8);
-  const cos2 = Math.cos(time * 2);
-  const cos3 = Math.cos(time * 3);
-  const cos4 = Math.cos(time * 4);
+
   const lavaPulse = 0.5 + sin3 * 0.35;
-  const bodyUndulate = sin2 * size * 0.03;
+
   const mawGape = isAttacking
     ? attackIntensity * size * 0.06
     : sin25 * size * 0.008;
-  const heatDistort = sin5 * size * 0.004;
 
   const drawNearDebris = drawOrbitingDebris(
     ctx,

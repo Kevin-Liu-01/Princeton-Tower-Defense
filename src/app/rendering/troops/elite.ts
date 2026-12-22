@@ -23,7 +23,7 @@ export function drawEliteTroop(
   const stance = Math.sin(time * 3) * 1.2;
   const breathe = Math.sin(time * 2) * 0.5;
   const capeWave = Math.sin(time * 3.5);
-  const capeWave2 = Math.sin(time * 4.2 + 0.5);
+
   const shimmer = Math.sin(time * 6) * 0.5 + 0.5;
   const gemPulse = Math.sin(time * 2.5) * 0.3 + 0.7;
   const weightShift = Math.sin(time * 1.9) * size * 0.03;
@@ -154,7 +154,7 @@ export function drawEliteTroop(
 
   // === ROYAL CAPE (multi-layered with rich fabric) ===
   const cw = capeWave * size * 0.025;
-  const cw2s = capeWave2 * size * 0.015;
+
   const br = breathe;
 
   const capeLX = x - size * 0.2;
@@ -1363,7 +1363,6 @@ export function drawEliteTroop(
   const armorDark = "#5a6070";
   const armorDeep = "#3a3e4a";
   const goldTrim = "#c9a227";
-  const goldTrimBright = "#e8c840";
 
   // Gorget (layered neck armor with gold trim)
   const gorgetGrad = ctx.createLinearGradient(

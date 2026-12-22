@@ -144,7 +144,7 @@ export function renderDecoration(
       break;
     }
     case "ruins": {
-      drawRuins(ctx, screenPos.x, screenPos.y, scale, variantStr);
+      drawRuins(ctx, screenPos.x, screenPos.y, scale);
       break;
     }
     case "crater": {
@@ -2532,8 +2532,7 @@ function drawRuins(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
-  scale: number,
-  variant?: string
+  scale: number
 ): void {
   const s = scale;
   const seed = Math.floor(Math.abs(x * 73.1 + y * 137.3));

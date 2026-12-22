@@ -4,7 +4,6 @@
 // Gated by the user's damageNumbers setting ("off" | "simple" | "animated").
 // =============================================================================
 
-import { ISO_Y_RATIO } from "../../constants";
 import type { DamageNumberStyle } from "../../constants/settings";
 import type { Position } from "../../types";
 import { worldToScreen } from "../../utils";

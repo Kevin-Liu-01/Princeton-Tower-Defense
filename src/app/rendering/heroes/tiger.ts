@@ -511,9 +511,7 @@ function drawTigerSkirtArmor(
       bandHeight,
       totalHeight,
       gapHalf,
-      gemPulse,
-      isAttacking,
-      attackIntensity
+      gemPulse
     );
   }
 
@@ -543,9 +541,7 @@ function drawTigerTassetSide(
   bandHeight: number,
   totalHeight: number,
   gapHalf: number,
-  gemPulse: number,
-  _isAttacking: boolean,
-  _attackIntensity: number
+  gemPulse: number
 ) {
   const shear = size * -0.12;
 
@@ -2649,11 +2645,6 @@ export function drawTigerHero(
       ctx.fillStyle = tineG;
 
       const tineW = crHW * 0.22;
-      const nextPx =
-        p < points - 1
-          ? x - crHW + ((p + 1) / (points - 1)) * crHW * 2
-          : px + tineW * 2;
-      const valleyX = (px + nextPx) * 0.5;
 
       ctx.beginPath();
       ctx.moveTo(px - tineW, crY);

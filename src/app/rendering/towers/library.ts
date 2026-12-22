@@ -1800,10 +1800,10 @@ export function renderLibraryTower(
     // Torch bowl (cup shape)
     ctx.fillStyle = st.light;
     ctx.beginPath();
-    ctx.moveTo(torchX + 0 * zoom - 2.5 * zoom, torchY - 2 * zoom);
-    ctx.lineTo(torchX + 0 * zoom + 2.5 * zoom, torchY - 2 * zoom);
-    ctx.lineTo(torchX + 0 * zoom + 2 * zoom, torchY - 4 * zoom);
-    ctx.lineTo(torchX + 0 * zoom - 2 * zoom, torchY - 4 * zoom);
+    ctx.moveTo(torchX - 2.5 * zoom, torchY - 2 * zoom);
+    ctx.lineTo(torchX + 2.5 * zoom, torchY - 2 * zoom);
+    ctx.lineTo(torchX + 2 * zoom, torchY - 4 * zoom);
+    ctx.lineTo(torchX - 2 * zoom, torchY - 4 * zoom);
     ctx.closePath();
     ctx.fill();
 
@@ -2178,7 +2178,7 @@ export function renderLibraryTower(
     // Gargoyle wings (larger, more dramatic folded shape)
     ctx.fillStyle = "#444450";
     ctx.beginPath();
-    ctx.moveTo(gX + 0 * zoom, gY - 1 * zoom);
+    ctx.moveTo(gX, gY - 1 * zoom);
     ctx.quadraticCurveTo(
       gX - side * 3 * zoom,
       gY - 7 * zoom,
@@ -2190,7 +2190,7 @@ export function renderLibraryTower(
     ctx.fill();
     ctx.fillStyle = "#3c3c48";
     ctx.beginPath();
-    ctx.moveTo(gX + 0 * zoom, gY);
+    ctx.moveTo(gX, gY);
     ctx.quadraticCurveTo(
       gX - side * 4 * zoom,
       gY - 4 * zoom,

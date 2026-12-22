@@ -1,12 +1,7 @@
 import { CONNECTION_OVERRIDES } from "../worldMapData";
 import type { LevelNode } from "../worldMapData";
 import { seededRandom } from "../worldMapUtils";
-import {
-  traceCatmullRom,
-  samplePoint,
-  drawGoldenPath,
-  drawLockedPath,
-} from "./pathDrawing";
+import { drawGoldenPath, drawLockedPath } from "./pathDrawing";
 
 export interface PathConnectionsParams {
   ctx: CanvasRenderingContext2D;

@@ -1,5 +1,3 @@
-import { WorldMapDrawContext } from "./drawContext";
-
 // =============================================================================
 // FRIENDLY UNITS (Princeton Kingdom)
 // =============================================================================
@@ -337,8 +335,8 @@ export function drawMiniCavalry(
   y: number,
   t: number,
   flip: boolean,
-  combatSway: number,
-  bob: number
+  _combatSway: number,
+  _bob: number
 ) {
   const dir = flip ? -1 : 1;
   const gallop = Math.sin(t * 3.5) * 2;

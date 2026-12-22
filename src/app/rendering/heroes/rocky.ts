@@ -2261,7 +2261,7 @@ function drawHead(
   ctx.fill();
 
   // Ears
-  drawSquirrelEar(ctx, x, headY, s, 1, zoom);
+  drawSquirrelEar(ctx, x, headY, s, 1);
   drawGargoyleEar(ctx, x, headY, s, zoom);
 
   // Muzzle (protruding snout — more animalistic)
@@ -2620,8 +2620,7 @@ function drawSquirrelEar(
   x: number,
   headY: number,
   s: number,
-  side: number,
-  zoom: number
+  side: number
 ) {
   const earX = x + side * s * 0.25;
   const earY = headY - s * 0.25;

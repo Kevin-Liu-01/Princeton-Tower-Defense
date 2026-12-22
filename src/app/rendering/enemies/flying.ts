@@ -5,7 +5,6 @@ import {
   drawEmberSparks,
   drawShiftingSegments,
   drawOrbitingDebris,
-  drawFloatingPiece,
   drawAnimatedTendril,
 } from "./animationHelpers";
 import { drawPathArm, drawPathLegs } from "./darkFantasyHelpers";
@@ -776,7 +775,6 @@ export function drawHarpyEnemy(
   // Head plumage crest - 4 short upright feathers at crown
   const plumeColors = [wingMid, featherLight, wingBase, wingDark];
   for (let p = 0; p < 4; p++) {
-    const pAngle = -Math.PI * 0.5 + (p - 1.5) * 0.2;
     const pBaseX = x + (p - 1.5) * size * 0.03;
     const pBaseY = y - size * 0.47 + swoop;
     const pHeight = size * (0.04 + (p === 1 || p === 2 ? 0.015 : 0));

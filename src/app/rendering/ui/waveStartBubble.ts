@@ -290,8 +290,8 @@ function separateOverlappingBubbles(
   for (let iter = 0; iter < SEPARATION_ITERATIONS; iter++) {
     for (let i = 0; i < bubbles.length; i++) {
       for (let j = i + 1; j < bubbles.length; j++) {
-        const a = bubbles[i]!;
-        const b = bubbles[j]!;
+        const a = bubbles[i];
+        const b = bubbles[j];
         const dx = b.screenPos.x - a.screenPos.x;
         const dy = b.screenPos.y - a.screenPos.y;
         const dist = Math.hypot(dx, dy);

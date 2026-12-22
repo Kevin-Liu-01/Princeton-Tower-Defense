@@ -1,7 +1,6 @@
 import type { Position } from "../../types";
 import { localAim } from "../actorPose";
 import { getScenePressure } from "../performance";
-import type { ReinforcementPalette } from "./reinforcementHelpers";
 import {
   drawReinforcementHelmet,
   drawChestMotif,
@@ -9,6 +8,7 @@ import {
   drawBelt,
   drawGreaves,
 } from "./reinforcementHelpers";
+import type { ReinforcementPalette } from "./reinforcementHelpers";
 import { getReinforcementVariation } from "./reinforcementThemes";
 import {
   resolveWeaponRotation,

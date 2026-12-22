@@ -163,10 +163,14 @@ function wobblePath(pts: number[][], amp: number): number[][] {
   if (pts.length < 3) {
     return pts;
   }
+  const last = pts.at(-1);
+  if (!last) {
+    return pts;
+  }
   // Stable seed derived from the start + end so the same road always wobbles
   // the same way, but different roads diverge.
   const seed = Math.round(
-    pts[0][0] * 31 + pts[0][1] * 17 + pts.at(-1)![0] * 7 + pts.at(-1)![1] * 3
+    pts[0][0] * 31 + pts[0][1] * 17 + last[0] * 7 + last[1] * 3
   );
   const out: number[][] = [pts[0]];
 
@@ -200,7 +204,7 @@ function wobblePath(pts: number[][], amp: number): number[][] {
     ]);
   }
 
-  out.push(pts.at(-1)!);
+  out.push(last);
   return out;
 }
 

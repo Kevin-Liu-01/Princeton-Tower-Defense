@@ -43,9 +43,7 @@ function drawTenorSkirtArmor(
       bandHeight,
       totalHeight,
       gapHalf,
-      gemPulse,
-      isAttacking,
-      attackIntensity
+      gemPulse
     );
   }
 
@@ -65,9 +63,7 @@ function drawTenorTassetSide(
   bandHeight: number,
   totalHeight: number,
   gapHalf: number,
-  gemPulse: number,
-  isAttacking: boolean,
-  attackIntensity: number
+  gemPulse: number
 ) {
   const shear = size * -0.1;
 
@@ -414,7 +410,7 @@ export function drawTenorHero(
   const singWave = Math.sin(time * 3) * 3;
   const gemPulse = Math.sin(time * 2.5) * 0.3 + 0.7;
 
-  drawSonicAura(ctx, x, y, s, time, isAttacking, zoom);
+  drawSonicAura(ctx, x, y, s, time, isAttacking);
   drawSonicRings(ctx, x, y, s, time, isAttacking, zoom, false);
   drawMusicalParticles(ctx, x, y, s, time, isAttacking, "behind");
 
@@ -422,7 +418,7 @@ export function drawTenorHero(
     drawShockwaveRings(ctx, x, y, s, attackPhase, attackIntensity, zoom);
   }
 
-  drawDressShoes(ctx, x, y, s, zoom);
+  drawDressShoes(ctx, x, y, s);
   drawTuxedoBody(ctx, x, y, s, breathe, zoom);
   drawTenorSkirtArmor(
     ctx,
@@ -494,8 +490,7 @@ function drawSonicAura(
   y: number,
   s: number,
   time: number,
-  isAttacking: boolean,
-  _zoom: number
+  isAttacking: boolean
 ) {
   const auraBase = isAttacking ? 0.4 : 0.2;
   const auraPulse = 0.85 + Math.sin(time * 3.5) * 0.15;
@@ -608,8 +603,7 @@ function drawDressShoes(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
-  s: number,
-  _zoom: number
+  s: number
 ) {
   for (let side = -1; side <= 1; side += 2) {
     const shoeX = x + side * s * 0.12;
@@ -2003,7 +1997,7 @@ function drawHead(
   drawHair(ctx, x, headY, s, zoom);
   drawEyes(ctx, x, headY, s, time, zoom, isAttacking, attackIntensity);
   drawEyebrows(ctx, x, headY, s, zoom, isAttacking);
-  drawSingingMouth(ctx, x, headY, s, time, zoom, isAttacking, attackIntensity);
+  drawSingingMouth(ctx, x, headY, s, time, zoom, isAttacking);
 
   // Vibrato lines emanating from mouth when singing
   drawVibratoLines(ctx, x, headY, s, time, zoom, isAttacking, attackIntensity);
@@ -2816,8 +2810,7 @@ function drawSingingMouth(
   s: number,
   time: number,
   zoom: number,
-  isAttacking: boolean,
-  _attackIntensity: number
+  isAttacking: boolean
 ) {
   const mouthY = headY + s * 0.12;
 

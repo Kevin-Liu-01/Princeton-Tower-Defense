@@ -386,6 +386,15 @@ export function renderCannonTower(
   ctx.restore();
 }
 
+const lerpV = (
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+  t: number
+) => ({
+  x: a.x + (b.x - a.x) * t,
+  y: a.y + (b.y - a.y) * t,
+});
+
 export function drawMechanicalFaceDetails(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -396,9 +405,8 @@ export function drawMechanicalFaceDetails(
   zoom: number,
   time: number,
   level: number,
-  tRgbaOverride?: string
+  _tR = "255, 102, 0"
 ) {
-  const _tR = tRgbaOverride ?? "255, 102, 0";
   const wFactor = 0.5;
   const dFactor = ISO_PRISM_D_FACTOR;
   const w = width * zoom * wFactor;
@@ -417,15 +425,6 @@ export function drawMechanicalFaceDetails(
   const rTF = { x, y: baseY - h + d };
   const rBF = { x, y: baseY + d };
   const rBR = { x: x + w, y: baseY };
-
-  const lerpV = (
-    a: { x: number; y: number },
-    b: { x: number; y: number },
-    t: number
-  ) => ({
-    x: a.x + (b.x - a.x) * t,
-    y: a.y + (b.y - a.y) * t,
-  });
 
   // ── Weathering gradient (darker at bottom, lighter at top) ──
   const panelRows = 3 + Math.min(level, 2);

@@ -7,7 +7,6 @@ import {
   drawShiftingSegments,
   drawOrbitingDebris,
   drawAnimatedTendril,
-  drawFloatingPiece,
 } from "./animationHelpers";
 import { drawPathArm, drawPathLegs, drawHipGarb } from "./darkFantasyHelpers";
 

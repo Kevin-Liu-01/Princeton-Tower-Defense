@@ -690,15 +690,15 @@ export function drawRuinsRegionalOverlay(
   const seed = Math.abs(decorX * 73.1 + decorY * 137.3);
 
   if (mapTheme === "swamp") {
-    drawSwampOverlay(ctx, ox, oy, s, anchors, seed, vineColor, v);
+    drawSwampOverlay(ctx, ox, oy, s, anchors, seed, vineColor);
   } else if (mapTheme === "desert") {
-    drawDesertOverlay(ctx, ox, oy, s, anchors, seed, v);
+    drawDesertOverlay(ctx, ox, oy, s, anchors, seed);
   } else if (mapTheme === "winter") {
     drawWinterOverlay(ctx, ox, oy, s, anchors, seed, v);
   } else if (mapTheme === "volcanic") {
     drawVolcanicOverlay(ctx, ox, oy, s, anchors, seed, v);
   } else if (mapTheme === "grassland") {
-    drawGrasslandOverlay(ctx, ox, oy, s, anchors, seed, v);
+    drawGrasslandOverlay(ctx, ox, oy, s, anchors, seed);
   }
 }
 
@@ -713,8 +713,7 @@ function drawSwampOverlay(
   s: number,
   a: VariantAnchors,
   seed: number,
-  vineColor: string,
-  v: number
+  vineColor: string
 ): void {
   // Isometric moss on each ledge surface
   for (let li = 0; li < a.ledges.length; li++) {
@@ -742,7 +741,7 @@ function drawSwampOverlay(
   // Vines hanging from walls — anchor to actual wall tops
   for (let wi = 0; wi < a.walls.length; wi++) {
     const wall = a.walls[wi];
-    const wallMidX = ox + (wall.x + wall.width * 0.5) * s;
+
     const vineCount = Math.min(4, Math.max(2, Math.floor(wall.width / 10)));
     for (let vi = 0; vi < vineCount; vi++) {
       const vx = ox + (wall.x + ((vi + 0.5) / vineCount) * wall.width) * s;
@@ -874,8 +873,7 @@ function drawDesertOverlay(
   oy: number,
   s: number,
   a: VariantAnchors,
-  seed: number,
-  v: number
+  seed: number
 ): void {
   // Isometric sand drifts banked against base structures
   for (let bi = 0; bi < a.bases.length; bi++) {
@@ -1386,8 +1384,7 @@ function drawGrasslandOverlay(
   oy: number,
   s: number,
   a: VariantAnchors,
-  seed: number,
-  v: number
+  seed: number
 ): void {
   // Isometric lichen/moss patches on ledges
   ctx.save();

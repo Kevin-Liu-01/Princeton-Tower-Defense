@@ -2,12 +2,7 @@
 
 import { ISO_Y_RATIO } from "../../constants/isometric";
 import { setShadowBlur, clearShadow } from "../performance";
-import {
-  drawFrostCrystals,
-  drawShiftingSegments,
-  drawOrbitingDebris,
-  drawFloatingPiece,
-} from "./animationHelpers";
+import { drawFrostCrystals, drawShiftingSegments } from "./animationHelpers";
 import { drawPathArm, drawPathLegs } from "./darkFantasyHelpers";
 
 // =====================================================

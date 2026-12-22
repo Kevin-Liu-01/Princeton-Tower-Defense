@@ -1300,7 +1300,6 @@ export function renderThemedBackdropSilhouettes(
       renderVolcanicBackdrop(ctx, width, height, seed, palette);
       break;
     }
-    case "grassland":
     default: {
       renderGrasslandBackdrop(ctx, width, height, seed, palette);
       break;

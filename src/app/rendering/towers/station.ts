@@ -2849,8 +2849,7 @@ export function renderStationTower(
       const sy = cy - rh + t * rh;
       const sx0 = cx - t * hw;
       const sy0 = sy;
-      const sx1 = cx;
-      const sy1 = sy + t * hd * 0.5 - 0 + hd * 0.5 * t;
+
       ctx.beginPath();
       ctx.moveTo(sx0, sy0 + hd * t * 0.5);
       ctx.lineTo(cx, cy - rh + hd * 0.5 + t * (cy - (cy - rh)));
@@ -9590,7 +9589,9 @@ export function renderStationTower(
 
   // Station state variables (used by overlays, loading dock, window reflections, etc.)
   const isSpawning = tower.spawnEffect != null && tower.spawnEffect > 0;
-  const spawnIntensity = isSpawning ? Math.max(0, tower.spawnEffect! / 500) : 0;
+  const spawnIntensity = isSpawning
+    ? Math.max(0, (tower.spawnEffect ?? 0) / 500)
+    : 0;
   const isStationAttacking =
     tower.lastAttack != null && Date.now() - tower.lastAttack < 500;
   const stationAttackPulse = isStationAttacking
@@ -12996,7 +12997,6 @@ export function renderStationTower(
 
     // --- Building wall vines (climbing up stable walls, left and right) ---
     const wallBaseY = bY + 6 * zoom;
-    const wallTopY = bY - 24 * zoom;
 
     // Left wall - thick vine trunk with branching tendrils
     for (let seg = 0; seg < 5; seg++) {
@@ -13442,8 +13442,7 @@ export function renderStationTower(
     // Edge direction vectors for each tier (left-front and right-front edges)
     const platLDx = platBotX - platLX;
     const platLDy = platBotY - platLY;
-    const platRDx = platRX - platBotX;
-    const platRDy = platRY - platBotY;
+
     const midLDx = midBotX - midLX;
     const midLDy = midBotY - midLY;
     const midRDx = midRX - midBotX;

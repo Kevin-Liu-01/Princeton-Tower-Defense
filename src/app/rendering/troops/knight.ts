@@ -1172,9 +1172,7 @@ export function drawKnightTroop(
     gear.trimColor,
     gear.trimHighlight,
     theme,
-    attackIntensity,
-    isAttacking,
-    attackPhase
+    attackIntensity
   );
 
   // Battle cry shockwave during attack - THEMED
@@ -1210,10 +1208,8 @@ function drawKnightHelmet(
   helmetStyle: "greathelm" | "crusader" | "winged",
   trimColor: string,
   trimHighlight: string,
-  theme: import("./knightThemes").KnightTheme,
-  attackIntensity: number,
-  isAttacking: boolean,
-  attackPhase: number
+  theme: KnightTheme,
+  attackIntensity: number
 ) {
   // Base dome (shared across variants)
   const helmGrad = ctx.createRadialGradient(
@@ -1641,7 +1637,7 @@ function drawKnightWeapon(
   swordScale: number,
   zoom: number,
   time: number,
-  theme: import("./knightThemes").KnightTheme,
+  theme: KnightTheme,
   weaponStyle: "broadsword" | "longsword" | "bastardsword",
   trimColor: string,
   attackIntensity: number,
@@ -1777,7 +1773,7 @@ function drawBroadswordGuard(
   size: number,
   swordScale: number,
   zoom: number,
-  theme: import("./knightThemes").KnightTheme,
+  theme: KnightTheme,
   _trimColor: string
 ) {
   // Wide straight crossguard with ball ends
@@ -1832,7 +1828,7 @@ function drawLongswordGuard(
   size: number,
   swordScale: number,
   zoom: number,
-  theme: import("./knightThemes").KnightTheme,
+  theme: KnightTheme,
   trimColor: string
 ) {
   // Downswept crossguard with elongated quillons
@@ -1900,7 +1896,7 @@ function drawBastardswordGuard(
   size: number,
   swordScale: number,
   zoom: number,
-  theme: import("./knightThemes").KnightTheme,
+  theme: KnightTheme,
   trimColor: string
 ) {
   // Ring-guard crossguard with finger loop

@@ -1176,7 +1176,7 @@ export function drawLichEnemy(
 ) {
   size *= 1.85;
   const isAttacking = attackPhase > 0;
-  const walkPhase = time * 3;
+
   const breath = getBreathScale(time, 1.5, 0.02);
   const sway = getIdleSway(time, 0.8, size * 0.005, size * 0.004);
   const cx0 = x + sway.dx;

@@ -587,16 +587,6 @@ export interface PathTargetConfig {
 }
 
 // Helper to parse hex color to RGB
-function hexToRgb(hex: string): { r: number; g: number; b: number } {
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  return result
-    ? {
-        b: Number.parseInt(result[3], 16),
-        g: Number.parseInt(result[2], 16),
-        r: Number.parseInt(result[1], 16),
-      }
-    : { b: 100, g: 200, r: 255 }; // Fallback gold
-}
 
 /**
  * Renders a target indicator on the path showing where the unit will move.

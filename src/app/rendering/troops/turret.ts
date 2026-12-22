@@ -281,49 +281,6 @@ function drawIsoTripodLeg(
   ctx.fill();
 }
 
-function drawIsoCylinder(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  rx: number,
-  height: number,
-  topColor: string,
-  sideColors: [string, string, string],
-  rimColor: string
-) {
-  const ry = rx * ISO_Y_RATIO;
-  const topY = cy - height;
-
-  const sideGrad = ctx.createLinearGradient(cx - rx, 0, cx + rx, 0);
-  sideGrad.addColorStop(0, sideColors[0]);
-  sideGrad.addColorStop(0.5, sideColors[1]);
-  sideGrad.addColorStop(1, sideColors[2]);
-  ctx.fillStyle = sideGrad;
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI);
-  ctx.lineTo(cx - rx, topY);
-  ctx.ellipse(cx, topY, rx, ry, 0, Math.PI, 0, true);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.strokeStyle = "rgba(0,0,0,0.25)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI);
-  ctx.stroke();
-
-  ctx.fillStyle = topColor;
-  ctx.beginPath();
-  ctx.ellipse(cx, topY, rx, ry, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = rimColor;
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.ellipse(cx, topY, rx, ry, 0, 0, Math.PI * 2);
-  ctx.stroke();
-}
-
 function drawIsoBox(
   ctx: CanvasRenderingContext2D,
   cosR: number,
@@ -1627,7 +1584,7 @@ export function drawTurretTroop(
     // ── Gun shield (curved armored plate with rivets & vision slit) ──
     const shFwd = s * 0.16;
     const shHalfSpan = s * 0.14;
-    const shThick = s * 0.015;
+
     const shVOff = s * 0.02;
     const shHalfH = shHalfSpan * 0.6;
 
@@ -1650,8 +1607,7 @@ export function drawTurretTroop(
 
     // Shield body with gradient
     const sfl = shieldPts.front[0];
-    const sfr = shieldPts.front[shieldSegments];
-    const sbl = shieldPts.back[0];
+
     const sbr = shieldPts.back[shieldSegments];
     const shieldGrad = ctx.createLinearGradient(sfl.x, sfl.y, sbr.x, sbr.y);
     shieldGrad.addColorStop(0, "#586878");

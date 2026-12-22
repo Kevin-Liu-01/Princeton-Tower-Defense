@@ -20,7 +20,7 @@ import { ISO_COS, ISO_SIN, ISO_Y_RATIO } from "../../constants";
 // if a renderer is found it is called and the switch is skipped entirely.
 // This lets us move cases one-at-a-time without breaking anything.
 // ──────────────────────────────────────────────────────────────────────
-import type { DecorationType, Position } from "../../types";
+import type { DecorationType, Position, MapTheme } from "../../types";
 import {
   drawIsometricPrism,
   drawIsometricPyramid,
@@ -192,6 +192,9 @@ const drawBrickFace = sharedBrickFace;
  * Renders a single decoration item based on its type.
  * This function contains all the rendering logic for every decoration type in the game.
  */
+const wcDebrisColor = (i: number) =>
+  i % 3 === 0 ? "#2a1c10" : i % 3 === 1 ? "#3a2818" : "#1e1408";
+
 export function renderDecorationItem(params: DecorationRenderParams): void {
   const {
     ctx,
@@ -10307,7 +10310,7 @@ export function renderDecorationItem(params: DecorationRenderParams): void {
       const time = Date.now() / 1000;
       const cx = screenPos.x;
       const cy = screenPos.y;
-      const ISO = ISO_COS;
+
       const lakeSeed = (dec.x || 0) * 17.3;
 
       // --- Background pass: ground, embankment, water, and all flat effects ---
@@ -12962,7 +12965,7 @@ export function renderDecorationItem(params: DecorationRenderParams): void {
       // Enhanced 3D isometric ice crystal formation
       const crystalLight = "#e3f2fd";
       const crystalMid = "#90caf9";
-      const crystalDark = "#42a5f5";
+
       const crystalDeep = "#1976d2";
       const crystalGlow = "#bbdefb";
 
@@ -13678,9 +13681,7 @@ export function renderDecorationItem(params: DecorationRenderParams): void {
     case "fortress": {
       renderFortress({
         ctx,
-        mapTheme: (mapTheme || undefined) as
-          | import("../../types").MapTheme
-          | undefined,
+        mapTheme: (mapTheme || undefined) as MapTheme | undefined,
         s,
         screenX: screenPos.x,
         screenY: screenPos.y,
@@ -20449,8 +20450,7 @@ export function renderDecorationItem(params: DecorationRenderParams): void {
       }
 
       // ========== SCATTERED WOOD DEBRIS ==========
-      const wcDebrisColor = (i: number) =>
-        i % 3 === 0 ? "#2a1c10" : i % 3 === 1 ? "#3a2818" : "#1e1408";
+
       [
         { a: 0.4, l: 12, x: -32, y: 14 },
         { a: -0.6, l: 9, x: 28, y: 16 },

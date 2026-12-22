@@ -166,10 +166,7 @@ export function renderClubTower(
       "rgba(26, 58, 38, 0.6)"
     ),
   };
-  const orb = {
-    inner: uc("rgba(80, 100, 230,", "rgba(230, 100, 30,", "rgba(0, 230, 160,"),
-    outer: uc("rgba(100, 120, 255,", "rgba(255, 120, 50,", "rgba(0, 255, 180,"),
-  };
+
   const eg = {
     field: uc(
       `rgba(100, 150, 255, ${0.3 + Math.sin(time * 2) * 0.15})`,
@@ -206,7 +203,7 @@ export function renderClubTower(
   const recentGeneration =
     tower.lastAttack && Date.now() - tower.lastAttack < 500;
   const flashIntensity = recentGeneration
-    ? Math.max(0, 1 - (Date.now() - tower.lastAttack!) / 500)
+    ? Math.max(0, 1 - (Date.now() - tower.lastAttack) / 500)
     : 0;
 
   // ========== STEPPED STONE FOUNDATION ==========

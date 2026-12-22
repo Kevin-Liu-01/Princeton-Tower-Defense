@@ -1,6 +1,6 @@
 import { ISO_PRISM_W_FACTOR, ISO_PRISM_D_FACTOR } from "../../constants";
-import type { MapTheme } from "../../constants/maps";
 import { LEVEL_DATA, REGION_THEMES } from "../../constants/maps";
+import type { MapTheme } from "../../constants/maps";
 import { getLevelSpecialTowers } from "../../game/setup";
 import type { Position, DecorationType, SpecialTowerType } from "../../types";
 import {
@@ -8,8 +8,8 @@ import {
   getMapDecorationWorldPos,
   resolveMapDecorationRuntimePlacement,
   gridToWorld,
+  worldToScreen,
 } from "../../utils";
-import { worldToScreen } from "../../utils";
 import { drawOrganicBlobAt } from "../helpers";
 import { isMountainTerrainKind } from "../maps/challengeTerrain";
 

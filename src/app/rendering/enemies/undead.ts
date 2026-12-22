@@ -10,14 +10,16 @@ import {
   drawShiftingSegments,
   drawOrbitingDebris,
   drawAnimatedTendril,
-  drawFloatingPiece,
-  drawGlowingEyes,
 } from "./animationHelpers";
 import { creatureCrest } from "./creatureCrests";
 import { drawPathArm, drawPathLegs, drawHipGarb } from "./darkFantasyHelpers";
 import { drawRadialAura, drawRobeBody } from "./helpers";
 import { getRegionMaterials, drawRegionBodyAccent } from "./regionVariants";
 
+function rgbChannels(hex: string): string {
+  const color = Number.parseInt(hex.replace("#", ""), 16);
+  return `${(color >> 16) & 255}, ${(color >> 8) & 255}, ${color & 255}`;
+}
 const TAU = Math.PI * 2;
 
 export function drawSpecterEnemy(
@@ -47,36 +49,12 @@ export function drawSpecterEnemy(
 
   const rm = getRegionMaterials(region);
   if (region !== "grassland") {
-    ectoRgb = rm.magic.primary
-      .replace("#", "")
-      .match(/../g)!
-      .map((h) => Number.parseInt(h, 16))
-      .join(", ");
-    ghostRgb = rm.cloth.light
-      .replace("#", "")
-      .match(/../g)!
-      .map((h) => Number.parseInt(h, 16))
-      .join(", ");
-    ghostBrightRgb = rm.cloth.trim
-      .replace("#", "")
-      .match(/../g)!
-      .map((h) => Number.parseInt(h, 16))
-      .join(", ");
-    ghostDarkRgb = rm.cloth.dark
-      .replace("#", "")
-      .match(/../g)!
-      .map((h) => Number.parseInt(h, 16))
-      .join(", ");
-    clothRgb = rm.cloth.base
-      .replace("#", "")
-      .match(/../g)!
-      .map((h) => Number.parseInt(h, 16))
-      .join(", ");
-    clothDarkRgb = rm.magic.dark
-      .replace("#", "")
-      .match(/../g)!
-      .map((h) => Number.parseInt(h, 16))
-      .join(", ");
+    ectoRgb = rgbChannels(rm.magic.primary);
+    ghostRgb = rgbChannels(rm.cloth.light);
+    ghostBrightRgb = rgbChannels(rm.cloth.trim);
+    ghostDarkRgb = rgbChannels(rm.cloth.dark);
+    clothRgb = rgbChannels(rm.cloth.base);
+    clothDarkRgb = rgbChannels(rm.magic.dark);
   }
   const phase =
     Math.sin(time * 2) * 5 * zoom +
@@ -1054,11 +1032,7 @@ export function drawBerserkerEnemy(
     armorDark = rm.metal.dark;
     armorBlack = rm.metal.dark;
     armorBright = rm.metal.bright;
-    rageGlowRgb = rm.magic.primary
-      .replace("#", "")
-      .match(/../g)!
-      .map((h) => Number.parseInt(h, 16))
-      .join(", ");
+    rageGlowRgb = rgbChannels(rm.magic.primary);
     haftBase = rm.wood.base;
     haftDark = rm.wood.dark;
     leatherBase = rm.leather.base;
@@ -1076,8 +1050,7 @@ export function drawBerserkerEnemy(
   const heartbeat = Math.sin(time * 8);
   const heartbeatSharp = Math.max(0, heartbeat) ** 3;
   const walkPhase = time * 3.5;
-  const leftStep = Math.sin(walkPhase);
-  const rightStep = Math.sin(walkPhase + Math.PI);
+
   const bodyBob = Math.abs(Math.sin(walkPhase)) * size * 0.012;
   const headY = y - size * 0.38 + rage * 0.3 - bodyBob;
   const attackShake = isAttacking
@@ -3898,11 +3871,7 @@ export function drawNecromancerEnemy(
     boneAccent = rm.metal.base;
     staffBase = rm.wood.base;
     staffDark = rm.wood.dark;
-    _magicGlowRgb = rm.magic.primary
-      .replace("#", "")
-      .match(/../g)!
-      .map((h) => Number.parseInt(h, 16))
-      .join(", ");
+    _magicGlowRgb = rgbChannels(rm.magic.primary);
     magicHex = rm.magic.primary;
   }
   const hover =
@@ -4870,11 +4839,7 @@ export function drawShadowKnightEnemy(
     armorHighlight = rm.metal.accent;
     capeBlack = rm.cloth.dark;
     _voidMagicHex = rm.magic.primary;
-    voidGlowRgb = rm.magic.primary
-      .replace("#", "")
-      .match(/../g)!
-      .map((h) => Number.parseInt(h, 16))
-      .join(", ");
+    voidGlowRgb = rgbChannels(rm.magic.primary);
     gripLeather = rm.leather.base;
     gripDark = rm.leather.dark;
   }
@@ -6166,8 +6131,6 @@ export function drawCultistEnemy(
   let _skinDark = "#b8a480";
   let inkGlowRgb = "147, 51, 234";
   const caffeineRgb = "220, 160, 60";
-  let parchmentBase = "#e8dcc0";
-  let parchmentDark = "#c4b498";
 
   const rm = getRegionMaterials(region);
   if (region !== "grassland") {
@@ -6177,13 +6140,8 @@ export function drawCultistEnemy(
     robeTrim = rm.cloth.trim;
     skinTone = rm.bone.base;
     _skinDark = rm.bone.dark;
-    parchmentBase = rm.metal.bright;
-    parchmentDark = rm.metal.base;
-    inkGlowRgb = rm.magic.primary
-      .replace("#", "")
-      .match(/../g)!
-      .map((h) => Number.parseInt(h, 16))
-      .join(", ");
+
+    inkGlowRgb = rgbChannels(rm.magic.primary);
   }
 
   const sway = Math.sin(time * 2.5) * 1.8 * zoom;

@@ -5,7 +5,7 @@ import { drawBrickFace, drawOrganicBlobAt } from "../helpers";
 const T = ISO_TAN;
 
 const STONE = "#8a9aaa";
-const STONE_DARK = "#6a7a8a";
+
 const STONE_LIGHT = "#aabaca";
 const STONE_TOP = "#b0c0d0";
 const STONE_INNER = "#7a8a9a";
@@ -724,8 +724,7 @@ function drawBlockCovering(
   cy: number,
   rx: number,
   ry: number,
-  angle: number,
-  s: number
+  angle: number
 ): void {
   const cfg = getWallTheme(theme);
   switch (theme) {
@@ -1211,16 +1210,7 @@ function drawBreachedWall(
   );
 
   // Covering on large fallen block
-  drawBlockCovering(
-    ctx,
-    theme,
-    cx - 1 * s,
-    cy - 1.5 * s,
-    4 * s,
-    2 * s,
-    -0.2,
-    s
-  );
+  drawBlockCovering(ctx, theme, cx - 1 * s, cy - 1.5 * s, 4 * s, 2 * s, -0.2);
 }
 
 function drawBrokenColumns(
@@ -1484,8 +1474,7 @@ function drawCrumblingWall(
     y1 - 3 * s - 0.5 * s,
     4 * s,
     1.8 * s,
-    -0.15,
-    s
+    -0.15
   );
 }
 

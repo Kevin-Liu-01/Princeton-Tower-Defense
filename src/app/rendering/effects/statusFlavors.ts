@@ -419,7 +419,7 @@ export function renderSandStun(
   pos: Position,
   zoom: number,
   alpha: number,
-  now: number
+  _now: number
 ): void {
   const s = 15 * zoom;
   // Petrification — unit turning to stone from bottom up

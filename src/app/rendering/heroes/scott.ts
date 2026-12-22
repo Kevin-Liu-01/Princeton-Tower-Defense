@@ -74,7 +74,7 @@ export function drawFScottHero(
   );
   drawEpaulettes(ctx, x, y, size, time, zoom);
   drawAiguillette(ctx, x, y, size, time, zoom);
-  drawVest(ctx, x, y, size, zoom);
+  drawVest(ctx, x, y, size);
   drawShirtAndTie(ctx, x, y, size, isAttacking, attackIntensity, zoom);
   const grip = drawArms(
     ctx,
@@ -89,7 +89,6 @@ export function drawFScottHero(
     penStrokeY,
     targetPos
   );
-  drawCapeWraps(ctx, x, y, size, time, zoom, isAttacking, attackIntensity);
   drawHead(ctx, x, y, size, time, zoom, isAttacking, attackIntensity);
   drawStormCollar(ctx, x, y, size, zoom);
   drawHelmet(ctx, x, y, size, time, zoom, isAttacking, attackIntensity);
@@ -699,20 +698,6 @@ function drawCapeShoulderClasp(
     ctx.closePath();
     ctx.fill();
   }
-}
-
-// drawCapeWraps is now integrated into drawCape above
-function drawCapeWraps(
-  _ctx: CanvasRenderingContext2D,
-  _x: number,
-  _y: number,
-  _size: number,
-  _time: number,
-  _zoom: number,
-  _isAttacking: boolean,
-  _attackIntensity: number
-) {
-  // no-op: wrap panels are now part of the Tenor-style drawCape
 }
 
 // ─── OFFICER'S TUNIC + CUIRASS ──────────────────────────────────────────────
@@ -1918,8 +1903,7 @@ function drawVest(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
-  size: number,
-  zoom: number
+  size: number
 ) {
   const vestGrad = ctx.createLinearGradient(
     x - size * 0.15,
@@ -2106,7 +2090,7 @@ function drawArms(
   drawUpperSleeve(ctx, size, zoom, 1);
 
   ctx.translate(0, upperLen);
-  drawElbowJoint(ctx, size, zoom);
+  drawElbowJoint(ctx, size);
   ctx.rotate(leftElbow);
 
   drawForearmSleeve(ctx, size, zoom, 1);
@@ -2161,7 +2145,7 @@ function drawArms(
   drawUpperSleeve(ctx, size, zoom, -1);
 
   ctx.translate(0, upperLen);
-  drawElbowJoint(ctx, size, zoom);
+  drawElbowJoint(ctx, size);
   ctx.rotate(rightElbow);
 
   drawForearmSleeve(ctx, size, zoom, -1);
@@ -2240,11 +2224,7 @@ function drawUpperSleeve(
   ctx.stroke();
 }
 
-function drawElbowJoint(
-  ctx: CanvasRenderingContext2D,
-  size: number,
-  _zoom: number
-) {
+function drawElbowJoint(ctx: CanvasRenderingContext2D, size: number) {
   ctx.fillStyle = "#122030";
   ctx.beginPath();
   ctx.ellipse(0, 0, size * 0.048, size * 0.032, 0, 0, Math.PI * 2);

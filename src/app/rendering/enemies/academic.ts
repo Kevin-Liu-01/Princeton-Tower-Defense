@@ -4329,9 +4329,8 @@ export function drawGradStudentEnemy(
   }
 
   // Multi-element gems on each shoulder strap
-  const gemColors = ["#ef4444", "#3b82f6", "#fbbf24", "#22c55e"];
+
   for (const side of [-1, 1] as const) {
-    const pGemIdx = side === -1 ? 0 : 2;
     const pGemX = cx + side * size * 0.26;
     const pGemY = y - size * 0.32 - bodyBob;
     // Primary gem
@@ -4951,7 +4950,6 @@ export function drawProfessorEnemy(
   const cx = x + sway.dx;
   const bodyBob = sway.dy;
 
-  const metalLight = "#b8a880";
   const metalMid = "#8a7a58";
   const metalDark = "#5a4a38";
   const accentGold = "#fbbf24";

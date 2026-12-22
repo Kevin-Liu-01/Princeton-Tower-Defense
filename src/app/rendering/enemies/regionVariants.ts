@@ -258,7 +258,7 @@ export function drawFrostAccent(
   w: number,
   h: number,
   time: number,
-  zoom: number
+  _zoom: number
 ): void {
   for (let i = 0; i < 4; i++) {
     const fx = x + (i - 1.5) * w * 0.25 + Math.sin(i * 2.5) * w * 0.04;

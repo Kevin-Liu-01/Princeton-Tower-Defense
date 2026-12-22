@@ -1090,8 +1090,7 @@ function renderMagicAttack(
   size: number,
   phase: number,
   time: number,
-  zoom: number,
-  seed: number
+  zoom: number
 ): void {
   const style = getMagicStyle(type);
   const pulse = Math.sin(phase * Math.PI);
@@ -1176,69 +1175,59 @@ function renderMagicAttack(
       ctx.arc(castX - pDist, castY + pSpread, size * 0.02, 0, Math.PI * 2);
       ctx.fill();
     }
-  } else if (style.shape === "wave") {
+  } else if (style.shape === "wave" && phase < 0.85) {
     // WAVE EFFECT (banshee scream, necro wave) - cone expanding forward
-    if (phase < 0.85) {
-      const waveProgress = easeOutCubic(1 - phase / 0.85);
-      const waveLength = size * waveProgress * 1.2;
-      const waveHeight = size * (0.2 + waveProgress * 0.4);
+    const waveProgress = easeOutCubic(1 - phase / 0.85);
+    const waveLength = size * waveProgress * 1.2;
+    const waveHeight = size * (0.2 + waveProgress * 0.4);
 
-      ctx.save();
-      ctx.globalAlpha = phase * 0.5;
+    ctx.save();
+    ctx.globalAlpha = phase * 0.5;
 
-      // Multiple wave arcs expanding forward — isometric ground projection
-      for (let w = 0; w < 3; w++) {
-        const wOffset = w * 0.15;
-        const wPhase = Math.max(0, waveProgress - wOffset);
-        if (wPhase <= 0) {
-          continue;
-        }
-
-        const wDist = size * wPhase * 1;
-        const wArcR = wDist * 0.5 + w * size * 0.05;
-        const wAlpha = (1 - wPhase) * 0.6;
-        ctx.strokeStyle = `rgba(${style.coreRgb}, ${wAlpha})`;
-        ctx.lineWidth = (3 - w) * zoom;
-        ctx.beginPath();
-        ctx.ellipse(
-          castX - wDist * 0.3,
-          castY,
-          wArcR,
-          wArcR * ISO_Y_RATIO,
-          0,
-          -Math.PI * 0.4,
-          Math.PI * 0.4
-        );
-        ctx.stroke();
+    // Multiple wave arcs expanding forward — isometric ground projection
+    for (let w = 0; w < 3; w++) {
+      const wOffset = w * 0.15;
+      const wPhase = Math.max(0, waveProgress - wOffset);
+      if (wPhase <= 0) {
+        continue;
       }
-      ctx.restore();
 
-      // Forward-moving glow — isometric ellipse
-      const glowX = castX - waveLength * 0.4;
-      const glowRx = waveHeight * 1.3;
-      const glowGrad = ctx.createRadialGradient(
-        glowX,
-        castY,
-        0,
-        glowX,
-        castY,
-        glowRx
-      );
-      glowGrad.addColorStop(0, `rgba(${style.coreRgb}, ${phase * 0.3})`);
-      glowGrad.addColorStop(1, `rgba(${style.glowRgb}, 0)`);
-      ctx.fillStyle = glowGrad;
+      const wDist = size * wPhase * 1;
+      const wArcR = wDist * 0.5 + w * size * 0.05;
+      const wAlpha = (1 - wPhase) * 0.6;
+      ctx.strokeStyle = `rgba(${style.coreRgb}, ${wAlpha})`;
+      ctx.lineWidth = (3 - w) * zoom;
       ctx.beginPath();
       ctx.ellipse(
-        glowX,
+        castX - wDist * 0.3,
         castY,
-        glowRx,
-        glowRx * ISO_Y_RATIO,
+        wArcR,
+        wArcR * ISO_Y_RATIO,
         0,
-        0,
-        Math.PI * 2
+        -Math.PI * 0.4,
+        Math.PI * 0.4
       );
-      ctx.fill();
+      ctx.stroke();
     }
+    ctx.restore();
+
+    // Forward-moving glow — isometric ellipse
+    const glowX = castX - waveLength * 0.4;
+    const glowRx = waveHeight * 1.3;
+    const glowGrad = ctx.createRadialGradient(
+      glowX,
+      castY,
+      0,
+      glowX,
+      castY,
+      glowRx
+    );
+    glowGrad.addColorStop(0, `rgba(${style.coreRgb}, ${phase * 0.3})`);
+    glowGrad.addColorStop(1, `rgba(${style.glowRgb}, 0)`);
+    ctx.fillStyle = glowGrad;
+    ctx.beginPath();
+    ctx.ellipse(glowX, castY, glowRx, glowRx * ISO_Y_RATIO, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   if (style.shape === "vortex") {
@@ -1473,8 +1462,7 @@ function renderDefaultMelee(
   phase: number,
   time: number,
   zoom: number,
-  seed: number,
-  enemyColor: string
+  seed: number
 ): void {
   const pulse = Math.sin(phase * Math.PI);
 
@@ -1666,17 +1654,7 @@ export function renderEnemyAttackEffect(
       seedValue
     );
   } else if (MAGIC_ATTACK_TYPES.has(enemyType)) {
-    renderMagicAttack(
-      ctx,
-      enemyType,
-      x,
-      y,
-      size,
-      attackPhase,
-      time,
-      zoom,
-      seedValue
-    );
+    renderMagicAttack(ctx, enemyType, x, y, size, attackPhase, time, zoom);
   } else if (BITE_ATTACK_TYPES.has(enemyType)) {
     renderBiteAttack(
       ctx,
@@ -1699,8 +1677,7 @@ export function renderEnemyAttackEffect(
       attackPhase,
       time,
       zoom,
-      seedValue,
-      enemyColor
+      seedValue
     );
   }
 }

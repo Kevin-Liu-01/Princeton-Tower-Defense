@@ -1,4 +1,5 @@
 import { ISO_Y_RATIO } from "../../constants";
+import { hexToRgba } from "../../utils/colorUtils";
 import { drawDirectionalShadow } from "./shadowHelpers";
 import { TENTACLE_PALETTES } from "./tentaclePalettes";
 import type { TentaclePalette } from "./tentaclePalettes";
@@ -556,8 +557,6 @@ function drawWetSheen(
     }
   }
 }
-
-import { hexToRgba } from "../../utils/colorUtils";
 
 function lightenHex(hex: string, amount: number): string {
   const r = Math.min(255, Number.parseInt(hex.slice(1, 3), 16) + 255 * amount);

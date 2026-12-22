@@ -239,13 +239,13 @@ function drawSwampOverlay(
     drawSwampHood(ctx, bx, by, size, time, zoom);
   }
   if (category === "academic" || category === "forest") {
-    drawFungalGrowths(ctx, bx, by, size, time, zoom);
+    drawFungalGrowths(ctx, bx, by, size, time);
   }
   if (category === "flying") {
     drawSwampWingMoss(ctx, bx, by, size, time, zoom);
   }
 
-  drawSwampParticles(ctx, x, y, size, time, zoom);
+  drawSwampParticles(ctx, x, y, size, time);
 }
 
 function drawDrippingMoss(
@@ -405,8 +405,7 @@ function drawFungalGrowths(
   x: number,
   y: number,
   size: number,
-  time: number,
-  zoom: number
+  time: number
 ): void {
   // Mushroom caps growing on shoulders
   const mushColors = ["#8b6f4e", "#6b8e23", "#9acd32"];
@@ -490,8 +489,7 @@ function drawSwampParticles(
   x: number,
   y: number,
   size: number,
-  time: number,
-  zoom: number
+  time: number
 ): void {
   // Floating spore particles
   for (let i = 0; i < 4; i++) {
@@ -539,8 +537,8 @@ function drawDesertOverlay(
     drawDesertFeatherBands(ctx, bx, by, size, time, zoom);
   }
 
-  drawDesertSandDust(ctx, x, y, size, time, zoom);
-  drawScarabAmulet(ctx, bx, by, size, time, zoom);
+  drawDesertSandDust(ctx, x, y, size, time);
+  drawScarabAmulet(ctx, bx, by, size, time);
 }
 
 function drawDesertHeadWrap(
@@ -726,8 +724,7 @@ function drawDesertSandDust(
   x: number,
   y: number,
   size: number,
-  time: number,
-  zoom: number
+  time: number
 ): void {
   // Sand particles kicked up around feet
   for (let i = 0; i < 5; i++) {
@@ -748,8 +745,7 @@ function drawScarabAmulet(
   x: number,
   y: number,
   size: number,
-  time: number,
-  zoom: number
+  time: number
 ): void {
   // Small golden scarab pendant on chest
   const glint = 0.5 + Math.sin(time * 4) * 0.3;
@@ -820,15 +816,15 @@ function drawWinterOverlay(
     category === "forest" ||
     category === "special"
   ) {
-    drawFurCollar(ctx, bx, by, size, time, zoom);
+    drawFurCollar(ctx, bx, by, size);
   }
   if (category === "flying") {
-    drawFrostWingTips(ctx, bx, by, size, time, zoom);
+    drawFrostWingTips(ctx, bx, by, size, time);
   }
 
   drawFrostCrystals(ctx, bx, by, size, time, zoom);
-  drawBreathVapor(ctx, bx, by, size, time, zoom);
-  drawSnowDusting(ctx, bx, by, x, y, size, time, zoom);
+  drawBreathVapor(ctx, bx, by, size, time);
+  drawSnowDusting(ctx, bx, by, x, y, size, time);
 }
 
 function drawFurLinedHood(
@@ -960,9 +956,7 @@ function drawFurCollar(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
-  size: number,
-  time: number,
-  zoom: number
+  size: number
 ): void {
   // Thick fur collar around neck
   ctx.fillStyle = "rgba(200, 190, 175, 0.5)";
@@ -987,8 +981,7 @@ function drawFrostWingTips(
   x: number,
   y: number,
   size: number,
-  time: number,
-  zoom: number
+  time: number
 ): void {
   // Ice crystal formations on wing tips
   for (let side = -1; side <= 1; side += 2) {
@@ -1039,8 +1032,7 @@ function drawBreathVapor(
   x: number,
   y: number,
   size: number,
-  time: number,
-  zoom: number
+  time: number
 ): void {
   // Cold breath mist
   for (let i = 0; i < 3; i++) {
@@ -1063,8 +1055,7 @@ function drawSnowDusting(
   ox: number,
   oy: number,
   size: number,
-  time: number,
-  zoom: number
+  time: number
 ): void {
   ctx.fillStyle = "rgba(240, 245, 255, 0.3)";
   ctx.beginPath();
@@ -1144,11 +1135,11 @@ function drawVolcanicOverlay(
     drawAshCoating(ctx, bx, by, size, time, zoom);
   }
   if (category === "flying") {
-    drawEmberWingTrails(ctx, bx, by, size, time, zoom);
+    drawEmberWingTrails(ctx, bx, by, size, time);
   }
 
   drawLavaCracks(ctx, bx, by, size, time, zoom);
-  drawEmberParticles(ctx, x, y, size, time, zoom);
+  drawEmberParticles(ctx, x, y, size, time);
 }
 
 function drawCharredCowl(
@@ -1360,8 +1351,7 @@ function drawEmberWingTrails(
   x: number,
   y: number,
   size: number,
-  time: number,
-  zoom: number
+  time: number
 ): void {
   // Ember particle trails behind wings
   for (let side = -1; side <= 1; side += 2) {
@@ -1421,8 +1411,7 @@ function drawEmberParticles(
   x: number,
   y: number,
   size: number,
-  time: number,
-  zoom: number
+  time: number
 ): void {
   // Rising ember/ash particles
   for (let i = 0; i < 5; i++) {

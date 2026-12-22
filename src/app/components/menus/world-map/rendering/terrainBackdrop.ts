@@ -13,6 +13,23 @@ interface TerrainBackdropParams {
   time: number;
 }
 
+const traceSmooth = (
+  c: CanvasRenderingContext2D,
+  pts: readonly { x: number; y: number }[]
+) => {
+  if (pts.length < 2) {
+    return;
+  }
+  c.moveTo(pts[0].x, pts[0].y);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const cur = pts[i];
+    const nxt = pts[i + 1];
+    c.quadraticCurveTo(cur.x, cur.y, (cur.x + nxt.x) / 2, (cur.y + nxt.y) / 2);
+  }
+  const last = pts.at(-1) ?? pts[0];
+  c.lineTo(last.x, last.y);
+};
+
 export function drawTerrainBackdrop({
   ctx,
   width,
@@ -334,28 +351,6 @@ export function drawTerrainBackdrop({
   const borderPaths = borderXPositions.map((bx) =>
     generateOrganicBorderPoints(bx, height)
   );
-
-  const traceSmooth = (
-    c: CanvasRenderingContext2D,
-    pts: readonly { x: number; y: number }[]
-  ) => {
-    if (pts.length < 2) {
-      return;
-    }
-    c.moveTo(pts[0].x, pts[0].y);
-    for (let i = 0; i < pts.length - 1; i++) {
-      const cur = pts[i];
-      const nxt = pts[i + 1];
-      c.quadraticCurveTo(
-        cur.x,
-        cur.y,
-        (cur.x + nxt.x) / 2,
-        (cur.y + nxt.y) / 2
-      );
-    }
-    const last = pts.at(-1) ?? pts[0];
-    c.lineTo(last.x, last.y);
-  };
 
   regions.forEach((region, idx) => {
     const leftBorder = idx > 0 ? borderPaths[idx - 1] : null;

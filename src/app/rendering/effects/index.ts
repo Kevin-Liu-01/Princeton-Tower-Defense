@@ -44,6 +44,11 @@ export {
 // EFFECT RENDERING
 // ============================================================================
 
+const noiseF = (seed: number) => {
+  const v = Math.sin(seed * 127.1 + 311.7) * 43_758.5453;
+  return v - Math.floor(v);
+};
+
 export function renderEffect(
   ctx: CanvasRenderingContext2D,
   effect: Effect,
@@ -96,10 +101,7 @@ export function renderEffect(
 
         const segments = Math.max(10, Math.floor(bDist / 12));
         const timeSeed = Math.floor(Date.now() / 30);
-        const noiseF = (seed: number) => {
-          const v = Math.sin(seed * 127.1 + 311.7) * 43_758.5453;
-          return v - Math.floor(v);
-        };
+
         const jitter = 16 * zoom * intensity;
         const pts: { x: number; y: number }[] = [
           { x: screenPos.x, y: screenPos.y },
@@ -3579,33 +3581,6 @@ function drawBlindIcon(
   ctx.beginPath();
   ctx.moveTo(-size * 0.7, -size * 0.5);
   ctx.lineTo(size * 0.7, size * 0.5);
-  ctx.stroke();
-
-  ctx.restore();
-}
-
-function drawDisableIcon(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  size: number,
-  color: DebuffColor,
-  alpha: number
-): void {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.strokeStyle = rgba(color, alpha);
-  ctx.lineWidth = size * 0.15;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-
-  ctx.beginPath();
-  ctx.arc(0, 0, size * 0.65, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(-size * 0.45, -size * 0.45);
-  ctx.lineTo(size * 0.45, size * 0.45);
   ctx.stroke();
 
   ctx.restore();

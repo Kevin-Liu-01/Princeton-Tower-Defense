@@ -58,10 +58,11 @@ function getParticlePool(
   poolId: string,
   maxSize: number
 ): EnvironmentParticle[] {
-  if (!particlePools.has(poolId)) {
-    particlePools.set(poolId, []);
+  let pool = particlePools.get(poolId);
+  if (!pool) {
+    pool = [];
+    particlePools.set(poolId, pool);
   }
-  const pool = particlePools.get(poolId)!;
   if (pool.length > maxSize) {
     pool.length = maxSize;
   }
@@ -85,7 +86,10 @@ function createSoftGlow(
   c.width = size;
   c.height = size;
   const half = size / 2;
-  const ctx = c.getContext("2d")!;
+  const ctx = c.getContext("2d");
+  if (!ctx) {
+    return c;
+  }
   const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
   grad.addColorStop(0, `rgba(${r},${g},${b},1)`);
   grad.addColorStop(0.18, `rgba(${r},${g},${b},0.65)`);
@@ -241,7 +245,6 @@ function spawnFromRandomEdge(
         y: Math.random() * canvasHeight,
       };
     }
-    case 3:
     default: {
       return {
         edge: "right",

@@ -8,8 +8,6 @@ import {
   drawShadowWisps,
   drawPoisonBubbles,
   drawOrbitingDebris,
-  drawAnimatedTendril,
-  drawFloatingPiece,
   drawPulsingGlowRings,
   drawShiftingSegments,
   drawEnergyArc,
@@ -321,8 +319,7 @@ export function drawSkeletonFootmanEnemy(
   );
 
   // === SHIELD ARM (left side) ===
-  const shieldX = cx0 - size * 0.22;
-  const shieldY = y - size * 0.05 - bodyBob;
+
   const shieldSwing =
     -armSwingAngle * 0.4 +
     (isAttacking ? -Math.sin(attackPhase * Math.PI) * 0.25 : 0);

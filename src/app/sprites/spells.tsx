@@ -1239,7 +1239,7 @@ export const SpellSprite: React.FC<{
         }
       }
     },
-    [type, size, animated]
+    [canvasSize, type, size, animated]
   );
 
   useSpriteTicker(animated, 30, renderSpell, canvasRef);

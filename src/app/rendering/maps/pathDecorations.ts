@@ -251,8 +251,7 @@ function drawStuckSword(
   x: number,
   y: number,
   cameraZoom: number,
-  rand: () => number,
-  theme: { path: string[] }
+  rand: () => number
 ): void {
   const h = (8 + rand() * 7) * cameraZoom;
   const tiltX = (rand() - 0.5) * 3 * cameraZoom;
@@ -1617,8 +1616,7 @@ function drawRoadsideDebris(p: PathDecorationParams): void {
         pos.x + (rand() - 0.5) * 8 * cameraZoom,
         pos.y + (rand() - 0.5) * 4 * cameraZoom,
         cameraZoom,
-        rand,
-        theme
+        rand
       );
       continue;
     }

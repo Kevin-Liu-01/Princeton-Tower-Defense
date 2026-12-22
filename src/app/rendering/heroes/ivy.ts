@@ -436,9 +436,8 @@ function drawOrganicBlob(
   bumps: number,
   bumpAmp: number,
   seed: number,
-  rotation?: number
+  rot = 0
 ) {
-  const rot = rotation ?? 0;
   const pts: { x: number; y: number }[] = [];
   for (let i = 0; i < bumps; i++) {
     const a = (i / bumps) * Math.PI * 2;
@@ -3099,54 +3098,6 @@ function drawColossusAttackWave(
 // ╚════════════════════════════════════════════════════════════════════════════╝
 
 // ─── WARDEN HEALING AURA ────────────────────────────────────────────────────
-
-function drawHealingAura(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  s: number,
-  time: number,
-  zoom: number
-) {
-  const isoY = ISO_Y_RATIO;
-  const healRadius = s * 2.8;
-  const pulse = Math.sin(time * 2) * 0.5 + 0.5;
-  const alpha = 0.08 + pulse * 0.07;
-
-  ctx.save();
-  const grad = ctx.createRadialGradient(
-    x,
-    y,
-    healRadius * 0.3,
-    x,
-    y,
-    healRadius
-  );
-  grad.addColorStop(0, `rgba(${P.glow},${alpha * 0.6})`);
-  grad.addColorStop(0.6, `rgba(${P.glow},${alpha * 0.3})`);
-  grad.addColorStop(1, `rgba(${P.glow},0)`);
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.ellipse(x, y, healRadius, healRadius * isoY, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = `rgba(${P.glow},${0.15 + pulse * 0.12})`;
-  ctx.lineWidth = 1.2 * zoom;
-  ctx.setLineDash([6 * zoom, 4 * zoom]);
-  ctx.lineDashOffset = -time * 40;
-  ctx.beginPath();
-  ctx.ellipse(x, y, healRadius, healRadius * isoY, 0, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.strokeStyle = `rgba(${P.glowBright},${0.06 + pulse * 0.06})`;
-  ctx.lineWidth = 0.6 * zoom;
-  ctx.setLineDash([]);
-  const innerR = healRadius * (0.6 + pulse * 0.05);
-  ctx.beginPath();
-  ctx.ellipse(x, y, innerR, innerR * isoY, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
-}
 
 // ─── MAGIC CIRCLE ───────────────────────────────────────────────────────────
 

@@ -1070,6 +1070,11 @@ const LIGHTNING_COLORS: Record<
   },
 };
 
+const noise = (seed: number) => {
+  const v = Math.sin(seed * 127.1 + 311.7) * 43_758.5453;
+  return v - Math.floor(v);
+};
+
 export function drawLightningBolt(
   ctx: CanvasRenderingContext2D,
   x1: number,
@@ -1088,10 +1093,6 @@ export function drawLightningBolt(
   const perpY = dx / dist;
 
   const boltSeed = Math.floor(Date.now() / 50);
-  const noise = (seed: number) => {
-    const v = Math.sin(seed * 127.1 + 311.7) * 43_758.5453;
-    return v - Math.floor(v);
-  };
 
   const segments = Math.max(5, Math.floor(dist / 25));
   const jitter = 18 * zoom * intensity;

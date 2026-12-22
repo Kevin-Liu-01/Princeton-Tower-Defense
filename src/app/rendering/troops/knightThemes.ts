@@ -305,8 +305,6 @@ export function getKnightTheme(
     case "hero_summon": {
       return KNIGHT_THEME_RED;
     }
-    case "station":
-    case "default":
     default: {
       return KNIGHT_THEME_ORANGE;
     }

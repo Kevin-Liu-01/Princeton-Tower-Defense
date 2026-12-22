@@ -681,9 +681,9 @@ export function drawFlyingButtress(
 ): void {
   const dir = face === "left" ? -1 : 1;
   const ox = dir * outwardDist * ISO_COS * s;
-  const oy = outwardDist * ISO_SIN * s * (face === "left" ? -1 : 1);
+
   const bx = wallX + ox;
-  const by = wallBaseY + oy;
+
   const topAnchor = wallTopY + (wallBaseY - wallTopY) * 0.3;
 
   ctx.fillStyle = stoneColor;
@@ -1370,7 +1370,6 @@ export function drawQuoins(
   color: string,
   count: number = 5
 ): void {
-  const iW = Ws * ISO_COS;
   const iD = Ds * ISO_SIN;
   const ft = { x: bx, y: by + 2 * iD };
   ctx.fillStyle = color;

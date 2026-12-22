@@ -1087,47 +1087,6 @@ function drawButtress(
   ctx.fill();
 }
 
-function drawCrackedSurface(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  radius: number,
-  s: number,
-  seed: number
-): void {
-  ctx.strokeStyle = "rgba(25,20,12,0.12)";
-  ctx.lineWidth = 0.3 * s;
-  for (let cr = 0; cr < 5; cr++) {
-    const startA = (cr / 5) * Math.PI * 2 + seed * 0.2;
-    const crx = cx + Math.cos(startA) * radius * 0.2;
-    const cry = cy + Math.sin(startA) * radius * 0.2 * ISO_Y_RATIO;
-    ctx.beginPath();
-    ctx.moveTo(crx, cry);
-    let px = crx;
-    let py = cry;
-    for (let seg = 0; seg < 4; seg++) {
-      const segA =
-        startA + (seg + 1) * 0.4 + Math.sin(seed + cr + seg * 1.7) * 0.5;
-      const segR = radius * (0.15 + seg * 0.12);
-      px = cx + Math.cos(segA) * segR;
-      py = cy + Math.sin(segA) * segR * ISO_Y_RATIO;
-      ctx.lineTo(px, py);
-    }
-    ctx.stroke();
-    // Branch cracks
-    if (cr % 2 === 0) {
-      ctx.beginPath();
-      ctx.moveTo(px, py);
-      const brA = startA + 1.2;
-      ctx.lineTo(
-        px + Math.cos(brA) * radius * 0.15,
-        py + Math.sin(brA) * radius * 0.15 * ISO_Y_RATIO
-      );
-      ctx.stroke();
-    }
-  }
-}
-
 function drawVineCluster(
   ctx: CanvasRenderingContext2D,
   vx: number,
@@ -1245,15 +1204,7 @@ export function renderFortress(p: LandmarkParams): void {
   const seed = seedX * 7.3 + seedY * 11.1;
   const ifVar = variant % 3;
 
-  const {
-    stoneTop,
-    stoneLit,
-    stoneMid,
-    stoneDark,
-    stoneDeep,
-    mossGreen,
-    lichYellow,
-  } = pal;
+  const { stoneTop, stoneLit, stoneMid, stoneDark, stoneDeep, mossGreen } = pal;
 
   // Tiny rubble stones scattered around the perimeter
   const rubble = [
@@ -3624,7 +3575,6 @@ export function renderBoneAltar(p: LandmarkParams): void {
     s,
     time,
     seedX,
-    seedY,
     skipShadow,
     shadowOnly,
     zoom: z = 1,
@@ -3765,7 +3715,7 @@ export function renderBoneAltar(p: LandmarkParams): void {
   clearShadow(ctx);
 
   // --- Green/purple fire engulfing the pile ---
-  drawBonePileFire(ctx, cx, cy, s, time, pulse, seedX);
+  drawBonePileFire(ctx, cx, cy, s, time, pulse);
 
   // --- Embers and floating sparks ---
   drawBonePileEmbers(ctx, cx, cy, s, time, seedX);
@@ -4068,8 +4018,7 @@ function drawBonePileFire(
   cy: number,
   s: number,
   time: number,
-  pulse: number,
-  seedX: number
+  pulse: number
 ): void {
   // Multiple fire columns rising from the bone pile
   const firePoints: {
@@ -4184,7 +4133,6 @@ export function renderSunObelisk(p: LandmarkParams): void {
     screenY: cy,
     s,
     time,
-    seedX,
     skipShadow,
     shadowOnly,
     zoom: z = 1,

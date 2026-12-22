@@ -133,7 +133,7 @@ function drawRegionFrame(
     ctx.fillStyle = p.notch;
     const cx = size / 2;
     const cy = size / 2;
-    const half = size / 2 - pad - 1;
+
     const corners = [
       [pad + 3, pad + 3],
       [size - pad - 3, pad + 3],
@@ -314,6 +314,6 @@ export const RegionIcon: React.FC<{
     ctx.scale(iconScale, iconScale);
     drawRegionIcon(ctx, type);
     ctx.restore();
-  }, [type, size, locked, framed, challenge]);
+  }, [sandbox, type, size, locked, framed, challenge]);
   return <canvas ref={canvasRef} style={{ width: size, height: size }} />;
 };

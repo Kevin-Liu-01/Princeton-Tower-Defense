@@ -2047,8 +2047,7 @@ function drawTriadKeepLandmark(params: ChallengeLandmarkRenderParams): void {
   // Curtain walls connecting turrets to keep
   for (let ti = 0; ti < turretOffsets.length; ti++) {
     const turret = turretOffsets[ti];
-    const ttx = cx + turret.x;
-    const tty = cy + turret.y;
+
     const cwX = cx + turret.x * 0.5;
     const cwY = cy + turret.y * 0.5 + 2 * s;
     const cwW = 5 * s;

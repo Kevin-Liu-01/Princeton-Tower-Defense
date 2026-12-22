@@ -1,7 +1,5 @@
 import {
   TILE_SIZE,
-  TOWER_COLORS,
-  ISO_ANGLE,
   ISO_PRISM_W_FACTOR,
   ISO_PRISM_D_FACTOR,
   ISO_Y_RATIO,
@@ -11,15 +9,6 @@ import {
 import { MASTERWORKS } from "../../constants/masterworkGeometry";
 import type { Tower, Position } from "../../types";
 import { gridToWorld, lightenColor, darkenColor } from "../../utils";
-import {
-  generateIsoHexVertices,
-  computeHexSideNormals,
-  sortSidesByDepth,
-  drawHexCap,
-  drawHexBand,
-  scaleVerts,
-} from "../helpers";
-import type { IsoOffFn, Pt } from "../helpers";
 import { drawIsoFlushSlit } from "../isoFlush";
 import { setShadowBlur, clearShadow } from "../performance";
 
@@ -118,6 +107,15 @@ export function drawIsometricPrism(
   ctx.stroke();
 }
 
+const lp = (
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+  t: number
+) => ({
+  x: a.x + (b.x - a.x) * t,
+  y: a.y + (b.y - a.y) * t,
+});
+
 export function drawIsoOctPrism(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -140,15 +138,6 @@ export function drawIsoOctPrism(
   const right = { x: cx + hw, y: cy };
   const front = { x: cx, y: cy + hd };
   const left = { x: cx - hw, y: cy };
-
-  const lp = (
-    a: { x: number; y: number },
-    b: { x: number; y: number },
-    t: number
-  ) => ({
-    x: a.x + (b.x - a.x) * t,
-    y: a.y + (b.y - a.y) * t,
-  });
 
   const p = [
     lp(left, back, 1 - c),
@@ -985,6 +974,13 @@ export function drawWarningLight(
 }
 
 // Draw 3D isometric ammo box that rotates with cannon turret
+const olive = (lit: number) => {
+  const r = Math.floor(38 + lit * 32);
+  const g = Math.floor(44 + lit * 38);
+  const b = Math.floor(26 + lit * 22);
+  return `rgb(${r},${g},${b})`;
+};
+
 export function draw3DAmmoBox(
   ctx: CanvasRenderingContext2D,
   centerX: number,
@@ -1054,13 +1050,6 @@ export function draw3DAmmoBox(
   const backLit = 0.4 + Math.max(0, -fwdY) * 0.6;
   const leftLit = 0.4 + Math.max(0, perpY) * 0.6;
   const rightLit = 0.4 + Math.max(0, -perpY) * 0.6;
-
-  const olive = (lit: number) => {
-    const r = Math.floor(38 + lit * 32);
-    const g = Math.floor(44 + lit * 38);
-    const b = Math.floor(26 + lit * 22);
-    return `rgb(${r},${g},${b})`;
-  };
 
   interface Face {
     corners: number[];
@@ -1290,7 +1279,6 @@ export function draw3DArmorShield(
   const faceDot = sinR;
   // How much we see the face vs the edge
   const faceVis = Math.max(0.15, (faceDot + 1) * 0.5);
-  const edgeVis = 1 - faceVis;
 
   // Lightness from iso lighting (upper-left light source)
   const lightness = 0.4 + cosR * 0.15 + Math.max(0, sinR) * 0.2;
@@ -1416,7 +1404,7 @@ export function draw3DArmorShield(
     } else {
       hashValue = Math.abs(
         [...String(towerId)].reduce((a, b) => {
-          a = (a << 5) - a + b.codePointAt(0)!;
+          a = (a << 5) - a + (b.codePointAt(0) ?? 0);
           return a & a;
         }, 0)
       );
@@ -1784,7 +1772,7 @@ export function drawFuelFeedingTube(
   for (let i = 0; i < 4; i++) {
     const t = (i + 0.5) / 4;
     const idx = Math.min(N, Math.floor(t * N));
-    const cp = centers[idx];
+
     const up = upperEdge[idx];
     const lo = lowerEdge[idx];
     const ca = getBezierTangent(t);
