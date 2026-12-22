@@ -135,6 +135,7 @@ export const MobileCampaignBar = memo(function MobileCampaignBar({
 
             return (
               <button
+                type="button"
                 key={region}
                 onClick={() => {
                   if (targetLevel) {

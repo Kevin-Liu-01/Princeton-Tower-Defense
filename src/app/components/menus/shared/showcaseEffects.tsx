@@ -11,19 +11,26 @@ export function FloatingParticles({
   color,
   count = 6,
 }: FloatingParticlesProps) {
+  const particles = React.useMemo(
+    () =>
+      Array.from({ length: count }, (_, index) => ({
+        left: `${15 + (index * 70) / count}%`,
+        bottom: `${10 + (index % 3) * 15}%`,
+        animationDelay: `${index * 0.5}s`,
+        animationDuration: `${2.5 + (index % 3) * 0.5}s`,
+      })),
+    [count]
+  );
   return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden">
-      {Array.from({ length: count }).map((_, index) => (
+      {particles.map((particle) => (
         <div
-          key={index}
+          key={particle.left}
           className="absolute w-1 h-1 rounded-full animate-float-particle"
           style={{
-            animationDelay: `${index * 0.5}s`,
-            animationDuration: `${2.5 + (index % 3) * 0.5}s`,
+            ...particle,
             background: color,
-            bottom: `${10 + (index % 3) * 15}%`,
             boxShadow: `0 0 6px ${color}`,
-            left: `${15 + (index * 70) / count}%`,
           }}
         />
       ))}

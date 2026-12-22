@@ -23,7 +23,6 @@ import {
   OVERLAY,
   PANEL,
   panelGradient,
-  ORNAMENT,
 } from "../../ui/system/theme";
 import type { CodexTabId } from "../CodexModal";
 import { NavMoreDropdown } from "../NavMoreDropdown";
@@ -199,6 +198,7 @@ export function WorldMapTopBar({
               />
 
               <button
+                type="button"
                 aria-label="Codex"
                 onClick={() => onOpenCodex("towers")}
                 className="relative z-10 flex items-center gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 transition-all duration-200 hover:bg-amber-600/15 hover:shadow-[inset_0_0_12px_rgba(180,140,60,0.12)]"
@@ -218,6 +218,7 @@ export function WorldMapTopBar({
               />
 
               <button
+                type="button"
                 aria-label="Creator"
                 onClick={onOpenCreator}
                 className="relative z-10 flex items-center gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 transition-all duration-200 hover:bg-amber-600/15 hover:shadow-[inset_0_0_12px_rgba(180,140,60,0.12)]"
@@ -234,6 +235,7 @@ export function WorldMapTopBar({
               />
 
               <button
+                type="button"
                 aria-label="Settings"
                 onClick={onOpenSettings}
                 className="relative z-10 flex items-center gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 transition-all duration-200 hover:bg-amber-600/15 hover:shadow-[inset_0_0_12px_rgba(180,140,60,0.12)]"
@@ -248,6 +250,7 @@ export function WorldMapTopBar({
 
           <div className="flex items-center gap-2 sm:gap-2.5">
             <button
+              type="button"
               onClick={onToggleFullscreen}
               className="hidden sm:flex relative items-center px-3 py-2 rounded-xl transition-all duration-150 hover:bg-amber-600/15"
               style={{
@@ -280,6 +283,7 @@ export function WorldMapTopBar({
                 style={{ border: `1px solid ${GOLD.innerBorder08}` }}
               />
               <button
+                type="button"
                 onClick={onPreviousLevel}
                 className="relative z-10 px-3 py-2 flex items-center transition-colors duration-150 hover:bg-amber-700/20"
               >
@@ -290,6 +294,7 @@ export function WorldMapTopBar({
                 style={{ background: "rgba(180,140,60,0.2)" }}
               />
               <button
+                type="button"
                 onClick={onNextLevel}
                 className="relative z-10 px-3 py-2 flex items-center transition-colors duration-150 hover:bg-amber-700/20"
               >

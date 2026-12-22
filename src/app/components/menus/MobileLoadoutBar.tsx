@@ -200,6 +200,7 @@ function HeroCircleButton({
       </svg>
 
       <button
+        type="button"
         onClick={onClick}
         className="absolute inset-0 rounded-full flex items-center justify-center transition-all active:scale-95"
         style={{
@@ -264,6 +265,7 @@ function SpellCircleButton({
       </svg>
 
       <button
+        type="button"
         onClick={onClick}
         className="absolute inset-0 rounded-full flex items-center justify-center transition-all active:scale-95"
         style={{
@@ -342,6 +344,7 @@ function UpgradeCircleButton({
       </svg>
 
       <button
+        type="button"
         onClick={onClick}
         className="absolute inset-0 rounded-full flex items-center justify-center transition-all active:scale-95"
         style={{
@@ -405,6 +408,7 @@ function HeroSelectionContent({
 
         return (
           <button
+            type="button"
             key={heroType}
             onClick={() => setSelectedHero(heroType)}
             className="w-full rounded-xl p-2.5 flex items-center gap-3 transition-all active:scale-[0.98]"
@@ -454,7 +458,7 @@ function HeroSelectionContent({
               >
                 {HERO_STAT_CONFIG.map((cfg, idx) => (
                   <div
-                    key={idx}
+                    key={cfg.iconClass}
                     className="flex-1 flex items-center justify-center gap-0.5 py-0.5"
                     style={{
                       background: cfg.bg,
@@ -558,6 +562,7 @@ function SpellSelectionContent({
 
         return (
           <button
+            type="button"
             key={spellType}
             onClick={() => toggleSpell(spellType)}
             className="w-full rounded-xl p-2.5 transition-all active:scale-[0.98] text-left"
@@ -666,7 +671,7 @@ function SpellSelectionContent({
               {/* Spell-specific stats */}
               {stats.map((stat, idx) => (
                 <div
-                  key={idx}
+                  key={stat.iconClass}
                   className="flex-1 flex items-center justify-center gap-0.5 py-1"
                   style={{
                     background: stat.bg,

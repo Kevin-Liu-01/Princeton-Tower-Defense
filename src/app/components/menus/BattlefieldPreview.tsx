@@ -12,11 +12,10 @@ import {
   panelGradient,
 } from "../ui/system/theme";
 
-const BattlefieldPreviewCanvas = lazy(() =>
-  import("./BattlefieldPreviewCanvas").then((m) => ({
-    default: m.BattlefieldPreviewCanvas,
-  }))
-);
+const BattlefieldPreviewCanvas = lazy(async () => {
+  const mod = await import("./BattlefieldPreviewCanvas");
+  return { default: mod.BattlefieldPreviewCanvas };
+});
 
 const SLIDESHOW_IMAGES = [
   "/images/new/gameplay_grounds.png",
@@ -111,6 +110,7 @@ export const BattlefieldPreview: React.FC<{
             />
 
             <button
+              type="button"
               onClick={onSelectFarthestLevel}
               className="size-14 sm:size-24 rounded-full flex items-center justify-center mb-2 sm:mb-4 backdrop-blur-sm hover:scale-110 transition-all cursor-pointer active:scale-95 group relative"
               style={{
@@ -204,6 +204,7 @@ export const BattlefieldPreview: React.FC<{
 
         {/* Easter egg: toggle live canvas animation */}
         <button
+          type="button"
           onClick={() => setShowCanvasAnimation((v) => !v)}
           className="absolute bottom-2 right-2 z-30 p-1.5 rounded-md transition-all hover:scale-110 opacity-20 hover:opacity-80"
           style={{

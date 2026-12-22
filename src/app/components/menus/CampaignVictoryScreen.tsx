@@ -539,6 +539,7 @@ function ShareButtons({
 
       {/* Copy Link */}
       <button
+        type="button"
         onClick={handleCopyLink}
         className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all hover:scale-105"
         style={{
@@ -555,6 +556,7 @@ function ShareButtons({
       {/* Native share (mobile) */}
       {typeof navigator !== "undefined" && "share" in navigator && (
         <button
+          type="button"
           onClick={handleNativeShare}
           className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all hover:scale-105"
           style={{
@@ -802,11 +804,11 @@ export function CampaignVictoryScreen({
 
                 <div className="flex items-center justify-center gap-3 mt-3">
                   <div className="flex items-center gap-1">
-                    {[...Array(3)].map((_, i) => {
-                      const filled = totalStars >= totalLevels * (i + 1);
+                    {[1, 2, 3].map((threshold) => {
+                      const filled = totalStars >= totalLevels * threshold;
                       return (
                         <Star
-                          key={i}
+                          key={threshold}
                           size={28}
                           className={
                             filled
@@ -1084,6 +1086,7 @@ export function CampaignVictoryScreen({
           <AnimatedSection delay={baseDelay + SECTION_DELAY_MS * 6}>
             <div className="flex justify-center pb-6">
               <button
+                type="button"
                 onClick={resetGame}
                 className="group relative px-8 py-3 rounded-xl font-bold tracking-[0.2em] uppercase text-sm transition-all duration-200 hover:scale-105 hover:brightness-110"
                 style={{

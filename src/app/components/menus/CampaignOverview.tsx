@@ -10,7 +10,6 @@ import {
   Map,
   Crown,
   Eye,
-  Sparkles,
 } from "lucide-react";
 import Image from "next/image";
 import React, { memo, useMemo } from "react";
@@ -347,6 +346,8 @@ export const CampaignOverview = memo(function CampaignOverview({
     () => findLastPlayedLevel(levelStats),
     [levelStats]
   );
+  const recommendedPreview = recommended && getPreviewImage(recommended.id);
+  const lastPlayedPreview = lastPlayed && getPreviewImage(lastPlayed.id);
   const lastPlayedLevel = lastPlayed
     ? WORLD_LEVELS.find((l) => l.id === lastPlayed.id)
     : null;
@@ -430,6 +431,7 @@ export const CampaignOverview = memo(function CampaignOverview({
           </h2>
           {onTogglePreview && (
             <button
+              type="button"
               onClick={onTogglePreview}
               className="ml-auto p-1.5 rounded-lg transition-all hover:scale-110 hover:brightness-125"
               style={{
@@ -570,6 +572,7 @@ export const CampaignOverview = memo(function CampaignOverview({
       ) : recommended ? (
         <div className="flex-shrink-0 px-3.5 pt-2.5 pb-1">
           <button
+            type="button"
             onClick={() => onSelectLevel(recommended.id)}
             className="w-full group relative rounded-xl overflow-hidden transition-all duration-200 hover:scale-[1.02] hover:brightness-110 active:scale-[0.99] animate-wm-cta-glow"
             style={{
@@ -577,9 +580,9 @@ export const CampaignOverview = memo(function CampaignOverview({
               border: `2px solid ${GOLD.accentBorder40}`,
             }}
           >
-            {getPreviewImage(recommended.id) && (
+            {recommendedPreview && (
               <MapPreviewBg
-                src={getPreviewImage(recommended.id)!}
+                src={recommendedPreview}
                 fadeColor="rgba(140,95,15,0.95)"
               />
             )}
@@ -634,10 +637,7 @@ export const CampaignOverview = memo(function CampaignOverview({
 
         <div className="space-y-2">
           {regionData.map(
-            (
-              { region, stars, maxStars: rMax, completed, total, targetLevel },
-              idx
-            ) => {
+            ({ region, stars, maxStars: rMax, targetLevel }, idx) => {
               const meta = REGION_META[region];
               const pct = rMax > 0 ? (stars / rMax) * 100 : 0;
               const isFullyComplete = stars === rMax && rMax > 0;
@@ -646,6 +646,7 @@ export const CampaignOverview = memo(function CampaignOverview({
                 : undefined;
               return (
                 <button
+                  type="button"
                   key={region}
                   onClick={() => {
                     if (targetLevel) {
@@ -736,6 +737,7 @@ export const CampaignOverview = memo(function CampaignOverview({
               <SectionDivider label="Recent" />
             </div>
             <button
+              type="button"
               onClick={() => onSelectLevel(lastPlayed.id)}
               className="w-full text-left rounded-xl overflow-hidden transition-all hover:brightness-110 hover:scale-[1.01] active:scale-[0.99] relative"
               style={{
@@ -744,9 +746,9 @@ export const CampaignOverview = memo(function CampaignOverview({
                 boxShadow: `inset 0 0 10px ${GOLD.glow04}`,
               }}
             >
-              {getPreviewImage(lastPlayed.id) && (
+              {lastPlayedPreview && (
                 <MapPreviewBg
-                  src={getPreviewImage(lastPlayed.id)!}
+                  src={lastPlayedPreview}
                   fadeColor={PANEL.bgWarmLight}
                 />
               )}

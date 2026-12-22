@@ -84,7 +84,6 @@ import {
   groupEnemiesByCategory,
   hasRegionalVariants,
   getRegionalVariantThemes,
-  getThemeLabel,
   TOWER_CATEGORIES,
   TOWER_TAGS,
   TOWER_QUICK_SUMMARY,
@@ -876,6 +875,42 @@ interface CodexModalProps {
   defaultTab?: CodexTabId;
 }
 
+const getThreatLevel = (hp: number, isBoss?: boolean, cat?: EnemyCategory) => {
+  if (cat === "region_boss") {
+    return {
+      color: "red",
+      icon: <Crown size={12} />,
+      level: "Region Boss",
+    };
+  }
+  if (isBoss || hp >= 1000) {
+    return {
+      color: "purple",
+      icon: <Crown size={12} />,
+      level: "Boss",
+    };
+  }
+  if (hp >= 500) {
+    return {
+      color: "orange",
+      icon: <Star size={12} />,
+      level: "Elite",
+    };
+  }
+  if (hp >= 200) {
+    return {
+      color: "yellow",
+      icon: <Skull size={12} />,
+      level: "Standard",
+    };
+  }
+  return {
+    color: "green",
+    icon: <Skull size={12} />,
+    level: "Minion",
+  };
+};
+
 export const CodexModal: React.FC<CodexModalProps> = ({
   onClose,
   defaultTab,
@@ -903,7 +938,6 @@ export const CodexModal: React.FC<CodexModalProps> = ({
   const enemyTypes = Object.keys(ENEMY_DATA) as (keyof typeof ENEMY_DATA)[];
   const spellTypes = Object.keys(SPELL_DATA) as SpellType[];
 
-  const enemyScrollRef = useRef<HTMLDivElement>(null);
   const categorySectionRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const setCategoryRef = useCallback(
     (category: string, el: HTMLDivElement | null) => {
@@ -977,30 +1011,6 @@ export const CodexModal: React.FC<CodexModalProps> = ({
   const levelsWithSpecialStructures = levelEntries.filter(
     ([, level]) => level.specialTower || (level.specialTowers || []).length > 0
   ).length;
-  const mostCommonSpecialTowerType =
-    specialTowerTypesInUse.length > 0
-      ? specialTowerTypesInUse.reduce((best, current) =>
-          (specialTowerInstanceCounts.get(current) ?? 0) >
-          (specialTowerInstanceCounts.get(best) ?? 0)
-            ? current
-            : best
-        )
-      : null;
-  const averageSpecialTowersPerSpecialMap =
-    levelsWithSpecialStructures > 0
-      ? totalSpecialTowerInstances / levelsWithSpecialStructures
-      : 0;
-  const mostCommonHazardType =
-    hazardTypesInUse.length > 0
-      ? hazardTypesInUse.reduce((best, current) =>
-          (hazardZoneCounts.get(current) ?? 0) >
-          (hazardZoneCounts.get(best) ?? 0)
-            ? current
-            : best
-        )
-      : null;
-  const averageHazardsPerHazardMap =
-    levelsWithHazards > 0 ? totalHazardZones / levelsWithHazards : 0;
 
   const formatKeyLabel = (value: string) =>
     LEVEL_DATA[value]?.name ||
@@ -1013,69 +1023,6 @@ export const CodexModal: React.FC<CodexModalProps> = ({
     .toSorted((a, b) => a.cost - b.cost);
   const cheapestTower = towersByCost[0];
   const priciestTower = towersByCost.at(-1);
-  const averageTowerCost =
-    towersByCost.length > 0
-      ? towersByCost.reduce((sum, tower) => sum + tower.cost, 0) /
-        towersByCost.length
-      : 0;
-  const level4UpgradeCosts = towerTypes.map((type) => ({
-    cost: TOWER_STATS[type]?.level4Cost ?? 0,
-    type,
-  }));
-  const priciestLevel4Upgrade =
-    level4UpgradeCosts.length > 0
-      ? level4UpgradeCosts.reduce((best, current) =>
-          current.cost > best.cost ? current : best
-        )
-      : null;
-  const supportTowerCount = towerTypes.filter((type) => {
-    const stats = calculateTowerStats(type, 1, undefined, 1, 1);
-    return (
-      stats.damage <= 0 ||
-      Boolean(stats.income && stats.income > 0) ||
-      Boolean(stats.slowAmount && stats.slowAmount > 0)
-    );
-  }).length;
-  const damageTowerCount = towerTypes.filter((type) => {
-    const stats = calculateTowerStats(type, 1, undefined, 1, 1);
-    return stats.damage > 0;
-  }).length;
-
-  const heroCooldownEntries = heroTypes.map((type) => ({
-    cooldown: HERO_ABILITY_COOLDOWNS[type] ?? 0,
-    type,
-  }));
-  const averageHeroHp =
-    heroTypes.length > 0
-      ? heroTypes.reduce((sum, type) => sum + HERO_DATA[type].hp, 0) /
-        heroTypes.length
-      : 0;
-  const averageHeroCooldown =
-    heroCooldownEntries.length > 0
-      ? heroCooldownEntries.reduce((sum, hero) => sum + hero.cooldown, 0) /
-        heroCooldownEntries.length
-      : 0;
-  const shortestHeroCooldown =
-    heroCooldownEntries.length > 0
-      ? heroCooldownEntries.reduce((best, current) =>
-          current.cooldown < best.cooldown ? current : best
-        )
-      : null;
-  const highestHpHero =
-    heroTypes.length > 0
-      ? heroTypes.reduce((best, current) =>
-          HERO_DATA[current].hp > HERO_DATA[best].hp ? current : best
-        )
-      : null;
-  const longestRangeHero =
-    heroTypes.length > 0
-      ? heroTypes.reduce((best, current) =>
-          HERO_DATA[current].range > HERO_DATA[best].range ? current : best
-        )
-      : null;
-  const rangedHeroCount = heroTypes.filter(
-    (type) => HERO_DATA[type].range >= 170
-  ).length;
 
   // ── Stat bar scaling maximums (derived from actual game data) ──
   const heroMaxHp = Math.max(...heroTypes.map((t) => HERO_DATA[t].hp), 1);
@@ -1163,35 +1110,6 @@ export const CodexModal: React.FC<CodexModalProps> = ({
     1
   );
 
-  const spellEntries = spellTypes.map((type) => ({
-    cooldown: SPELL_DATA[type].cooldown,
-    cost: SPELL_DATA[type].cost,
-    type,
-  }));
-  const freeSpellCount = spellEntries.filter(
-    (spell) => spell.cost === 0
-  ).length;
-  const averageSpellCooldown =
-    spellEntries.length > 0
-      ? spellEntries.reduce((sum, spell) => sum + spell.cooldown, 0) /
-        spellEntries.length
-      : 0;
-  const priciestSpell =
-    spellEntries.length > 0
-      ? spellEntries.reduce((best, current) =>
-          current.cost > best.cost ? current : best
-        )
-      : null;
-  const averageSpellCost =
-    spellEntries.length > 0
-      ? spellEntries.reduce((sum, spell) => sum + spell.cost, 0) /
-        spellEntries.length
-      : 0;
-  const controlSpellCount = spellTypes.filter(
-    (type) =>
-      type === "freeze" || type === "hex_ward" || type === "reinforcements"
-  ).length;
-
   const rangedEnemyCount = enemyTypes.filter((type) => {
     const enemy = ENEMY_DATA[type];
     return enemy.category === "ranged" || enemy.traits?.includes("ranged");
@@ -1221,13 +1139,6 @@ export const CodexModal: React.FC<CodexModalProps> = ({
           return currentCost > bestCost ? current : best;
         })
       : null;
-  const averageEnemyLeakCost =
-    enemyTypes.length > 0
-      ? enemyTypes.reduce(
-          (sum, type) => sum + (ENEMY_DATA[type].liveCost ?? 1),
-          0
-        ) / enemyTypes.length
-      : 0;
 
   const mapPathEntries = Object.entries(MAP_PATHS);
   const averagePathNodes =
@@ -1599,6 +1510,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
               </span>
             </div>
             <button
+              type="button"
               onClick={onClose}
               className="p-2 rounded-lg transition-all hover:scale-110"
               style={{
@@ -1669,6 +1581,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
               },
             ].map((tab) => (
               <button
+                type="button"
                 key={tab.id}
                 onClick={() => {
                   setActiveTab(tab.id as typeof activeTab);
@@ -1801,6 +1714,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
 
                     return (
                       <button
+                        type="button"
                         key={type}
                         onClick={() => setSelectedTower(type)}
                         className="rounded-xl hover:scale-[1.02] text-left group transition-all overflow-hidden relative h-full flex flex-col"
@@ -1941,9 +1855,9 @@ export const CodexModal: React.FC<CodexModalProps> = ({
 
                                 <div className="rounded-lg bg-stone-950/40 border border-stone-700/25 p-2.5 mb-3 flex-1">
                                   <div className="space-y-2">
-                                    {cardRows.map((row, i) => (
+                                    {cardRows.map((row) => (
                                       <StatBar
-                                        key={i}
+                                        key={row.label}
                                         value={row.value}
                                         max={row.max}
                                         color={row.color}
@@ -2329,6 +2243,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                 return (
                   <div>
                     <button
+                      type="button"
                       onClick={() => setSelectedTower(null)}
                       className="flex items-center gap-2 text-amber-300 hover:text-amber-100 mb-4 transition-all font-medium px-3 py-1.5 rounded-lg"
                       style={{
@@ -2735,13 +2650,15 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                                           </div>
                                           <div className="flex items-center gap-1.5">
                                             <div className="flex">
-                                              {[...Array(level)].map((_, i) => (
-                                                <Star
-                                                  key={i}
-                                                  size={12}
-                                                  className="text-yellow-400 fill-yellow-400"
-                                                />
-                                              ))}
+                                              {[1, 2, 3, 4, 5]
+                                                .slice(0, level)
+                                                .map((rank) => (
+                                                  <Star
+                                                    key={rank}
+                                                    size={12}
+                                                    className="text-yellow-400 fill-yellow-400"
+                                                  />
+                                                ))}
                                             </div>
                                             <span className="font-bold text-sm text-amber-300">
                                               Lvl {level}
@@ -2815,9 +2732,9 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                                           <div>
                                             <div className="flex items-center gap-1.5 mb-0.5">
                                               <div className="flex">
-                                                {[...Array(4)].map((_, i) => (
+                                                {[1, 2, 3, 4].map((rank) => (
                                                   <Star
-                                                    key={i}
+                                                    key={rank}
                                                     size={10}
                                                     className="text-yellow-400 fill-yellow-400"
                                                   />
@@ -3340,6 +3257,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
 
                     return (
                       <button
+                        type="button"
                         key={type}
                         onClick={() => setSelectedHeroDetail(type)}
                         className="rounded-xl hover:scale-[1.02] text-left group transition-all overflow-hidden relative"
@@ -3717,6 +3635,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                 return (
                   <div>
                     <button
+                      type="button"
                       onClick={() => setSelectedHeroDetail(null)}
                       className="flex items-center gap-2 text-amber-300 hover:text-amber-100 mb-4 transition-all font-medium px-3 py-1.5 rounded-lg"
                       style={{
@@ -3864,8 +3783,11 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                               <Info size={10} /> Ability Details
                             </div>
                             <ul className="text-sm text-purple-300 space-y-1.5">
-                              {info.abilityDetails.map((detail, i) => (
-                                <li key={i} className="flex items-start gap-2">
+                              {info.abilityDetails.map((detail) => (
+                                <li
+                                  key={detail}
+                                  className="flex items-start gap-2"
+                                >
                                   <span className="text-purple-400 mt-0.5">
                                     •
                                   </span>
@@ -3884,8 +3806,8 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                             <TrendingUp size={16} /> Strengths
                           </h4>
                           <ul className="text-sm text-green-200/80 space-y-1.5">
-                            {info.strengths.map((s, i) => (
-                              <li key={i} className="flex items-center gap-2">
+                            {info.strengths.map((s) => (
+                              <li key={s} className="flex items-center gap-2">
                                 <span className="text-green-400">✓</span> {s}
                               </li>
                             ))}
@@ -3896,8 +3818,8 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                             <CircleOff size={16} /> Weaknesses
                           </h4>
                           <ul className="text-sm text-red-200/80 space-y-1.5">
-                            {info.weaknesses.map((w, i) => (
-                              <li key={i} className="flex items-center gap-2">
+                            {info.weaknesses.map((w) => (
+                              <li key={w} className="flex items-center gap-2">
                                 <span className="text-red-400">✗</span> {w}
                               </li>
                             ))}
@@ -3928,8 +3850,8 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                             <Sparkles size={10} /> Synergies
                           </div>
                           <ul className="text-sm text-amber-200/80 space-y-1">
-                            {info.synergies.map((s, i) => (
-                              <li key={i} className="flex items-center gap-2">
+                            {info.synergies.map((s) => (
+                              <li key={s} className="flex items-center gap-2">
                                 <span className="text-amber-400">★</span> {s}
                               </li>
                             ))}
@@ -4239,6 +4161,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                                         />
                                       </FramedCodexSprite>
                                       <button
+                                        type="button"
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           setTroopVariantPreview((prev) => ({
@@ -4264,6 +4187,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                                         {gearIcon}
                                       </button>
                                       <button
+                                        type="button"
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           setTroopColorPreview((prev) => ({
@@ -4388,6 +4312,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                     >
                       <div className="pointer-events-auto relative">
                         <button
+                          type="button"
                           onClick={() => setCategoryNavOpen((prev) => !prev)}
                           className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold uppercase tracking-wider transition-all hover:brightness-125 active:scale-95"
                           style={{
@@ -4403,7 +4328,9 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                         </button>
                         {categoryNavOpen && (
                           <>
-                            <div
+                            <button
+                              type="button"
+                              aria-label="Close categories"
                               className="fixed inset-0 z-40"
                               onClick={() => setCategoryNavOpen(false)}
                             />
@@ -4424,6 +4351,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                                 const accent = ENEMY_CATEGORY_ACCENTS[cat];
                                 return (
                                   <button
+                                    type="button"
                                     key={cat}
                                     onClick={() => {
                                       scrollToCategory(cat);
@@ -4670,45 +4598,6 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                                   1
                                 );
 
-                                const getThreatLevel = (
-                                  hp: number,
-                                  isBoss?: boolean,
-                                  cat?: EnemyCategory
-                                ) => {
-                                  if (cat === "region_boss") {
-                                    return {
-                                      color: "red",
-                                      icon: <Crown size={12} />,
-                                      level: "Region Boss",
-                                    };
-                                  }
-                                  if (isBoss || hp >= 1000) {
-                                    return {
-                                      color: "purple",
-                                      icon: <Crown size={12} />,
-                                      level: "Boss",
-                                    };
-                                  }
-                                  if (hp >= 500) {
-                                    return {
-                                      color: "orange",
-                                      icon: <Star size={12} />,
-                                      level: "Elite",
-                                    };
-                                  }
-                                  if (hp >= 200) {
-                                    return {
-                                      color: "yellow",
-                                      icon: <Skull size={12} />,
-                                      level: "Standard",
-                                    };
-                                  }
-                                  return {
-                                    color: "green",
-                                    icon: <Skull size={12} />,
-                                    level: "Minion",
-                                  };
-                                };
                                 const threat = getThreatLevel(
                                   enemy.hp,
                                   enemy.isBoss,
@@ -4858,6 +4747,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                                               </FramedCodexSprite>
                                               {hasVariants && (
                                                 <button
+                                                  type="button"
                                                   onClick={(e) => {
                                                     e.stopPropagation();
                                                     const curIdx =
@@ -5115,12 +5005,12 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                                             Traits
                                           </div>
                                           <div className="flex flex-wrap gap-1.5">
-                                            {traits.map((trait, i) => {
+                                            {traits.map((trait) => {
                                               const traitInfo =
                                                 getTraitInfo(trait);
                                               return (
                                                 <span
-                                                  key={i}
+                                                  key={trait}
                                                   className={`text-[10px] px-2 py-0.5 bg-stone-800/60 rounded-md border border-stone-700/50 flex items-center gap-1 ${traitInfo.color}`}
                                                   title={traitInfo.desc}
                                                 >
@@ -5140,12 +5030,12 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                                             <Zap size={10} /> Abilities
                                           </div>
                                           <div className="space-y-1.5 max-h-32 overflow-y-auto">
-                                            {abilities.map((ability, i) => {
+                                            {abilities.map((ability) => {
                                               const abilityInfo =
                                                 getAbilityInfo(ability.type);
                                               return (
                                                 <div
-                                                  key={i}
+                                                  key={ability.type}
                                                   className={`p-1.5 rounded border ${abilityInfo.bgColor}`}
                                                 >
                                                   <div className="flex items-center gap-1.5 mb-0.5">
@@ -5392,9 +5282,9 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                             return (
                               <>
                                 <div className="grid grid-cols-3 gap-2 mb-4">
-                                  {info.stats.map((stat, i) => (
+                                  {info.stats.map((stat) => (
                                     <div
-                                      key={i}
+                                      key={stat.label}
                                       className={`rounded-lg p-2.5 text-center border ${scc.statBg} ${scc.statBorder}`}
                                     >
                                       <div
@@ -5419,9 +5309,9 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                                     <Info size={10} /> Details
                                   </div>
                                   <ul className="text-xs text-stone-300 space-y-1.5">
-                                    {info.details.map((detail, i) => (
+                                    {info.details.map((detail) => (
                                       <li
-                                        key={i}
+                                        key={detail}
                                         className="flex items-start gap-2"
                                       >
                                         <span className={`mt-0.5 ${scc.text}`}>

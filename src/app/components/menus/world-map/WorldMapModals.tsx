@@ -15,18 +15,22 @@ import type {
 } from "../../../customLevels/types";
 import type { CodexTabId } from "../CodexModal";
 
-const CreatorModal = dynamic(() =>
-  import("../../creator/CreatorModal").then((module) => module.CreatorModal)
-);
-const CodexModal = dynamic(() =>
-  import("../CodexModal").then((module) => module.CodexModal)
-);
-const CreditsModal = dynamic(() =>
-  import("../CreditsModal").then((module) => module.CreditsModal)
-);
-const SettingsModal = dynamic(() =>
-  import("../SettingsModal").then((module) => module.SettingsModal)
-);
+const CreatorModal = dynamic(async () => {
+  const mod = await import("../../creator/CreatorModal");
+  return mod.CreatorModal;
+});
+const CodexModal = dynamic(async () => {
+  const mod = await import("../CodexModal");
+  return mod.CodexModal;
+});
+const CreditsModal = dynamic(async () => {
+  const mod = await import("../CreditsModal");
+  return mod.CreditsModal;
+});
+const SettingsModal = dynamic(async () => {
+  const mod = await import("../SettingsModal");
+  return mod.SettingsModal;
+});
 
 interface SettingsState {
   settings: GameSettings;

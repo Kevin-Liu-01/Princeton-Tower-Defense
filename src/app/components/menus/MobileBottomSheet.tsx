@@ -74,7 +74,9 @@ export const MobileBottomSheet: React.FC<MobileBottomSheetProps> = ({
       }}
     >
       {/* Backdrop */}
-      <div
+      <button
+        type="button"
+        aria-label="Close panel"
         onClick={handleClose}
         style={{
           WebkitBackdropFilter: "blur(4px)",
@@ -158,6 +160,7 @@ export const MobileBottomSheet: React.FC<MobileBottomSheetProps> = ({
             </span>
           </div>
           <button
+            type="button"
             onClick={handleClose}
             style={{
               alignItems: "center",

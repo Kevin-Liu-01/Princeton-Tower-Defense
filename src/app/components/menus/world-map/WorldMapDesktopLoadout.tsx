@@ -108,7 +108,7 @@ const COMPACT_ACTIONS: {
 ];
 
 const EXPANDED_ACTIONS = COMPACT_ACTIONS.filter(
-  (action) => action.tab !== null
+  (action): action is typeof action & { tab: CodexTabId } => action.tab !== null
 );
 
 function QuickActionButton({
@@ -132,6 +132,7 @@ function QuickActionButton({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       className={`relative group flex items-center justify-center w-8 h-8 rounded-full transition-all duration-200 hover:scale-115 hover:brightness-130 ${showTooltip ? "" : ""}`}
       style={{
@@ -265,6 +266,7 @@ export function WorldMapDesktopLoadout({
               />
 
               <button
+                type="button"
                 onClick={() => setLoadoutCompact(false)}
                 className="absolute bottom-0 right-0 flex-shrink-0 self-center p-1 pr-2 pb-2 rounded-tl-2xl flex items-center justify-center transition-all duration-200 hover:scale-110 hover:brightness-125"
                 style={{
@@ -286,7 +288,7 @@ export function WorldMapDesktopLoadout({
                     <QuickActionButton
                       key={item.label}
                       {...item}
-                      onClick={() => onOpenCodex(item.tab!)}
+                      onClick={() => onOpenCodex(item.tab)}
                       showTooltip
                     />
                   ))}
@@ -329,6 +331,7 @@ export function WorldMapDesktopLoadout({
 
               <div className="flex flex-col items-center justify-center flex-shrink-0">
                 <button
+                  type="button"
                   onClick={() => setLoadoutCompact(true)}
                   className="absolute bottom-0 right-0 flex-shrink-0 self-center p-1 pr-2 pb-2 rounded-tl-2xl flex items-center justify-center transition-all duration-200 hover:scale-110 hover:brightness-125"
                   style={{

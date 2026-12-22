@@ -65,6 +65,7 @@ export function ShareLevelButton({
 
   return (
     <button
+      type="button"
       onClick={handleShare}
       className={`p-1.5 rounded-lg transition-all hover:scale-110 shrink-0 ${className}`}
       style={{

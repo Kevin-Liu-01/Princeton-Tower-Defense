@@ -122,6 +122,7 @@ export const HeroSelector: React.FC<HeroSelectorProps> = ({
           >
             {/* Left arrow */}
             <button
+              type="button"
               onClick={() => navigate(-1)}
               className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center transition-all hover:scale-110 hover:brightness-125"
               style={{
@@ -151,6 +152,7 @@ export const HeroSelector: React.FC<HeroSelectorProps> = ({
 
                 return (
                   <button
+                    type="button"
                     key={heroType}
                     onClick={() => handleHeroClick(heroType, isCenter)}
                     onMouseEnter={() => setHoveredHero(heroType)}
@@ -269,6 +271,7 @@ export const HeroSelector: React.FC<HeroSelectorProps> = ({
 
             {/* Right arrow */}
             <button
+              type="button"
               onClick={() => navigate(1)}
               className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center transition-all hover:scale-110 hover:brightness-125"
               style={{
@@ -369,9 +372,9 @@ export const HeroSelector: React.FC<HeroSelectorProps> = ({
                       value: centeredData.speed,
                     },
                   ] as const
-                ).map((stat, i) => (
+                ).map((stat) => (
                   <span
-                    key={i}
+                    key={stat.iconClass}
                     className="flex items-center gap-[1px] text-[6px] font-semibold rounded px-[3px] py-[1px]"
                     style={{
                       background: stat.bg,
@@ -520,6 +523,7 @@ export const HeroSelector: React.FC<HeroSelectorProps> = ({
         </div>
         {onOpenCodex && (
           <button
+            type="button"
             onClick={onOpenCodex}
             className="flex items-center justify-center w-5 h-5 rounded-md transition-all hover:scale-110 hover:brightness-125"
             style={{
@@ -546,6 +550,7 @@ export const HeroSelector: React.FC<HeroSelectorProps> = ({
             const isSelected = selectedHero === heroType;
             return (
               <button
+                type="button"
                 key={heroType}
                 onClick={() => setSelectedHero(heroType)}
                 onMouseEnter={() => setHoveredHero(heroType)}
@@ -646,7 +651,7 @@ export const HeroSelector: React.FC<HeroSelectorProps> = ({
                   },
                 ].map((stat, idx) => (
                   <div
-                    key={idx}
+                    key={stat.color}
                     className="flex-1 flex items-center justify-center gap-1 py-1"
                     style={{
                       background: stat.bg,

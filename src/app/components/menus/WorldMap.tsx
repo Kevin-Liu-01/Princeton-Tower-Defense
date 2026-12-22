@@ -12,7 +12,6 @@ import {
   Trophy,
   Clock,
   AlertTriangle,
-  Eye,
   BarChart3,
 } from "lucide-react";
 import Image from "next/image";
@@ -54,7 +53,6 @@ import {
   NEUTRAL,
   SELECTED,
   OVERLAY,
-  panelGradient,
   dividerGradient,
 } from "../ui/system/theme";
 import { BattlefieldPreview } from "./BattlefieldPreview";
@@ -700,6 +698,12 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
   // Drag-to-scroll handlers (mouse)
   const handleDragStart = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (
+      e.target instanceof Element &&
+      e.target.closest("[data-battle-control]")
+    ) {
+      return;
+    }
     const container = scrollContainerRef.current;
     if (!container) {
       return;
@@ -835,6 +839,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
   const canStart = selectedLevel && selectedHero && selectedSpells.length === 3;
   const currentLevel = selectedLevel ? getLevelById(selectedLevel) : null;
+  const currentBestTime = currentLevel
+    ? levelStats[currentLevel.id]?.bestTime
+    : undefined;
   const isCurrentCustomLevel = Boolean(currentLevel?.isCustom);
   const isCurrentChallengeLevel =
     Boolean(currentLevel?.kind === "challenge") && !isCurrentCustomLevel;
@@ -1068,6 +1075,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                               iconSize={14}
                             />
                             <button
+                              type="button"
                               onClick={() => setSelectedLevel(null)}
                               className="p-1.5 rounded-lg transition-all hover:scale-110 shrink-0"
                               style={{
@@ -1276,13 +1284,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                               />
                               <Clock size={13} className="text-blue-400" />
                               <span className="text-blue-200 text-xs font-mono font-bold">
-                                {levelStats[currentLevel.id]?.bestTime
-                                  ? `${Math.floor(
-                                      levelStats[currentLevel.id]!.bestTime! /
-                                        60
-                                    )}m ${
-                                      levelStats[currentLevel.id]!.bestTime! %
-                                      60
+                                {currentBestTime
+                                  ? `${Math.floor(currentBestTime / 60)}m ${
+                                      currentBestTime % 60
                                     }s`
                                   : "N/A"}
                               </span>
@@ -1417,6 +1421,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                                   hazards, and objectives.
                                 </div>
                                 <button
+                                  type="button"
                                   onClick={() => {
                                     setShowCreator(true);
                                     updateUrl({ type: "creator" });
@@ -1430,6 +1435,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                               <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
                                 {customLevels.map((level) => (
                                   <button
+                                    type="button"
                                     key={level.id}
                                     onClick={() =>
                                       handleCustomLevelPlaytest(level.id)
@@ -1470,9 +1476,10 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                                   ? SELECTED.warmBgLight
                                   : PANEL.bgWarmLight;
                               return (
-                                <div
+                                <button
+                                  type="button"
                                   key={l.id}
-                                  className="flex items-center gap-3 p-2.5 rounded-lg transition-all cursor-pointer relative overflow-hidden"
+                                  className="w-full text-left flex items-center gap-3 p-2.5 rounded-lg transition-all cursor-pointer relative overflow-hidden"
                                   style={{
                                     background:
                                       l.id === selectedLevel
@@ -1558,7 +1565,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                                       />
                                     ))}
                                   </div>
-                                </div>
+                                </button>
                               );
                             })}
                             {/* Region Progress footer */}
@@ -1636,6 +1643,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                       </div>
                     )}
                     <button
+                      type="button"
                       onClick={startGame}
                       disabled={!canStart}
                       className={`w-full py-3 sm:py-4 rounded-xl font-bold text-base sm:text-lg transition-all relative overflow-hidden group ${canStart ? "animate-wm-battle-pulse hover:scale-[1.02] active:scale-[0.98]" : ""}`}
@@ -1709,6 +1717,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                       />
                       {/* Toggle back to stats - only shown over the preview overlay */}
                       <button
+                        type="button"
                         onClick={() => setShowBattlefieldPreview(false)}
                         className="absolute top-3 right-3 z-30 flex items-center gap-1.5 p-2 rounded-lg transition-all hover:scale-105 hover:brightness-110"
                         style={{
@@ -1752,6 +1761,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
               >
                 <div
                   ref={scrollContainerRef}
+                  role="region"
+                  aria-label="Campaign map"
                   className="absolute h-full inset-0 overflow-x-auto overflow-y-hidden z-10"
                   style={{
                     background: "#0a0806",
@@ -1823,6 +1834,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                         };
                         return (
                           <div
+                            data-battle-control=""
                             className="absolute z-40 pointer-events-auto"
                             style={{
                               height: `${btnHeight * scale + shieldPad * 2}px`,
@@ -1842,8 +1854,6 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                                 : btnTopPx - shieldPad,
                               width: `${btnWidth * scale + shieldPad * 2}px`,
                             }}
-                            onClick={(e) => e.stopPropagation()}
-                            onMouseDown={(e) => e.stopPropagation()}
                           >
                             <button
                               type="button"

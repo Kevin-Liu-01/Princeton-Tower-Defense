@@ -129,6 +129,12 @@ const SPELL_META: Record<
   },
 };
 
+const upgradeLevels = Array.from(
+  { length: MAX_SPELL_UPGRADE_LEVEL },
+  (_, i) => i + 1
+);
+const spellLevels = [...upgradeLevels, MAX_SPELL_UPGRADE_LEVEL + 1];
+
 function UpgradeStarPips({
   level,
   maxLevel,
@@ -140,12 +146,12 @@ function UpgradeStarPips({
 }) {
   return (
     <div className="flex items-center gap-0.5">
-      {Array.from({ length: maxLevel }).map((_, i) => (
+      {spellLevels.slice(0, maxLevel).map((rank) => (
         <Star
-          key={i}
+          key={rank}
           size={10}
-          className={i < level ? "fill-current" : "opacity-25"}
-          style={{ color: i < level ? accent : "rgba(200,200,200,0.3)" }}
+          className={rank <= level ? "fill-current" : "opacity-25"}
+          style={{ color: rank <= level ? accent : "rgba(200,200,200,0.3)" }}
         />
       ))}
     </div>
@@ -264,6 +270,7 @@ export const SpellbookModal: React.FC<SpellbookModalProps> = ({
 
             {/* Close */}
             <button
+              type="button"
               onClick={onClose}
               className="absolute top-3 right-3 z-50 w-9 h-9 rounded-full flex items-center justify-center transition-all hover:scale-110 hover:rotate-90 duration-300"
               style={{
@@ -400,6 +407,7 @@ export const SpellbookModal: React.FC<SpellbookModalProps> = ({
                   {/* Navigation arrows */}
                   {(["left", "right"] as const).map((side) => (
                     <button
+                      type="button"
                       key={side}
                       onClick={() => navigate(side === "left" ? -1 : 1)}
                       className={`absolute ${side === "left" ? "left-3" : "right-3"} top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full flex items-center justify-center transition-all hover:scale-110 hover:bg-black/70 duration-200 group`}
@@ -638,6 +646,7 @@ export const SpellbookModal: React.FC<SpellbookModalProps> = ({
 
                     {/* Equip button */}
                     <button
+                      type="button"
                       onClick={() => toggleSpell(focusedSpell)}
                       className="mt-6 px-10 py-3 rounded-xl font-bold text-sm uppercase tracking-wider transition-all hover:scale-105 hover:brightness-110 duration-200 relative overflow-hidden group"
                       style={{
@@ -697,6 +706,7 @@ export const SpellbookModal: React.FC<SpellbookModalProps> = ({
                       const lvl = spellUpgradeLevels[st] ?? 0;
                       return (
                         <button
+                          type="button"
                           key={st}
                           onClick={() => setFocusedSpell(st)}
                           className={`relative flex items-center gap-3 p-3 rounded-lg transition-all duration-200 group ${isFocused ? "scale-[1.02] z-10" : "hover:scale-[1.02] hover:brightness-110"}`}
@@ -772,15 +782,13 @@ export const SpellbookModal: React.FC<SpellbookModalProps> = ({
                                 Lv {lvl + 1}
                               </span>
                               <div className="flex gap-px">
-                                {Array.from({
-                                  length: MAX_SPELL_UPGRADE_LEVEL,
-                                }).map((_, i) => (
+                                {upgradeLevels.map((rank) => (
                                   <div
-                                    key={i}
+                                    key={rank}
                                     className="w-1 h-1 rounded-full"
                                     style={{
                                       background:
-                                        i < lvl
+                                        rank <= lvl
                                           ? sm.accent
                                           : "rgba(200,200,200,0.15)",
                                     }}

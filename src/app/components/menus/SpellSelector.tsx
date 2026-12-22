@@ -123,6 +123,7 @@ export const SpellSelector: React.FC<SpellSelectorProps> = ({
             <div className="flex items-center gap-1">
               {/* Left arrow */}
               <button
+                type="button"
                 onClick={() => navigate(-1)}
                 className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center transition-all hover:scale-110 hover:brightness-125"
                 style={{
@@ -156,6 +157,7 @@ export const SpellSelector: React.FC<SpellSelectorProps> = ({
 
                   return (
                     <button
+                      type="button"
                       key={spellType}
                       onMouseEnter={() => setHoveredSpell(spellType)}
                       onMouseLeave={() => setHoveredSpell(null)}
@@ -299,6 +301,7 @@ export const SpellSelector: React.FC<SpellSelectorProps> = ({
 
               {/* Right arrow */}
               <button
+                type="button"
                 onClick={() => navigate(1)}
                 className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center transition-all hover:scale-110 hover:brightness-125"
                 style={{
@@ -711,6 +714,7 @@ export const SpellSelector: React.FC<SpellSelectorProps> = ({
           </div>
           {onOpenCodex && (
             <button
+              type="button"
               onClick={onOpenCodex}
               className="flex items-center justify-center w-5 h-5 rounded-md transition-all hover:scale-110 hover:brightness-125"
               style={{
@@ -777,6 +781,7 @@ export const SpellSelector: React.FC<SpellSelectorProps> = ({
                 const spellLevel = spellUpgradeLevels[spellType] ?? 0;
                 return (
                   <button
+                    type="button"
                     key={spellType}
                     onClick={() => toggleSpell(spellType)}
                     onMouseEnter={() => setHoveredSpell(spellType)}
@@ -819,6 +824,7 @@ export const SpellSelector: React.FC<SpellSelectorProps> = ({
                       return (
                         <HudTooltip label={tooltipLabel} position="top">
                           <button
+                            type="button"
                             onClick={(e) => {
                               e.stopPropagation();
                               if (hasUnlocked) {

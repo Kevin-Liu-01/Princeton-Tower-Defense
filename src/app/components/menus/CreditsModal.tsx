@@ -174,6 +174,7 @@ export const CreditsModal: React.FC<CreditsModalProps> = ({ onClose }) => {
               </p>
             </div>
             <button
+              type="button"
               onClick={onClose}
               className="p-1.5 rounded-lg transition-colors hover:bg-white/10 cursor-pointer"
             >
@@ -234,7 +235,10 @@ export const CreditsModal: React.FC<CreditsModalProps> = ({ onClose }) => {
               <SectionLabel text="Developer" />
               <div className="p-5 rounded-xl bg-amber-950/30 border border-amber-800/30">
                 <div className="flex items-start gap-4">
-                  <img
+                  <Image
+                    width={64}
+                    height={64}
+                    unoptimized
                     src="/images/kevin.png"
                     alt="Kevin Liu"
                     className="w-16 h-16 rounded-full object-cover flex-shrink-0"
@@ -296,6 +300,7 @@ export const CreditsModal: React.FC<CreditsModalProps> = ({ onClose }) => {
               <div className="grid grid-cols-3 gap-2">
                 {GALLERY.map((shot, i) => (
                   <button
+                    type="button"
                     key={shot.label}
                     onClick={() => setLightboxIdx(i)}
                     className="relative aspect-video rounded-lg overflow-hidden cursor-pointer group"
@@ -440,9 +445,14 @@ export const CreditsModal: React.FC<CreditsModalProps> = ({ onClose }) => {
         <div
           className="fixed inset-0 z-[10001] flex items-center justify-center p-6 backdrop-blur-md cursor-pointer"
           style={{ background: "rgba(0,0,0,0.85)" }}
-          onClick={() => setLightboxIdx(null)}
         >
-          <div className="relative w-full max-w-4xl aspect-video rounded-xl overflow-hidden">
+          <button
+            type="button"
+            aria-label="Close image"
+            onClick={() => setLightboxIdx(null)}
+            className="absolute inset-0"
+          />
+          <div className="pointer-events-none relative w-full max-w-4xl aspect-video rounded-xl overflow-hidden">
             <Image
               src={GALLERY[lightboxIdx].src}
               alt={GALLERY[lightboxIdx].label}
@@ -453,6 +463,8 @@ export const CreditsModal: React.FC<CreditsModalProps> = ({ onClose }) => {
             />
           </div>
           <button
+            type="button"
+            aria-label="Close image viewer"
             onClick={() => setLightboxIdx(null)}
             className="absolute top-6 right-6 p-2 rounded-full text-amber-400/60 hover:bg-white/10 transition-colors"
           >

@@ -720,6 +720,7 @@ export function LoadingScreen({
         <div className="battle-loading-details w-full flex flex-col items-center">
           {onBack && (
             <button
+              type="button"
               onClick={onBack}
               className="absolute top-5 left-5 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all duration-200 hover:scale-105 active:scale-95 group cursor-pointer"
               style={{

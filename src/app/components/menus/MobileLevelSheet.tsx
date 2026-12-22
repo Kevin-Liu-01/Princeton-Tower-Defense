@@ -333,6 +333,7 @@ export const MobileLevelSheet = memo(function MobileLevelSheet({
                   const isUnlocked = unlockedSet.has(l.id);
                   return (
                     <button
+                      type="button"
                       key={l.id}
                       onClick={() => isUnlocked && onSelectLevel(l.id)}
                       disabled={!isUnlocked}
@@ -375,6 +376,7 @@ export const MobileLevelSheet = memo(function MobileLevelSheet({
           {/* Navigation + Battle */}
           <div className="flex items-center gap-2 pt-1">
             <button
+              type="button"
               onClick={onNavigatePrev}
               className="p-2.5 rounded-lg border transition-all active:scale-95"
               style={{
@@ -392,6 +394,7 @@ export const MobileLevelSheet = memo(function MobileLevelSheet({
             />
 
             <button
+              type="button"
               onClick={canStart ? onBattle : onBattleRandom}
               className="flex-1 py-3.5 rounded-xl font-black text-sm transition-all relative overflow-hidden group uppercase active:scale-[0.98]"
               style={{
@@ -418,6 +421,7 @@ export const MobileLevelSheet = memo(function MobileLevelSheet({
             </button>
 
             <button
+              type="button"
               onClick={onNavigateNext}
               className="p-2.5 rounded-lg border transition-all active:scale-95"
               style={{

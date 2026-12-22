@@ -99,6 +99,7 @@ function SegmentedControl<T extends string>({
         const active = opt.value === value;
         return (
           <button
+            type="button"
             key={opt.value}
             onClick={() => onChange(opt.value)}
             className="px-2 sm:px-3 py-1 sm:py-1.5 rounded-md text-[11px] sm:text-xs font-medium transition-all whitespace-nowrap"
@@ -166,6 +167,7 @@ interface ToggleControlProps {
 function ToggleControl({ value, onChange }: ToggleControlProps) {
   return (
     <button
+      type="button"
       onClick={() => onChange(!value)}
       className="relative w-11 h-6 rounded-full transition-all"
       style={{
@@ -288,6 +290,7 @@ function DevModeSection({
       </div>
       {devUnlocked ? (
         <button
+          type="button"
           onClick={onDevModeDisable}
           className="w-full px-2 py-1.5 rounded text-xs font-medium transition-colors"
           style={{
@@ -1247,7 +1250,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [devUnlocked, setDevUnlocked] = useState(readDevModeFromStorage);
   const [devPasswordError, setDevPasswordError] = useState(false);
 
-  const activeTabDef = TABS.find((t) => t.id === activeTab)!;
+  const activeTabDef = TABS.find((t) => t.id === activeTab) ?? TABS[0];
   const PanelComponent = activeTabDef.panel;
 
   const handlePreset = useCallback(
@@ -1325,6 +1328,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {/* Preset dropdown */}
               <div className="relative">
                 <button
+                  type="button"
                   onClick={() => setShowPresets(!showPresets)}
                   className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
                   style={{
@@ -1351,6 +1355,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   >
                     {PRESET_BUTTONS.map((p) => (
                       <button
+                        type="button"
                         key={p.value}
                         onClick={() => handlePreset(p.value)}
                         className="w-full px-4 py-3 text-left transition-colors hover:bg-white/[0.04]"
@@ -1369,6 +1374,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
               {/* Reset */}
               <button
+                type="button"
                 onClick={handleResetAll}
                 className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
                 style={{
@@ -1389,6 +1395,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
               {/* Close */}
               <button
+                type="button"
                 onClick={onClose}
                 className="p-2 rounded-lg transition-colors hover:bg-white/[0.06]"
                 style={{ color: "rgba(253,230,138,0.5)" }}
@@ -1416,6 +1423,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   const active = tab.id === activeTab;
                   return (
                     <button
+                      type="button"
                       key={tab.id}
                       onClick={() => setActiveTab(tab.id)}
                       className="flex items-center gap-1.5 px-3 py-2.5 text-xs font-medium whitespace-nowrap transition-all flex-shrink-0"
@@ -1459,6 +1467,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     const active = tab.id === activeTab;
                     return (
                       <button
+                        type="button"
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
                         className="w-full flex items-center gap-3 px-4 py-3 text-left transition-all"
@@ -1523,6 +1532,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </h3>
                 </div>
                 <button
+                  type="button"
                   onClick={() => resetCategory(activeTab)}
                   className="flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors hover:bg-white/[0.04]"
                   style={{ color: "rgba(253,230,138,0.4)" }}

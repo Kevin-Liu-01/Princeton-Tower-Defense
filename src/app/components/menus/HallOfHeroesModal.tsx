@@ -197,6 +197,7 @@ export const HallOfHeroesModal: React.FC<HallOfHeroesModalProps> = ({
 
           {/* Close */}
           <button
+            type="button"
             onClick={onClose}
             className="absolute top-3 right-3 z-50 w-9 h-9 rounded-full flex items-center justify-center transition-all hover:scale-110 hover:rotate-90 duration-300"
             style={{
@@ -274,6 +275,7 @@ export const HallOfHeroesModal: React.FC<HallOfHeroesModalProps> = ({
                 {/* Navigation arrows */}
                 {(["left", "right"] as const).map((side) => (
                   <button
+                    type="button"
                     key={side}
                     onClick={() => navigate(side === "left" ? -1 : 1)}
                     className={`absolute ${side === "left" ? "left-3" : "right-3"} top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full flex items-center justify-center transition-all hover:scale-110 hover:bg-black/70 duration-200 group`}
@@ -474,6 +476,7 @@ export const HallOfHeroesModal: React.FC<HallOfHeroesModalProps> = ({
 
                   {/* Select button */}
                   <button
+                    type="button"
                     onClick={() => {
                       onSelectHero(focusedHero);
                       onClose();
@@ -534,6 +537,7 @@ export const HallOfHeroesModal: React.FC<HallOfHeroesModalProps> = ({
                     const isSel = selectedHero === ht;
                     return (
                       <button
+                        type="button"
                         key={ht}
                         onClick={() => setFocusedHero(ht)}
                         className={`relative flex flex-col items-center p-3 rounded-lg transition-all duration-200 group ${

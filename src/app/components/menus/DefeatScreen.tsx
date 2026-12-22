@@ -15,6 +15,16 @@ import { OrnateFrame } from "../ui/primitives/OrnateFrame";
 import { GOLD, DEFEAT, OVERLAY, RED_CARD } from "../ui/system/theme";
 import { formatDuration } from "./shared/menuMath";
 
+const embers = Array.from({ length: 18 }, (_, i) => ({
+  animationDelay: `${i * 0.4}s`,
+  animationDuration: `${2 + (i % 3)}s`,
+  background: `rgba(200, ${40 + (i % 3) * 20}, 0, ${0.12 + (i % 4) * 0.06})`,
+  height: `${1 + (i % 2)}px`,
+  left: `${(i * 5.7) % 100}%`,
+  top: `${(i * 6.3) % 100}%`,
+  width: `${1 + (i % 2)}px`,
+}));
+
 interface DefeatScreenProps {
   resetGame: () => void;
   onBackToMap?: () => void;
@@ -509,19 +519,11 @@ export function DefeatScreen({
 
           {/* Drifting ember particles */}
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            {[...Array(18)].map((_, i) => (
+            {embers.map((style) => (
               <div
-                key={i}
+                key={style.left}
                 className="absolute rounded-full animate-pulse"
-                style={{
-                  animationDelay: `${i * 0.4}s`,
-                  animationDuration: `${2 + (i % 3)}s`,
-                  background: `rgba(200, ${40 + (i % 3) * 20}, 0, ${0.12 + (i % 4) * 0.06})`,
-                  height: `${1 + (i % 2)}px`,
-                  left: `${(i * 5.7) % 100}%`,
-                  top: `${(i * 6.3) % 100}%`,
-                  width: `${1 + (i % 2)}px`,
-                }}
+                style={style}
               />
             ))}
           </div>
@@ -856,6 +858,7 @@ export function DefeatScreen({
             {/* ===== Footer Actions ===== */}
             <div className="px-4 sm:px-6 py-3 sm:py-4 flex flex-col sm:flex-row justify-center items-stretch sm:items-center gap-2 sm:gap-3">
               <button
+                type="button"
                 onClick={resetGame}
                 className="group relative px-5 sm:px-10 py-2 sm:py-2.5 rounded-xl font-bold tracking-[0.15em] sm:tracking-[0.2em] uppercase text-xs sm:text-sm transition-all duration-200 hover:scale-105 hover:brightness-110"
                 style={{
@@ -875,6 +878,7 @@ export function DefeatScreen({
               </button>
               {onBackToMap && (
                 <button
+                  type="button"
                   onClick={onBackToMap}
                   className="group relative px-5 sm:px-7 py-2 sm:py-2.5 rounded-xl font-bold tracking-[0.1em] sm:tracking-[0.15em] uppercase text-xs sm:text-sm transition-all duration-200 hover:scale-105 hover:brightness-110"
                   style={{

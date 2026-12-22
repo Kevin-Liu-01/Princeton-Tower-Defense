@@ -89,7 +89,7 @@ export const NavMoreDropdown: React.FC<NavMoreDropdownProps> = ({
     setMenuPos(null);
   }, []);
 
-  const items: (DropdownItem | "divider")[] = [
+  const items: (DropdownItem | "links" | "games")[] = [
     {
       icon: Info,
       label: "Credits",
@@ -98,7 +98,7 @@ export const NavMoreDropdown: React.FC<NavMoreDropdownProps> = ({
         close();
       },
     },
-    "divider",
+    "links",
     {
       href: GITHUB_URL,
       icon: Github,
@@ -114,7 +114,7 @@ export const NavMoreDropdown: React.FC<NavMoreDropdownProps> = ({
       icon: Bug,
       label: "Report Bug",
     },
-    "divider",
+    "games",
     {
       href: AUTHOR_URL,
       icon: Gamepad2,
@@ -142,11 +142,11 @@ export const NavMoreDropdown: React.FC<NavMoreDropdownProps> = ({
             style={{ border: `1px solid ${GOLD.innerBorder08}` }}
           />
           <div className="py-1">
-            {items.map((item, i) => {
-              if (item === "divider") {
+            {items.map((item) => {
+              if (typeof item === "string") {
                 return (
                   <div
-                    key={`d-${i}`}
+                    key={item}
                     className="h-px mx-3 my-1"
                     style={{ background: `rgba(180,140,60,0.18)` }}
                   />
@@ -181,6 +181,7 @@ export const NavMoreDropdown: React.FC<NavMoreDropdownProps> = ({
 
               return (
                 <button
+                  type="button"
                   key={item.label}
                   onClick={item.onClick}
                   className={sharedCls}
@@ -201,6 +202,7 @@ export const NavMoreDropdown: React.FC<NavMoreDropdownProps> = ({
   return (
     <>
       <button
+        type="button"
         ref={triggerRef}
         onClick={() => {
           if (!open) {

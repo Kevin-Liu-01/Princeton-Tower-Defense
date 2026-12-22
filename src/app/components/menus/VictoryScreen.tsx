@@ -20,6 +20,16 @@ import {
 } from "../ui/system/theme";
 import { formatDuration } from "./shared/menuMath";
 
+const goldenParticles = Array.from({ length: 24 }, (_, i) => ({
+  animationDelay: `${i * 0.3}s`,
+  animationDuration: `${2 + (i % 3)}s`,
+  background: `rgba(255, 200, 80, ${0.15 + (i % 4) * 0.08})`,
+  height: `${1 + (i % 3)}px`,
+  left: `${(i * 4.3) % 100}%`,
+  top: `${(i * 7.1) % 100}%`,
+  width: `${1 + (i % 3)}px`,
+}));
+
 interface CategoryRatings {
   speed: number;
   survival: number;
@@ -653,11 +663,11 @@ const CategoryRatingRow: React.FC<{
       </span>
     </div>
     <div className="flex items-center gap-0.5">
-      {[...Array(3)].map((_, i) => (
+      {[1, 2, 3].map((threshold) => (
         <Star
-          key={i}
+          key={threshold}
           size={12}
-          className={i < stars ? fillClass : emptyClass}
+          className={threshold <= stars ? fillClass : emptyClass}
         />
       ))}
     </div>
@@ -723,19 +733,11 @@ export function VictoryScreen({
 
           {/* Floating golden particles */}
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            {[...Array(24)].map((_, i) => (
+            {goldenParticles.map((style) => (
               <div
-                key={i}
+                key={style.left}
                 className="absolute rounded-full animate-pulse"
-                style={{
-                  animationDelay: `${i * 0.3}s`,
-                  animationDuration: `${2 + (i % 3)}s`,
-                  background: `rgba(255, 200, 80, ${0.15 + (i % 4) * 0.08})`,
-                  height: `${1 + (i % 3)}px`,
-                  left: `${(i * 4.3) % 100}%`,
-                  top: `${(i * 7.1) % 100}%`,
-                  width: `${1 + (i % 3)}px`,
-                }}
+                style={style}
               />
             ))}
           </div>
@@ -976,6 +978,7 @@ export function VictoryScreen({
             {/* ===== Continue Button ===== */}
             <div className="px-4 sm:px-6 py-3 sm:py-4 flex justify-center">
               <button
+                type="button"
                 onClick={() => resetGame()}
                 className="group relative px-6 sm:px-10 py-2 sm:py-2.5 rounded-xl font-bold tracking-[0.15em] sm:tracking-[0.2em] uppercase text-xs sm:text-sm transition-all duration-200 hover:scale-105 hover:brightness-110"
                 style={{
