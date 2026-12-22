@@ -138,7 +138,7 @@ export default function RootLayout({
         style={{ fontFamily: '"bc-novatica-cyr", "inter", sans-serif' }}
       >
         <Theme>{children}</Theme>
-        <Analytics />
+        {process.env.VERCEL ? <Analytics /> : null}
         <GoogleAnalytics />
       </body>
     </html>
