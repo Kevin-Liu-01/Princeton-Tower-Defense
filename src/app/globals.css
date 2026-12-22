@@ -1208,3 +1208,73 @@ body {
     padding-block: 10px;
   }
 }
+
+/* Collegiate relief: keep the glass, engraving and wood off the moving canvas. */
+.college-gate h1,
+.scene-loading-title :is(h1, h2),
+.level-brief :is(h1, h2) {
+  font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-weight: 800;
+}
+.college-gate .tower-portrait {
+  box-shadow:
+    inset 0 0 0 2px #271309,
+    inset 0 0 0 3px #f6cd8280,
+    inset 0 10px 20px #0006;
+}
+.tower-portrait::before,
+.armorial-portrait::before {
+  content: "";
+  position: absolute;
+  inset: 7%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: repeating-conic-gradient(
+    from 15deg,
+    #ffe7a31f 0deg 2deg,
+    transparent 2deg 15deg
+  );
+  mask: radial-gradient(
+    closest-side,
+    transparent 78%,
+    #000 80% 98%,
+    transparent 100%
+  );
+}
+.college-gate .tower-portrait::after {
+  content: "";
+  position: absolute;
+  inset: 6% 7%;
+  border-radius: 50% 50% 5px 5px;
+  pointer-events: none;
+  border: 1px solid #f5d99a47;
+  box-shadow:
+    0 -3px #24151052,
+    inset 0 1px #ffecb135;
+}
+.tower-portrait canvas {
+  position: relative;
+  z-index: 1;
+}
+.armory-slot:not(:disabled) {
+  border-radius: 7px;
+  text-shadow: 0 1px 2px #140c08;
+}
+.scene-map .college-frame {
+  box-shadow:
+    inset 0 0 18px #10080188,
+    0 1px 0 #ffd88042;
+}
+.college-frame :focus-visible,
+.college-gate button:focus-visible {
+  outline: 2px solid #ffe4a0;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .college-gate *,
+  .scene-loading-title *,
+  .scene-preview * {
+    animation: none !important;
+    transition-duration: 0s !important;
+  }
+}

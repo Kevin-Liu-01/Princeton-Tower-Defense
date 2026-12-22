@@ -7,6 +7,7 @@ import {
   TOWER_CATEGORIES,
   TOWER_ACCENTS,
 } from "../../../constants/towers";
+import { TOWER_STATS } from "../../../constants/towerStats";
 import { TowerSprite } from "../../../sprites/towers";
 import type { TowerType } from "../../../types";
 import { OrnateFrame } from "../../ui/primitives/OrnateFrame";
@@ -199,7 +200,7 @@ function TreeNode({
 
 type Selection =
   | { level: 1 | 2 | 3; upgrade?: undefined }
-  | { level: 4; upgrade: "A" | "B" };
+  | { level: 4; capstone?: boolean; upgrade: "A" | "B" };
 
 function TowerProfile({ type }: { type: TowerType }) {
   const data = TOWER_DATA[type];
@@ -207,8 +208,13 @@ function TowerProfile({ type }: { type: TowerType }) {
   const cat = TOWER_CATEGORIES[type];
   const [sel, setSel] = useState<Selection>({ level: 1 });
 
-  const selDesc =
-    sel.level === 4
+  const apex =
+    sel.level === 4 && sel.capstone
+      ? TOWER_STATS[type].upgrades[sel.upgrade].capstone
+      : null;
+  const selDesc = apex
+    ? apex.effect
+    : sel.level === 4
       ? data.upgrades[sel.upgrade].effect
       : data.levelDesc[sel.level];
 
@@ -365,7 +371,9 @@ function TowerProfile({ type }: { type: TowerType }) {
                   {(["A", "B"] as const).map((path) => (
                     <TreeNode
                       key={path}
-                      active={sel.level === 4 && sel.upgrade === path}
+                      active={
+                        sel.level === 4 && !sel.capstone && sel.upgrade === path
+                      }
                       accent={accent}
                       label={data.upgrades[path].name}
                       onClick={() => setSel({ level: 4, upgrade: path })}
@@ -388,6 +396,43 @@ function TowerProfile({ type }: { type: TowerType }) {
             </div>
           </div>
 
+          <div className="grid grid-cols-2 gap-2 w-full max-w-sm">
+            {(["A", "B"] as const).map((path) => {
+              const model = TOWER_STATS[type].upgrades[path].capstone;
+              const active =
+                sel.level === 4 && !!sel.capstone && sel.upgrade === path;
+              return (
+                <button
+                  type="button"
+                  key={path}
+                  aria-pressed={active}
+                  onClick={() =>
+                    setSel({ level: 4, upgrade: path, capstone: true })
+                  }
+                  className="flex items-center gap-1 px-1.5 py-1 rounded-md text-left text-[10px] leading-tight font-bold cursor-pointer transition-colors"
+                  style={{
+                    color: active ? accent : "#f9dfaa",
+                    background: active ? accent + "25" : "#221309cc",
+                    border: "1px solid " + (active ? accent : "#76512e"),
+                  }}
+                >
+                  <TowerSprite
+                    type={type}
+                    size={36}
+                    level={4}
+                    upgrade={path}
+                    capstone
+                  />
+                  <span>
+                    <small className="block tracking-wider text-amber-500">
+                      LV. 5{path}
+                    </small>
+                    {model.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
           <p
             className="text-[10px] sm:text-xs leading-relaxed max-w-sm text-center sm:text-left"
             style={{ color: `${accent}90` }}
@@ -427,6 +472,7 @@ function TowerProfile({ type }: { type: TowerType }) {
                 type={type}
                 size={SPOTLIGHT_CANVAS}
                 level={sel.level}
+                capstone={!!apex}
                 upgrade={sel.level === 4 ? sel.upgrade : undefined}
                 animated
               />
@@ -436,9 +482,11 @@ function TowerProfile({ type }: { type: TowerType }) {
             className="mt-2 text-center text-[9px] font-bold uppercase tracking-[0.2em]"
             style={{ color: accent }}
           >
-            {sel.level === 4
-              ? data.upgrades[sel.upgrade].name
-              : `Level ${sel.level}`}
+            {apex
+              ? apex.name
+              : sel.level === 4
+                ? data.upgrades[sel.upgrade].name
+                : `Level ${sel.level}`}
           </div>
         </div>
       </div>

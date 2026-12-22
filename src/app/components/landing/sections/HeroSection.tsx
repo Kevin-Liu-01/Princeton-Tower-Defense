@@ -10,6 +10,7 @@ import Link from "next/link";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 
 import { TOWER_DATA, TOWER_ACCENTS } from "../../../constants/towers";
+import { TOWER_STATS } from "../../../constants/towerStats";
 import { TowerSprite } from "../../../sprites/towers";
 import type { TowerType } from "../../../types";
 import { FrameCorner } from "../CardFrame";
@@ -192,6 +193,7 @@ const RIGHT_PREVIEWS: LevelPreview[] = [
 const RAIL_CYCLE_IDS = ["first", "second", "third", "fourth"] as const;
 
 interface TowerLevel {
+  capstone?: boolean;
   level: 1 | 2 | 3 | 4;
   upgrade?: "A" | "B";
 }
@@ -202,6 +204,8 @@ const LEVEL_CYCLE: TowerLevel[] = [
   { level: 3 },
   { level: 4, upgrade: "A" },
   { level: 4, upgrade: "B" },
+  { level: 4, upgrade: "A", capstone: true },
+  { level: 4, upgrade: "B", capstone: true },
 ];
 
 function LevelCard({
@@ -258,7 +262,7 @@ function LevelCard({
         </div>
         {imageState !== "failed" && (
           <Image
-            src={`/images/previews/${preview.file}.png`}
+            src={`/images/previews/${preview.id}.webp`}
             alt={preview.name}
             fill
             sizes="220px"
@@ -484,7 +488,7 @@ export function HeroSection({
     CROSSFADE_INTERVAL_MS
   );
   const [towerLevels, setTowerLevels] = useState<number[]>(() =>
-    new Array(TOWER_ORDER.length).fill(0)
+    TOWER_ORDER.map((_, index) => 5 + (index % 2))
   );
 
   const [carouselStart, setCarouselStart] = useState(0);
@@ -521,7 +525,7 @@ export function HeroSection({
   }, []);
 
   return (
-    <section className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden">
+    <section className="college-gate relative min-h-screen flex flex-col items-center justify-center overflow-hidden">
       {HERO_SLIDESHOW_IMAGES.map((src, i) => (
         <div
           key={src}
@@ -594,7 +598,7 @@ export function HeroSection({
                 backgroundClip: "text",
                 color: "transparent",
                 filter: `drop-shadow(0 2px 0 rgba(0,0,0,0.45)) drop-shadow(0 0 28px rgba(${T.accentRgb},0.4))`,
-                letterSpacing: "-0.01em",
+                letterSpacing: "0.025em",
               }}
             >
               PRINCETON
@@ -675,8 +679,10 @@ export function HeroSection({
                 const accent = TOWER_ACCENTS[type];
                 const tweak = HERO_TOWER_SPRITE_TWEAKS[type];
                 const tl = LEVEL_CYCLE[towerLevels[idx]];
-                const towerName =
-                  tl.level < 4
+                const tier = tl.capstone ? 5 : tl.level;
+                const towerName = tl.capstone
+                  ? TOWER_STATS[type].upgrades[tl.upgrade ?? "A"].capstone.name
+                  : tl.level < 4
                     ? TOWER_DATA[type].name
                     : TOWER_DATA[type].upgrades[tl.upgrade ?? "A"].name;
 
@@ -729,9 +735,9 @@ export function HeroSection({
                         }}
                       >
                         <div
-                          className="relative flex items-center justify-center rounded overflow-hidden"
+                          className="tower-portrait relative flex items-center justify-center rounded overflow-hidden"
                           style={{
-                            background: TOWER_BG_GRADIENT[type],
+                            background: `radial-gradient(ellipse at 50% 26%, ${accent}42, transparent 74%), ${TOWER_BG_GRADIENT[type]}`,
                             boxShadow: `inset 0 0 0 1px ${accent}24, inset 0 0 14px rgba(0,0,0,0.45)`,
                             height: TOWER_VIS + 16,
                             width: TOWER_VIS + 8,
@@ -752,6 +758,7 @@ export function HeroSection({
                                 size={TOWER_CANVAS}
                                 level={tl.level}
                                 upgrade={tl.upgrade}
+                                capstone={tl.capstone}
                               />
                             </SpriteDisplay>
                           </div>
@@ -761,21 +768,19 @@ export function HeroSection({
                               className="absolute bottom-1.5 left-1/2 -translate-x-1/2 flex items-center gap-0.5 pointer-events-none"
                               aria-hidden
                             >
-                              {[1, 2, 3, 4].map((n) => (
+                              {[1, 2, 3, 4, 5].map((n) => (
                                 <span
                                   key={n}
                                   className="block rounded-full transition-all duration-300"
                                   style={{
                                     background:
-                                      n <= tl.level
+                                      n <= tier
                                         ? accent
                                         : `rgba(${T.accentRgb},0.18)`,
                                     boxShadow:
-                                      n <= tl.level
-                                        ? `0 0 6px ${accent}`
-                                        : "none",
+                                      n <= tier ? `0 0 6px ${accent}` : "none",
                                     height: 4,
-                                    width: n <= tl.level ? 10 : 4,
+                                    width: n <= tier ? 10 : 4,
                                   }}
                                 />
                               ))}
@@ -800,7 +805,7 @@ export function HeroSection({
                       <span
                         className={`font-bold uppercase text-center transition-all duration-300 ${
                           isCenter
-                            ? "text-[12px] sm:text-[14px] tracking-[0.16em]"
+                            ? "text-[11px] sm:text-[13px] tracking-[0.07em]"
                             : "text-[9px] sm:text-[10px] tracking-[0.1em]"
                         }`}
                         style={{
@@ -822,7 +827,7 @@ export function HeroSection({
                             textShadow: `0 0 8px ${accent}90`,
                           }}
                         >
-                          LV.{tl.level}
+                          LV.{tier}
                           {tl.level === 4 && (tl.upgrade === "B" ? " B" : " A")}
                         </span>
                       )}

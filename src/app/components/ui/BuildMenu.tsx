@@ -162,7 +162,7 @@ export const BuildMenu: React.FC<BuildMenuProps> = ({
                         : "inset 0 1px 0 rgba(255,255,255,0.04)",
                     }}
                   >
-                    <TowerSprite type={towerType} size={34} />
+                    <TowerSprite type={towerType} size={38} />
                     <span className="max-w-full truncate text-[9px] font-bold leading-tight text-amber-100">
                       {data.name}
                     </span>
@@ -354,18 +354,18 @@ export const BuildMenu: React.FC<BuildMenuProps> = ({
                           }
                         }}
                         disabled={!canUse}
-                        className={`relative w-full transition-all rounded-xl whitespace-nowrap touch-none ${
+                        className={`armory-slot relative w-full transition-transform rounded-xl whitespace-nowrap touch-none ${
                           isSelected
                             ? "scale-105"
                             : canUse
                               ? "hover:brightness-110 hover:scale-[1.02]"
-                              : "opacity-40 cursor-not-allowed"
+                              : "opacity-65 cursor-not-allowed"
                         }`}
                         style={{
                           background: isSelected
                             ? `linear-gradient(135deg, ${SELECTED.bgLight}, ${SELECTED.bgDark})`
                             : canUse
-                              ? `linear-gradient(135deg, ${PANEL.bgWarmLight}, ${PANEL.bgWarmMid})`
+                              ? `linear-gradient(105deg, ${role.accent}29, transparent 60%),linear-gradient(135deg, ${PANEL.bgWarmLight}, ${PANEL.bgWarmMid})`
                               : "linear-gradient(135deg, rgba(30,30,30,0.5), rgba(20,20,20,0.3))",
                           border: isSelected
                             ? `1.5px solid ${GOLD.accentBorder50}`
@@ -426,7 +426,7 @@ export const BuildMenu: React.FC<BuildMenuProps> = ({
                             <div className="relative z-10">
                               <TowerSprite
                                 type={towerType}
-                                size={sizes.towerIcon}
+                                size={sizes.towerIcon * 1.1}
                               />
                             </div>
                           </div>
@@ -448,7 +448,12 @@ export const BuildMenu: React.FC<BuildMenuProps> = ({
                         <div className="hidden min-[1152px]:flex items-center gap-2.5 px-2.5 py-2">
                           <div
                             className="flex-shrink-0 w-10 flex items-center justify-center relative"
-                            style={{ height: sizes.towerIcon }}
+                            style={{
+                              height: sizes.towerIcon,
+                              background: `radial-gradient(ellipse at 50% 40%,${role.accent}42,#120b09aa)`,
+                              boxShadow: `inset 0 0 0 1px ${role.accent}80,inset 0 1px 6px #0009`,
+                              borderRadius: 8,
+                            }}
                           >
                             <div
                               className="absolute inset-[-4px] rounded-full blur-[8px] opacity-50 z-0"
@@ -459,7 +464,7 @@ export const BuildMenu: React.FC<BuildMenuProps> = ({
                             <div className="relative z-10">
                               <TowerSprite
                                 type={towerType}
-                                size={sizes.towerIcon}
+                                size={sizes.towerIcon * 1.1}
                               />
                             </div>
                           </div>

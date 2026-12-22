@@ -221,11 +221,11 @@ export const FramedSprite: React.FC<{
   children: React.ReactNode;
 }> = ({ size, theme, className, children }) => (
   <div
-    className={`relative rounded-xl shrink-0 ${className || ""}`}
+    className={`armorial-portrait relative rounded-xl shrink-0 ${className || ""}`}
     style={{
       background: theme.background,
       border: `1.5px solid ${theme.border}`,
-      boxShadow: `0 0 20px ${theme.glow}, inset 0 0 18px rgba(6,6,10,0.72)`,
+      boxShadow: `inset 0 2px 1px #fff1bf55, 0 3px 1px #100908,0 0 14px ${theme.glow}, inset 0 0 18px rgba(6,6,10,0.72)`,
       height: size,
       width: size,
     }}
@@ -238,7 +238,7 @@ export const FramedSprite: React.FC<{
       className="absolute inset-[2px] rounded-[10px] pointer-events-none"
       style={{
         background:
-          "radial-gradient(circle at 50% 50%, rgba(255,255,255,0.22), rgba(255,255,255,0.03) 38%, rgba(0,0,0,0.25) 90%)",
+          "radial-gradient(ellipse 34% 7% at 50% 87%,#08050a80,transparent),linear-gradient(135deg,#fff1c02e,transparent 42%),radial-gradient(circle at 50% 42%,#fff3c431,transparent 48%,#10060955 100%)",
       }}
     />
     <div className="absolute inset-0 flex items-center justify-center">

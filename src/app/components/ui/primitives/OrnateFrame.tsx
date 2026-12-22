@@ -692,14 +692,14 @@ export const OrnateFrame: React.FC<OrnateFrameProps> = ({
       <div
         className="absolute inset-0 pointer-events-none rounded-[inherit] z-10"
         style={{
-          boxShadow: `inset 0 0 25px ${glowColor}12, inset 0 0 50px ${color}08`,
+          boxShadow: `inset 0 1px ${color}85, inset 0 -3px 2px #120803aa, inset 0 0 25px ${glowColor}12, inset 0 0 50px ${color}08`,
         }}
       />
     </>
   );
 
   return (
-    <div className={`relative ${className}`} style={style}>
+    <div className={`college-frame relative ${className}`} style={style}>
       {children}
       {decorationClassName ? (
         <div className={decorationClassName}>{decorations}</div>

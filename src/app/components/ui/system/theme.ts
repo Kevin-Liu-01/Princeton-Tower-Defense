@@ -13,12 +13,12 @@ export const AMBER = {
 } as const;
 
 export const PANEL = {
-  bgDark: "rgba(32,22,12,0.99)",
+  bgDark: "rgba(27,16,12,0.99)",
   bgDeep: "rgba(28,18,10,0.96)",
   bgDeepSolid: "rgba(28,18,10,0.99)",
-  bgLight: "rgba(52,36,20,0.98)",
-  bgWarmLight: "rgba(62,42,22,0.82)",
-  bgWarmMid: "rgba(48,32,18,0.75)",
+  bgLight: "rgba(69,40,24,0.98)",
+  bgWarmLight: "rgba(77,45,24,0.82)",
+  bgWarmMid: "rgba(43,24,18,0.75)",
 } as const;
 
 export const GOLD = {
@@ -183,6 +183,8 @@ export const ORNAMENT = {
   glow: "#d4a84a",
 } as const;
 
-export const panelGradient = `linear-gradient(180deg, ${PANEL.bgLight} 0%, ${PANEL.bgDark} 100%)`;
-export const panelGradientReversed = `linear-gradient(180deg, ${PANEL.bgDark} 0%, ${PANEL.bgLight} 100%)`;
+const grain =
+  "repeating-linear-gradient(178deg,#ffce7910 0px,transparent 1px 5px,#1008061a 6px,transparent 8px 12px)";
+export const panelGradient = `${grain},radial-gradient(ellipse at 50% 0%,#c8923a17,transparent 70%),linear-gradient(180deg, ${PANEL.bgLight} 0%, ${PANEL.bgDark} 100%)`;
+export const panelGradientReversed = `${grain},radial-gradient(ellipse at 50% 0%,#c8923a17,transparent 70%),linear-gradient(180deg, ${PANEL.bgDark} 0%, ${PANEL.bgLight} 100%)`;
 export const dividerGradient = `linear-gradient(90deg, transparent 0%, ${DIVIDER.gold25} 15%, ${DIVIDER.gold40} 35%, ${DIVIDER.goldCenter} 50%, ${DIVIDER.gold40} 65%, ${DIVIDER.gold25} 85%, transparent 100%)`;
