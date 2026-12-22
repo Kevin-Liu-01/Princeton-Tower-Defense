@@ -4,10 +4,10 @@
 
 180 enemies, six enemy types, 90 frames per scenario, first 10 frames discarded. Full enemy renderer (including health bars/effects), native CPU canvas, shadows off, zoom 0.8, synthetic 60 Hz animation timestamps. Median and p95 measure CPU rendering time, **not browser FPS or end-to-end input latency**. These figures exclude simulation, React, map rendering, and browser compositing. Machine load affects absolute results.
 
-| Scenario | Before median | After median | Reduction | Before → after p95 |
-| --- | ---: | ---: | ---: | ---: |
-| Marching wave | 135.98 ms | 21.27 ms | 84% | 177.12 → 47.5 ms |
-| 25% attacking | 152.84 ms | 58.6 ms | 62% | 245.34 → 78.62 ms |
+| Scenario      | Before median | After median | Reduction | Before → after p95 |
+| ------------- | ------------: | -----------: | --------: | -----------------: |
+| Marching wave |     135.98 ms |     21.27 ms |       84% |   177.12 → 47.5 ms |
+| 25% attacking |     152.84 ms |      58.6 ms |       62% |  245.34 → 78.62 ms |
 
 A separate first run measured 152.26 → 15.61 ms for marching enemies and 136.63 → 52.58 ms with 25% attacking. Both runs show the same substantial reduction; the table uses the final run.
 

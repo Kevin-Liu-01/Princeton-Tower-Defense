@@ -4,11 +4,11 @@ This pass extends the enemy/combat optimizations to initial navigation, the worl
 
 ## Measured results
 
-| Measurement | Before | After |
-| --- | ---: | ---: |
+| Measurement                                                         |          Before |         After |
+| ------------------------------------------------------------------- | --------------: | ------------: |
 | Landing HTML's initial script payload, individually gzip-compressed | 1,691,653 bytes | 538,869 bytes |
-| Map CPU draw time, mean per simulated 60 Hz call | 463.87 ms | 123.83 ms |
-| Map CPU draw time, 95th percentile | 1,576.51 ms | 629.43 ms |
+| Map CPU draw time, mean per simulated 60 Hz call                    |       463.87 ms |     123.83 ms |
+| Map CPU draw time, 95th percentile                                  |     1,576.51 ms |     629.43 ms |
 
 Initial script payload dropped 68.1%. This counts script URLs in the production HTML, not later lazy chunks, images, total session downloads, or time-to-interactive.
 
