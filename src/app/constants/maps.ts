@@ -979,7 +979,7 @@ export const LEVEL_DATA: Record<
     difficulty: 1,
     startingPawPoints: 350, // Easy tutorial level - generous starting funds
     heroSpawn: { x: 17, y: 18 },
-    previewImage: "/images/previews/poe.png",
+    previewImage: "/images/previews/poe.webp",
     decorations: [
       { pos: { x: 2, y: 2 }, size: 1.1, type: "fortress", variant: 0 },
       { pos: { x: 26, y: 1 }, size: 2, type: "princeton_chapel", variant: 0 },
@@ -1266,7 +1266,7 @@ export const LEVEL_DATA: Record<
       { pos: { x: 16, y: 28 }, type: "hedge", variant: 0 },
       { pos: { x: 14, y: 27 }, type: "lamppost", variant: 0 },
     ],
-    previewImage: "/images/previews/carnegie.png",
+    previewImage: "/images/previews/carnegie.webp",
   },
   nassau: {
     name: "Nassau Hall",
@@ -1411,7 +1411,7 @@ export const LEVEL_DATA: Record<
       { pos: { x: 21, y: 27 }, type: "flowers", variant: 0 },
       { pos: { x: 20, y: 24 }, type: "lamppost", variant: 0 },
     ],
-    previewImage: "/images/previews/nassau.png",
+    previewImage: "/images/previews/nassau.webp",
   },
   // =====================
   // SWAMP REGION - Murky Marshes (NEW)
@@ -1513,7 +1513,7 @@ export const LEVEL_DATA: Record<
       { pos: { x: 26, y: 24 }, type: "skeleton", variant: 0 },
       { pos: { x: 23, y: 25 }, type: "gravestone", variant: 0 },
     ],
-    previewImage: "/images/previews/murky_bog.png",
+    previewImage: "/images/previews/bog.webp",
   },
   witch_hut: {
     name: "Witch's Domain",
@@ -1634,7 +1634,7 @@ export const LEVEL_DATA: Record<
       { pos: { x: 16, y: 17 }, type: "poison_pool", variant: 0 },
     ],
     hazards: [{ pos: { x: 18, y: 15.5 }, radius: 2, type: "poison_fog" }],
-    previewImage: "/images/previews/witch_hut.png",
+    previewImage: "/images/previews/witch_hut.webp",
   },
   sunken_temple: {
     name: "Sunken Temple",
@@ -1749,7 +1749,7 @@ export const LEVEL_DATA: Record<
       { pos: { x: 27, y: 24 }, type: "fog_patch", variant: 0 },
     ],
     hazards: [{ pos: { x: 10, y: 23 }, radius: 2.5, type: "poison_fog" }],
-    previewImage: "/images/previews/sunken_temple.png",
+    previewImage: "/images/previews/sunken_temple.webp",
   },
   // =====================
   // DESERT REGION - Sahara Sands
@@ -1880,7 +1880,7 @@ export const LEVEL_DATA: Record<
       { pos: { x: 27, y: 11 }, type: "torch", variant: 1 },
       { pos: { x: 26, y: 12 }, type: "pottery", variant: 1 },
     ],
-    previewImage: "/images/previews/oasis.png",
+    previewImage: "/images/previews/oasis.webp",
   },
   pyramid: {
     name: "Pyramid Pass",
@@ -2016,7 +2016,7 @@ export const LEVEL_DATA: Record<
       { pos: { x: 27, y: 21 }, type: "skull", variant: 0 },
       { pos: { x: 29, y: 20 }, type: "pottery", variant: 0 },
     ],
-    previewImage: "/images/previews/pyramid.png",
+    previewImage: "/images/previews/pyramid.webp",
   },
   sphinx: {
     name: "Sphinx Gate",
@@ -2149,7 +2149,7 @@ export const LEVEL_DATA: Record<
       { pos: { x: 22, y: 28 }, type: "fence", variant: 0 },
     ],
     hazards: [{ pos: { x: 13, y: 17 }, radius: 2, type: "quicksand" }],
-    previewImage: "/images/previews/sphinx.png",
+    previewImage: "/images/previews/sphinx.webp",
   },
   // =====================
   // WINTER REGION - Frozen Frontier
@@ -2295,7 +2295,7 @@ export const LEVEL_DATA: Record<
       { pos: { x: 14, y: 26 }, type: "snow_pile", variant: 1 },
     ],
     hazards: [{ pos: { x: 17.5, y: 18 }, radius: 1.5, type: "ice_spikes" }],
-    previewImage: "/images/previews/glacier.png",
+    previewImage: "/images/previews/glacier.webp",
   },
   fortress: {
     name: "Frost Fortress",
@@ -2432,7 +2432,7 @@ export const LEVEL_DATA: Record<
       { pos: { x: 20, y: 26 }, type: "snow_pile", variant: 1 },
     ],
     hazards: [{ pos: { x: 15, y: 8 }, radius: 2, type: "ice_sheet" }],
-    previewImage: "/images/previews/fortress.png",
+    previewImage: "/images/previews/fortress.webp",
   },
   peak: {
     name: "Summit Peak",
@@ -2603,7 +2603,7 @@ export const LEVEL_DATA: Record<
       { pos: { x: 20, y: 7 }, radius: 2, type: "ice_sheet" },
       { pos: { x: 28, y: 16 }, radius: 1.5, type: "ice_spikes" },
     ],
-    previewImage: "/images/previews/peak.png",
+    previewImage: "/images/previews/peak.webp",
   },
   // =====================
   // VOLCANIC REGION - Inferno Depths
@@ -2731,7 +2731,7 @@ export const LEVEL_DATA: Record<
       { pos: { x: 18, y: 24 }, type: "skull", variant: 0 },
     ],
     hazards: [{ pos: { x: 14, y: 14 }, radius: 2.5, type: "lava_geyser" }],
-    previewImage: "/images/previews/lava_fields.png",
+    previewImage: "/images/previews/lava.webp",
   },
   crater: {
     name: "Caldera Basin",
@@ -2867,7 +2867,7 @@ export const LEVEL_DATA: Record<
       { pos: { x: 26, y: 7 }, type: "skull", variant: 0 },
     ],
     hazards: [{ pos: { x: 18, y: 19 }, radius: 2, type: "lava_geyser" }],
-    previewImage: "/images/previews/caldera.png",
+    previewImage: "/images/previews/crater.webp",
   },
   throne: {
     name: "Obsidian Throne",
@@ -3018,7 +3018,7 @@ export const LEVEL_DATA: Record<
       { pos: { x: 26, y: 12 }, type: "ember", variant: 0 },
       { pos: { x: 28, y: 12 }, type: "ember", variant: 1 },
     ],
-    previewImage: "/images/previews/throne.png",
+    previewImage: "/images/previews/throne.webp",
   },
   ivy_crossroads: {
     camera: { offset: { x: -140, y: -320 }, zoom: 0.85 },
@@ -3126,7 +3126,7 @@ export const LEVEL_DATA: Record<
     levelKind: "challenge",
     name: "Ivy Crossroads",
     position: { x: 360, y: 260 },
-    previewImage: "/images/previews/nassau.png",
+    previewImage: "/images/previews/ivy_crossroads.webp",
     region: "grassland",
     secondaryPath: "ivy_crossroads_b",
     specialTowers: [
@@ -3230,7 +3230,7 @@ export const LEVEL_DATA: Record<
     levelKind: "challenge",
     name: "Blight Basin",
     position: { x: 720, y: 260 },
-    previewImage: "/images/previews/sunken_temple.png",
+    previewImage: "/images/previews/blight_basin.webp",
     region: "swamp",
     secondaryPath: "blight_basin_b",
     specialTowers: [
@@ -3354,7 +3354,7 @@ export const LEVEL_DATA: Record<
     levelKind: "challenge",
     name: "Sunscorch Labyrinth",
     position: { x: 1040, y: 260 },
-    previewImage: "/images/previews/sphinx.png",
+    previewImage: "/images/previews/sunscorch_labyrinth.webp",
     region: "desert",
     secondaryPath: "sunscorch_labyrinth_b",
     specialTowers: [
@@ -3463,7 +3463,7 @@ export const LEVEL_DATA: Record<
     levelKind: "challenge",
     name: "Whiteout Pass",
     position: { x: 1420, y: 260 },
-    previewImage: "/images/previews/peak.png",
+    previewImage: "/images/previews/whiteout_pass.webp",
     region: "winter",
     secondaryPath: "whiteout_pass_b",
     specialTowers: [
@@ -3580,7 +3580,7 @@ export const LEVEL_DATA: Record<
     levelKind: "challenge",
     name: "Ashen Spiral",
     position: { x: 1740, y: 260 },
-    previewImage: "/images/previews/throne.png",
+    previewImage: "/images/previews/ashen_spiral.webp",
     region: "volcanic",
     secondaryPath: "ashen_spiral_b",
     specialTowers: [
@@ -3704,7 +3704,7 @@ export const LEVEL_DATA: Record<
     levelKind: "challenge",
     name: "Cannon Crest",
     position: { x: 470, y: 250 },
-    previewImage: "/images/previews/nassau.png",
+    previewImage: "/images/previews/cannon_crest.webp",
     region: "grassland",
     secondaryPath: "cannon_crest_b",
     specialTowers: [
@@ -3810,7 +3810,7 @@ export const LEVEL_DATA: Record<
     levelKind: "challenge",
     name: "Triad Keep",
     position: { x: 810, y: 270 },
-    previewImage: "/images/previews/sunken_temple.png",
+    previewImage: "/images/previews/triad_keep.webp",
     region: "swamp",
     secondaryPath: "triad_keep_b",
     specialTowers: [
@@ -3938,7 +3938,7 @@ export const LEVEL_DATA: Record<
     levelKind: "challenge",
     name: "Frist Outpost",
     position: { x: 1460, y: 250 },
-    previewImage: "/images/previews/peak.png",
+    previewImage: "/images/previews/frist_outpost.webp",
     region: "winter",
     secondaryPath: "frist_outpost_b",
     specialTowers: [
@@ -4056,7 +4056,7 @@ export const LEVEL_DATA: Record<
     levelKind: "challenge",
     name: "Sun Obelisk",
     position: { x: 940, y: 260 },
-    previewImage: "/images/previews/pyramid.png",
+    previewImage: "/images/previews/sun_obelisk.webp",
     region: "desert",
     secondaryPath: "sun_obelisk_b",
     specialTowers: [
@@ -4148,6 +4148,7 @@ export const LEVEL_DATA: Record<
     levelKind: "challenge",
     name: "Mirage Dunes",
     position: { x: 820, y: 260 },
+    previewImage: "/images/previews/mirage_dunes.webp",
     region: "desert",
     secondaryPath: "mirage_dunes_b",
     specialTowers: [
@@ -4261,7 +4262,7 @@ export const LEVEL_DATA: Record<
     levelKind: "challenge",
     name: "Infernal Gate",
     position: { x: 1640, y: 260 },
-    previewImage: "/images/previews/caldera.png",
+    previewImage: "/images/previews/infernal_gate.webp",
     region: "volcanic",
     secondaryPath: "infernal_gate_b",
     specialTowers: [
@@ -4359,7 +4360,7 @@ export const LEVEL_DATA: Record<
     levelKind: "sandbox",
     name: "Sandbox Arena",
     position: { x: 200, y: 62 },
-    previewImage: "/images/previews/sandbox.png",
+    previewImage: "/images/previews/sandbox.webp",
     region: "grassland",
     secondaryPath: "sandbox_b",
     startingPawPoints: 10_000,

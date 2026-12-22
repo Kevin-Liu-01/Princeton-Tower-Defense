@@ -266,14 +266,14 @@ export interface BattlePreviewSlide {
 }
 
 export const BATTLE_PREVIEW_SLIDES: BattlePreviewSlide[] = [
-  { label: "Nassau Hall", src: "/images/previews/nassau.png" },
-  { label: "Poe Field", src: "/images/previews/poe.png" },
-  { label: "Carnegie Lake", src: "/images/previews/carnegie.png" },
-  { label: "Frozen Glacier", src: "/images/previews/glacier.png" },
-  { label: "The Caldera", src: "/images/previews/caldera.png" },
-  { label: "Ancient Pyramid", src: "/images/previews/pyramid.png" },
-  { label: "Witch's Hut", src: "/images/previews/witch_hut.png" },
-  { label: "Mountain Fortress", src: "/images/previews/fortress.png" },
+  { label: "Nassau Hall", src: "/images/previews/nassau.webp" },
+  { label: "Poe Field", src: "/images/previews/poe.webp" },
+  { label: "Carnegie Lake", src: "/images/previews/carnegie.webp" },
+  { label: "Frozen Glacier", src: "/images/previews/glacier.webp" },
+  { label: "The Caldera", src: "/images/previews/crater.webp" },
+  { label: "Ancient Pyramid", src: "/images/previews/pyramid.webp" },
+  { label: "Witch's Hut", src: "/images/previews/witch_hut.webp" },
+  { label: "Mountain Fortress", src: "/images/previews/fortress.webp" },
 ];
 
 // ─── All landing image URLs (for preloading) ─────────────────────────────────
