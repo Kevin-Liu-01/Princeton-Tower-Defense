@@ -220,7 +220,6 @@ function MarqueeRow({
   reverse?: boolean;
   speed?: number;
 }) {
-  const doubled = [...entries, ...entries];
   return (
     <div className="w-full" style={{ overflowX: "clip", overflowY: "visible" }}>
       <div
@@ -237,8 +236,12 @@ function MarqueeRow({
           willChange: "transform",
         }}
       >
-        {doubled.map((entry, i) => (
-          <CreatureCard key={`${entry.type}-${i}`} entry={entry} />
+        {["original", "repeat"].map((copy) => (
+          <React.Fragment key={copy}>
+            {entries.map((entry) => (
+              <CreatureCard key={entry.type} entry={entry} />
+            ))}
+          </React.Fragment>
         ))}
       </div>
     </div>

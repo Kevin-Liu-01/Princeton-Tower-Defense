@@ -82,6 +82,7 @@ export function CarouselDots({
         const isActive = i === active;
         return (
           <button
+            type="button"
             key={i}
             onClick={() => onDot(i)}
             className="relative overflow-hidden cursor-pointer transition-all duration-300 group"
@@ -131,6 +132,7 @@ export function CarouselArrow({
   const color = accent ?? T.accent;
   return (
     <button
+      type="button"
       onClick={onClick}
       className={`absolute top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center cursor-pointer transition-all duration-300 hover:scale-110 active:scale-95 group ${
         direction === "left" ? "left-2 sm:left-3" : "right-2 sm:right-3"

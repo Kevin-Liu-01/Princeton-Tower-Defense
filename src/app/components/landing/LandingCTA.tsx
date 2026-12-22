@@ -21,6 +21,7 @@ export function LandingCTA({
 }: LandingCTAProps) {
   return (
     <button
+      type="button"
       data-enter-realm=""
       onClick={onClick}
       onPointerEnter={onIntent}

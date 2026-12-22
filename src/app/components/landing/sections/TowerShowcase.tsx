@@ -71,10 +71,10 @@ function getTowerStats(
   if (stats.damage > 0) {
     out.push({ label: "DMG", value: `${Math.round(stats.damage)}` });
   }
-  if ((stats.slowAmount ?? 0) > 0) {
+  if (stats.slowAmount !== undefined && stats.slowAmount > 0) {
     out.push({
       label: "SLOW",
-      value: `${Math.round(stats.slowAmount! * 100)}%`,
+      value: `${Math.round(stats.slowAmount * 100)}%`,
     });
   }
   if ((stats.income ?? 0) > 0) {
@@ -92,20 +92,20 @@ function getTowerStats(
       label: "RATE",
       value: `${(1000 / stats.attackSpeed).toFixed(1)}/s`,
     });
-  } else if ((stats.spawnInterval ?? 0) > 0) {
+  } else if (stats.spawnInterval !== undefined && stats.spawnInterval > 0) {
     out.push({
       label: "SPAWN",
-      value: `${(stats.spawnInterval! / 1000).toFixed(0)}s`,
+      value: `${(stats.spawnInterval / 1000).toFixed(0)}s`,
     });
-  } else if ((stats.incomeInterval ?? 0) > 0) {
+  } else if (stats.incomeInterval !== undefined && stats.incomeInterval > 0) {
     out.push({
       label: "CYCLE",
-      value: `${(stats.incomeInterval! / 1000).toFixed(0)}s`,
+      value: `${(stats.incomeInterval / 1000).toFixed(0)}s`,
     });
   }
 
-  if ((stats.splashRadius ?? 0) > 0) {
-    out.push({ label: "AOE", value: `${Math.round(stats.splashRadius!)}` });
+  if (stats.splashRadius !== undefined && stats.splashRadius > 0) {
+    out.push({ label: "AOE", value: `${Math.round(stats.splashRadius)}` });
   }
   if ((stats.chainTargets ?? 0) > 1) {
     out.push({ label: "CHAIN", value: `×${stats.chainTargets}` });
@@ -133,6 +133,7 @@ function EvoNode({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       className="flex flex-col items-center gap-0 cursor-pointer transition-all duration-300 group"
       style={{ transform: active ? "scale(1.1)" : "scale(1)" }}
@@ -406,6 +407,7 @@ export function TowerShowcase() {
 
                   {/* Nav */}
                   <button
+                    type="button"
                     onClick={prevT}
                     className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full flex items-center justify-center cursor-pointer hover:scale-110 transition-transform z-20"
                     style={{
@@ -425,6 +427,7 @@ export function TowerShowcase() {
                     </svg>
                   </button>
                   <button
+                    type="button"
                     onClick={nextT}
                     className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full flex items-center justify-center cursor-pointer hover:scale-110 transition-transform z-20"
                     style={{

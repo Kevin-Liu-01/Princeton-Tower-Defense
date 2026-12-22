@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
 
-import OrnateFrame from "../../ui/primitives/OrnateFrame";
+import { OrnateFrame } from "../../ui/primitives/OrnateFrame";
 import { LANDING_THEME, LANDING_STATS } from "../landingConstants";
 import type { FeatureStat } from "../landingConstants";
 import { SectionFlourish } from "./LoadoutUI";

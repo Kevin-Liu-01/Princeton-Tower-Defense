@@ -1,7 +1,7 @@
 "use client";
 import { X, ExternalLink } from "lucide-react";
 import Image from "next/image";
-import React, { useEffect, useCallback, useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import { LANDING_THEME } from "./landingConstants";
 
@@ -136,15 +136,6 @@ function SectionLabel({ text }: { text: string }) {
 export function LandingCreditsModal({ onClose }: { onClose: () => void }) {
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
-  const handleBackdrop = useCallback(
-    (e: React.MouseEvent) => {
-      if (e.target === e.currentTarget) {
-        onClose();
-      }
-    },
-    [onClose]
-  );
-
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -163,8 +154,13 @@ export function LandingCreditsModal({ onClose }: { onClose: () => void }) {
     <div
       className="fixed inset-0 z-[10000] flex items-center justify-center p-4 backdrop-blur-sm"
       style={{ background: "rgba(0,0,0,0.7)" }}
-      onClick={handleBackdrop}
     >
+      <button
+        type="button"
+        aria-label="Close credits"
+        className="absolute inset-0 -z-10 cursor-default"
+        onClick={onClose}
+      />
       <div
         className="relative w-full max-w-2xl max-h-[90dvh] rounded-2xl overflow-hidden flex flex-col"
         style={{
@@ -201,6 +197,7 @@ export function LandingCreditsModal({ onClose }: { onClose: () => void }) {
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg transition-colors cursor-pointer hover:bg-white/10"
             style={{ color: `rgba(${T.accentRgb},0.5)` }}
@@ -251,7 +248,10 @@ export function LandingCreditsModal({ onClose }: { onClose: () => void }) {
               }}
             >
               <div className="flex items-start gap-4">
-                <img
+                <Image
+                  width={64}
+                  height={64}
+                  unoptimized
                   src="/images/kevin.png"
                   alt="Kevin Liu"
                   className="w-16 h-16 rounded-full object-cover flex-shrink-0"
@@ -344,6 +344,7 @@ export function LandingCreditsModal({ onClose }: { onClose: () => void }) {
             <div className="grid grid-cols-3 gap-2">
               {GALLERY.map((shot, i) => (
                 <button
+                  type="button"
                   key={shot.label}
                   onClick={() => setLightboxIdx(i)}
                   className="relative aspect-video rounded-lg overflow-hidden cursor-pointer group"
@@ -441,9 +442,14 @@ export function LandingCreditsModal({ onClose }: { onClose: () => void }) {
         <div
           className="fixed inset-0 z-[10001] flex items-center justify-center p-6 backdrop-blur-md cursor-pointer"
           style={{ background: "rgba(0,0,0,0.85)" }}
-          onClick={() => setLightboxIdx(null)}
         >
-          <div className="relative w-full max-w-4xl aspect-video rounded-xl overflow-hidden">
+          <button
+            type="button"
+            aria-label="Close image"
+            onClick={() => setLightboxIdx(null)}
+            className="absolute inset-0"
+          />
+          <div className="pointer-events-none relative w-full max-w-4xl aspect-video rounded-xl overflow-hidden">
             <Image
               src={GALLERY[lightboxIdx].src}
               alt={GALLERY[lightboxIdx].label}
@@ -454,6 +460,8 @@ export function LandingCreditsModal({ onClose }: { onClose: () => void }) {
             />
           </div>
           <button
+            type="button"
+            aria-label="Close image viewer"
             onClick={() => setLightboxIdx(null)}
             className="absolute top-6 right-6 p-2 rounded-full hover:bg-white/10 transition-colors"
             style={{ color: `rgba(${T.accentRgb},0.6)` }}

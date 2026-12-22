@@ -184,6 +184,7 @@ export function HeroCinematic() {
 
               return (
                 <button
+                  type="button"
                   key={heroType}
                   onClick={() => {
                     if (!isCenter) {
@@ -228,6 +229,7 @@ export function HeroCinematic() {
 
           {/* Arrows */}
           <button
+            type="button"
             onClick={() => navigate(-1)}
             className="absolute left-4 sm:left-8 top-1/2 -translate-y-1/2 z-20 p-2.5 rounded-full cursor-pointer transition-all duration-200 hover:scale-110 active:scale-95"
             style={{
@@ -239,6 +241,7 @@ export function HeroCinematic() {
             <ChevronLeft size={22} />
           </button>
           <button
+            type="button"
             onClick={() => navigate(1)}
             className="absolute right-4 sm:right-8 top-1/2 -translate-y-1/2 z-20 p-2.5 rounded-full cursor-pointer transition-all duration-200 hover:scale-110 active:scale-95"
             style={{
@@ -291,6 +294,7 @@ export function HeroCinematic() {
             const heroColor = HERO_DATA[h].color;
             return (
               <button
+                type="button"
                 key={h}
                 onClick={() => goTo(i)}
                 className="rounded-full transition-all duration-300 cursor-pointer"

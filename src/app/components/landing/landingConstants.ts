@@ -1,5 +1,5 @@
+import { Shield, Crown, Sparkles, Map, Skull } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { Shield, Swords, Crown, Sparkles, Map, Skull } from "lucide-react";
 
 // ─── Landing page theme (warm gold/amber on dark) ─────────────────────────────
 

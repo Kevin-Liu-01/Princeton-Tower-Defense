@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import React from "react";
 
 import { LANDING_THEME } from "../landingConstants";
@@ -232,9 +233,9 @@ export function MapMountains() {
           stroke={rgba(T.accentRgb, 0.07)}
           strokeWidth="0.5"
         />
-        {SNOW_PEAKS.map((p, i) => (
+        {SNOW_PEAKS.map((p) => (
           <path
-            key={i}
+            key={p.x + ":" + p.y}
             d={`M${p.x - 12},${p.y + 16} L${p.x},${p.y} L${p.x + 12},${p.y + 16}`}
             stroke={rgba(T.accentRgb, 0.1)}
             strokeWidth="0.6"
@@ -271,9 +272,9 @@ export function MapWaves() {
           { amp: 6, flip: false, op: 0.6, y: 55 },
           { amp: 7, flip: true, op: 0.7, y: 75 },
           { amp: 5, flip: false, op: 0.8, y: 92 },
-        ].map((w, i) => (
+        ].map((w) => (
           <path
-            key={i}
+            key={w.y}
             d={waveRow(w.y, w.amp, w.flip)}
             stroke={rgba(T.accentRgb, 0.04 * w.op)}
             strokeWidth="0.7"
@@ -308,9 +309,9 @@ export function MapTrails() {
       preserveAspectRatio="none"
       fill="none"
     >
-      {TRAIL_PATHS.map((t, i) => (
+      {TRAIL_PATHS.map((t) => (
         <path
-          key={i}
+          key={t.d}
           d={t.d}
           stroke={rgba(T.accentRgb, t.op)}
           strokeWidth="1.8"
@@ -318,8 +319,8 @@ export function MapTrails() {
           className="animate-map-trail"
         />
       ))}
-      {TRAIL_MARKS.map(([x, y], i) => (
-        <g key={i} opacity="0.12">
+      {TRAIL_MARKS.map(([x, y]) => (
+        <g key={x + ":" + y} opacity="0.12">
           <line
             x1={x - 6}
             y1={y - 6}
@@ -853,7 +854,9 @@ export function BattleBackdrop({
 }) {
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none">
-      <img
+      <Image
+        fill
+        unoptimized
         src={src}
         alt=""
         className="absolute inset-0 w-full h-full object-cover"

@@ -14,21 +14,26 @@ import { LandingCreditsModal } from "./LandingCreditsModal";
 import { SectionReveal } from "./SectionReveal";
 import { HeroSection } from "./sections/HeroSection";
 
-const ArsenalShowcase = dynamic(() =>
-  import("./sections/ArsenalShowcase").then((mod) => mod.ArsenalShowcase)
-);
-const BottomCTA = dynamic(() =>
-  import("./sections/BottomCTA").then((mod) => mod.BottomCTA)
-);
-const EnemyBestiary = dynamic(() =>
-  import("./sections/EnemyBestiary").then((mod) => mod.EnemyBestiary)
-);
-const GameplayShowcase = dynamic(() =>
-  import("./sections/GameplayShowcase").then((mod) => mod.GameplayShowcase)
-);
-const HeroCinematic = dynamic(() =>
-  import("./sections/HeroCinematic").then((mod) => mod.HeroCinematic)
-);
+const ArsenalShowcase = dynamic(async () => {
+  const mod = await import("./sections/ArsenalShowcase");
+  return mod.ArsenalShowcase;
+});
+const BottomCTA = dynamic(async () => {
+  const mod = await import("./sections/BottomCTA");
+  return mod.BottomCTA;
+});
+const EnemyBestiary = dynamic(async () => {
+  const mod = await import("./sections/EnemyBestiary");
+  return mod.EnemyBestiary;
+});
+const GameplayShowcase = dynamic(async () => {
+  const mod = await import("./sections/GameplayShowcase");
+  return mod.GameplayShowcase;
+});
+const HeroCinematic = dynamic(async () => {
+  const mod = await import("./sections/HeroCinematic");
+  return mod.HeroCinematic;
+});
 
 const T = LANDING_THEME;
 

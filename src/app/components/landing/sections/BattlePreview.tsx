@@ -25,6 +25,7 @@ function MapThumbnail({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       className="relative flex-shrink-0 cursor-pointer transition-all duration-500 group"
       style={{
@@ -175,12 +176,14 @@ export function BattlePreview() {
 
               {/* Nav zones */}
               <button
+                type="button"
                 onClick={prev}
                 className="absolute left-0 top-0 bottom-0 w-1/5 cursor-pointer z-10 group"
               >
                 <div className="absolute inset-0 bg-gradient-to-r from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
               </button>
               <button
+                type="button"
                 onClick={next}
                 className="absolute right-0 top-0 bottom-0 w-1/5 cursor-pointer z-10 group"
               >

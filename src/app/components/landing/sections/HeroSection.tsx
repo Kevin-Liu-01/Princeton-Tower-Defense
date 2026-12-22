@@ -442,6 +442,7 @@ function HeroEmbers() {
 function CreditsButton({ onClick }: { onClick: () => void }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       className="group inline-flex items-center gap-2 px-2 py-1 cursor-pointer bg-transparent border-0 transition-all duration-200"
       style={{ color: `rgba(${T.accentRgb},0.42)` }}
@@ -467,6 +468,11 @@ function CreditsButton({ onClick }: { onClick: () => void }) {
     </button>
   );
 }
+
+const titleLetters = Array.from("TOWER DEFENSE", (ch, position) => ({
+  ch,
+  key: `title-${position}-${ch}`,
+}));
 
 interface HeroSectionProps {
   onPlay: () => void;
@@ -611,15 +617,15 @@ export function HeroSection({
               }}
               aria-label="Tower Defense"
             >
-              {[..."TOWER DEFENSE"].map((ch, i) =>
+              {titleLetters.map(({ ch, key }) =>
                 ch === " " ? (
                   <span
-                    key={i}
+                    key={key}
                     aria-hidden
                     className="inline-block w-[0.25em]"
                   />
                 ) : (
-                  <span key={i} aria-hidden>
+                  <span key={key} aria-hidden>
                     {ch}
                   </span>
                 )
@@ -633,6 +639,7 @@ export function HeroSection({
         <div className="flex items-center justify-center w-full scene-enter scene-carousel">
           <div className="relative w-full" style={{ maxWidth: T_VP_W + 4 }}>
             <button
+              type="button"
               onClick={() => {
                 advanceCarousel(-1);
                 resetAutoRotate();
@@ -708,6 +715,7 @@ export function HeroSection({
                   >
                     {/* Tower card — click center to cycle level, click side to focus */}
                     <button
+                      type="button"
                       onClick={() => {
                         if (isCenter) {
                           cycleTower(idx, 1);
@@ -837,6 +845,7 @@ export function HeroSection({
               })}
             </div>
             <button
+              type="button"
               onClick={() => {
                 advanceCarousel(1);
                 resetAutoRotate();

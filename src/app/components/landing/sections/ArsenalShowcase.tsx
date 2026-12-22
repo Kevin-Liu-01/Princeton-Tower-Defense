@@ -57,6 +57,7 @@ function TowerThumb({
   const accent = TOWER_ACCENTS[type];
   return (
     <button
+      type="button"
       onClick={onClick}
       className="flex flex-col items-center gap-1.5 cursor-pointer transition-all duration-300 group flex-shrink-0 relative"
       style={{
@@ -150,6 +151,7 @@ function TreeNode({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       className="relative flex flex-col items-center gap-1 p-[2px] rounded-lg cursor-pointer transition-all duration-300 flex-shrink-0"
       style={{
