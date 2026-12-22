@@ -1,8 +1,7 @@
+import { ISO_Y_RATIO } from "../../constants/isometric";
 // Princeton Tower Defense - Dark Fantasy Enemy Sprite Functions (Part B — Redesigned)
 // Enemies 11-20: Fallen Paladin, Blackguard, Lich, Wraith, Bone Mage,
 // Dark Priest, Revenant, Abomination, Hellhound, Doom Herald
-
-import { ISO_Y_RATIO } from "../../constants/isometric";
 import { setShadowBlur, clearShadow } from "../performance";
 import {
   drawGlowingEyes,
@@ -20,6 +19,7 @@ import {
   drawArcaneSparkles,
   drawFrostCrystals,
 } from "./animationHelpers";
+import { creatureCrest } from "./creatureCrests";
 import {
   drawPathArm,
   drawPathLegs,
@@ -1927,6 +1927,7 @@ export function drawLichEnemy(
     ctx.fill();
   }
 
+  creatureCrest(ctx, headX, headY - size * 0.055, size * 0.09, "bone");
   // Icy blue flame eyes
   drawGlowingEyes(ctx, headX, headY + size * 0.005, size, time, {
     eyeRadius: 0.013,
@@ -2707,6 +2708,7 @@ export function drawWraithEnemy(
     ctx.fill();
   }
 
+  creatureCrest(ctx, headX, headY - size * 0.055, size * 0.09, "obsidian");
   // Visor slit on helm
   ctx.fillStyle = "rgba(5,1,15,0.8)";
   ctx.beginPath();
@@ -3498,6 +3500,7 @@ export function drawBoneMageEnemy(
   ctx.stroke();
   ctx.globalAlpha = 1;
 
+  creatureCrest(ctx, headX, headY - size * 0.043, size * 0.078, "bone");
   // Eye sockets — angular
   for (const side of [-1, 1]) {
     ctx.fillStyle = "#0a0518";
@@ -3984,6 +3987,7 @@ export function drawDarkPriestEnemy(
   ctx.closePath();
   ctx.fill();
 
+  creatureCrest(ctx, headX, headY - size * 0.055, size * 0.09, "bone");
   // Glowing red eyes
   drawGlowingEyes(ctx, headX, headY + size * 0.01, size, time, {
     eyeRadius: 0.012,
@@ -5288,6 +5292,7 @@ export function drawAbominationEnemy(
     ctx.stroke();
   }
 
+  creatureCrest(ctx, headX, headY - size * 0.055, size * 0.09, "bone");
   // Mismatched eyes with glow cluster
   const eyeClusterData = [
     {
@@ -6305,6 +6310,7 @@ export function drawHellhoundEnemy(
     ctx.fillStyle = "#e8dcc0";
   }
 
+  creatureCrest(ctx, headX, headY - size * 0.055, size * 0.09, "flame");
   // Burning eyes — huge, blazing, with long fire trails
   for (const side of [-1, 1]) {
     const ex = headX + size * 0.03;

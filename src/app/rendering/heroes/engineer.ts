@@ -1,9 +1,11 @@
 import type { Position } from "../../types";
+import { cabochon } from "../lapidary";
 import {
   drawReadableText,
   resolveWeaponRotation,
   WEAPON_LIMITS,
 } from "./helpers";
+import { regalia } from "./regalia";
 
 export function drawEngineerHero(
   ctx: CanvasRenderingContext2D,
@@ -46,6 +48,7 @@ export function drawEngineerHero(
     isAttacking,
     attackIntensity
   );
+  regalia(ctx, x + idleSway, y + bodyBob, s, time, "engineer");
   drawBody(ctx, x + idleSway, y + bodyBob, s, breathe, time, dataPulse, zoom);
   drawEngineerSkirtArmor(
     ctx,
@@ -545,6 +548,7 @@ function drawBody(
     ctx.lineWidth = 2;
     ctx.stroke();
 
+    cabochon(ctx, sx + side * s * 0.068, y - s * 0.186, s * 0.04, "brass");
     // Shoulder-mounted equipment pod (dark gunmetal)
     ctx.fillStyle = "#2a2a3a";
     ctx.beginPath();
@@ -2551,6 +2555,14 @@ function drawNVGArray(
     ctx.arc(0, lensY, lr, 0, Math.PI * 2);
     ctx.fill();
 
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#c9ffa1";
+    ctx.lineWidth = lr * 0.14;
+    ctx.beginPath();
+    ctx.moveTo(-lr * 0.81, lensY + lr * 0.2);
+    ctx.lineTo(0, lensY - lr * 0.28);
+    ctx.lineTo(lr * 0.81, lensY + lr * 0.2);
+    ctx.stroke();
     // Lens rim (thicker)
     ctx.shadowBlur = 0;
     ctx.strokeStyle = "#1a1a1a";

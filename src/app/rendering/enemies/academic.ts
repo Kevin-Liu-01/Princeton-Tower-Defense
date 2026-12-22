@@ -1,6 +1,8 @@
 import { ISO_Y_RATIO } from "../../constants/isometric";
 import type { MapTheme } from "../../types";
+import { cabochon } from "../lapidary";
 import { setShadowBlur, clearShadow } from "../performance";
+import { Iso } from "../towers/isometricSolids";
 import {
   drawPulsingGlowRings,
   drawShiftingSegments,
@@ -750,6 +752,42 @@ export function drawFreshmanEnemy(
     headY + size * 0.08
   );
   ctx.stroke();
+  ctx.save();
+  ctx.translate(headX, headY);
+  ctx.scale(size, size);
+  const cowl = new Iso(ctx);
+  for (const side of [-1, 1]) {
+    cowl.poly(
+      [
+        [0, -0.23],
+        [side * 0.14, -0.105],
+        [side * 0.18, 0.118],
+        [side * 0.1, 0.06],
+        [side * 0.088, -0.04],
+        [0, -0.09],
+      ],
+      side < 0 ? "#396858" : "#193f3b"
+    );
+    cowl.line(
+      [
+        [side * 0.148, 0.105],
+        [side * 0.11, -0.065],
+        [0, -0.146],
+      ],
+      metalMid,
+      0.018
+    );
+    cowl.poly(
+      [
+        [side * 0.018, 0.03],
+        [side * 0.09, -0.02],
+        [side * 0.086, 0.016],
+      ],
+      corruptGreen
+    );
+  }
+  cabochon(ctx, 0, -0.136, 0.044, "jade");
+  ctx.restore();
   // Glowing green eyes in shadow
   for (const eSide of [-1, 1]) {
     setShadowBlur(ctx, 6 * zoom, corruptGreen);

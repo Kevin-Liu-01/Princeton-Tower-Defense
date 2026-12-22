@@ -250,8 +250,9 @@ export function drawShiftingSegments(
 
       ctx.fillStyle = i % 2 === 0 ? opts.color : (opts.colorAlt ?? opts.color);
 
+      const facet = segSize * (near ? 1.23 : 0.96);
       if (opts.shape === "diamond") {
-        const hs = segSize;
+        const hs = facet;
         ctx.beginPath();
         ctx.moveTo(0, -hs);
         ctx.lineTo(hs * 0.6, 0);
@@ -259,16 +260,26 @@ export function drawShiftingSegments(
         ctx.lineTo(-hs * 0.6, 0);
         ctx.closePath();
         ctx.fill();
+        ctx.fillStyle = "#fffbe58a";
+        ctx.beginPath();
+        ctx.moveTo(0, -hs);
+        ctx.lineTo(-0.6 * hs, 0);
+        ctx.lineTo(0, hs * 0.22);
+        ctx.fill();
       } else if (opts.shape === "shard") {
         ctx.beginPath();
-        ctx.moveTo(0, -segSize * 1.2);
+        ctx.moveTo(0, -facet * 1.25);
         ctx.lineTo(segSize * 0.4, segSize * 0.5);
         ctx.lineTo(-segSize * 0.4, segSize * 0.5);
         ctx.closePath();
         ctx.fill();
       } else {
         ctx.beginPath();
-        ctx.arc(0, 0, segSize, 0, TAU);
+        ctx.arc(0, 0, facet, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = "#ffffe3c9";
+        ctx.beginPath();
+        ctx.arc(-facet * 0.23, -facet * 0.24, facet * 0.38, 0, TAU);
         ctx.fill();
       }
 

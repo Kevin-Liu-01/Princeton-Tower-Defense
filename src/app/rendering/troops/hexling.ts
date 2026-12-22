@@ -1,6 +1,7 @@
 import type { Position } from "../../types";
 import { drawAnimatedArm } from "../enemies/animationHelpers";
 import { drawRobeBody } from "../enemies/helpers";
+import { seerMask } from "../lapidary";
 import { setShadowBlur, clearShadow } from "../performance";
 import {
   drawHexPlate,
@@ -469,67 +470,7 @@ export function drawHexlingTroop(
     );
   }
 
-  // single large hex eye (cyclops-style hex mage)
-  ctx.fillStyle = "#fdf2f8";
-  ctx.beginPath();
-  ctx.arc(x, y - size * 0.34 + hover, size * 0.1, 0, Math.PI * 2);
-  ctx.fill();
-
-  // hex eye socket
-  const eyeSocketGrad = ctx.createRadialGradient(
-    x,
-    y - size * 0.35 + hover,
-    0,
-    x,
-    y - size * 0.35 + hover,
-    size * 0.06
-  );
-  eyeSocketGrad.addColorStop(0, "#f0abfc");
-  eyeSocketGrad.addColorStop(0.5, "#c026d3");
-  eyeSocketGrad.addColorStop(1, "#86198f");
-  traceHexPath(ctx, x, y - size * 0.35 + hover, size * 0.055);
-  ctx.fillStyle = eyeSocketGrad;
-  ctx.fill();
-
-  // pupil
-  ctx.fillStyle = "#2a123f";
-  ctx.beginPath();
-  ctx.arc(x, y - size * 0.35 + hover, size * 0.028, 0, Math.PI * 2);
-  ctx.fill();
-
-  // eye shine
-  ctx.fillStyle = "#fdf2f8";
-  ctx.beginPath();
-  ctx.arc(
-    x + size * 0.01,
-    y - size * 0.36 + hover,
-    size * 0.01,
-    0,
-    Math.PI * 2
-  );
-  ctx.fill();
-
-  // hex eye glow
-  setShadowBlur(ctx, 5 * zoom * pulse, "#d946ef");
-  ctx.strokeStyle = `rgba(217, 70, 239, ${0.4 + pulse * 0.25})`;
-  ctx.lineWidth = 1 * zoom;
-  traceHexPath(ctx, x, y - size * 0.35 + hover, size * 0.06);
-  ctx.stroke();
-  clearShadow(ctx);
-
-  // hex crown spikes
-  for (let i = 0; i < 3; i++) {
-    const spikeX = x + (i - 1) * size * 0.06;
-    const spikeY = y - size * 0.44 + hover;
-    ctx.fillStyle = `rgba(192, 38, 211, ${0.5 + shimmer * 0.2})`;
-    ctx.beginPath();
-    ctx.moveTo(spikeX - size * 0.015, y - size * 0.37 + hover);
-    ctx.lineTo(spikeX, spikeY - i * size * 0.015);
-    ctx.lineTo(spikeX + size * 0.015, y - size * 0.37 + hover);
-    ctx.closePath();
-    ctx.fill();
-  }
-
+  seerMask(ctx, x, y - size * 0.34 + hover, size * 0.12, pulse);
   // hex rune cross on torso
   ctx.strokeStyle = `rgba(251, 113, 133, ${0.55 + pulse * 0.2})`;
   ctx.lineWidth = 1.2 * zoom;

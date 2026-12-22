@@ -1,7 +1,6 @@
+import { ISO_Y_RATIO } from "../../constants/isometric";
 // Princeton Tower Defense - Elemental/Nature Enemy Sprite Functions
 // Extracted from enemies/index.ts
-
-import { ISO_Y_RATIO } from "../../constants/isometric";
 import type { MapTheme } from "../../types";
 import { setShadowBlur, clearShadow } from "../performance";
 import {
@@ -16,6 +15,7 @@ import {
   drawAnimatedTendril,
   drawFloatingPiece,
 } from "./animationHelpers";
+import { creatureCrest } from "./creatureCrests";
 import { drawPathArm, drawPathLegs } from "./darkFantasyHelpers";
 import { getRegionMaterials, drawRegionBodyAccent } from "./regionVariants";
 
@@ -4597,6 +4597,7 @@ export function drawBansheeEnemy(
   );
   ctx.stroke();
 
+  creatureCrest(ctx, x, y + floatOffset - size * 0.386, size * 0.126, "shard");
   // Hollow eyes
   ctx.fillStyle = "#0f172a";
   ctx.beginPath();

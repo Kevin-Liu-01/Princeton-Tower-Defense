@@ -1,5 +1,7 @@
 import type { Position } from "../../types";
 import { drawCachedUnitBody } from "../enemies/enemySpriteCache";
+import { cabochon } from "../lapidary";
+import { Iso } from "../towers/isometricSolids";
 import { resolveWeaponRotation as _resolveWeaponRotation } from "../weaponRotation";
 
 export {
@@ -153,29 +155,7 @@ export function drawDetailedArm(
   ctx.lineTo(elbowX - size * 0.01, -hw);
   ctx.stroke();
 
-  // --- Elbow cop ---
-  const elbowGrad = ctx.createRadialGradient(
-    elbowX,
-    0,
-    0,
-    elbowX,
-    0,
-    size * 0.04
-  );
-  elbowGrad.addColorStop(0, colors.vambraceLight);
-  elbowGrad.addColorStop(0.6, colors.elbow);
-  elbowGrad.addColorStop(1, colors.upperDark);
-  ctx.fillStyle = elbowGrad;
-  ctx.beginPath();
-  ctx.ellipse(elbowX, 0, size * 0.042, size * 0.035, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Elbow rivet
-  ctx.fillStyle = colors.trim;
-  ctx.beginPath();
-  ctx.arc(elbowX, 0, size * 0.007, 0, Math.PI * 2);
-  ctx.fill();
-
+  cabochon(ctx, elbowX, 0, hw * 0.84, "brass");
   // --- Forearm / vambrace ---
   const vambraceGrad = ctx.createLinearGradient(
     forearmStart,
@@ -215,28 +195,37 @@ export function drawDetailedArm(
 
   // --- Gauntlet (hand) ---
   const handX = armLength;
-  const gauntletGrad = ctx.createRadialGradient(
-    handX,
-    0,
-    0,
-    handX,
-    0,
-    size * 0.035
+  ctx.save();
+  ctx.translate(handX, 0);
+  ctx.scale(hw, hw);
+  const glove = new Iso(ctx);
+  glove.poly(
+    [
+      [-1, -0.48],
+      [-0.48, -1],
+      [0.46, -0.9],
+      [1, -0.21],
+      [0.73, 0.62],
+      [0, 0.93],
+      [-0.92, 0.54],
+    ],
+    colors.elbow,
+    colors.upperDark,
+    0.11
   );
-  gauntletGrad.addColorStop(0, colors.vambraceLight);
-  gauntletGrad.addColorStop(0.5, colors.vambrace);
-  gauntletGrad.addColorStop(1, colors.upperDark);
-  ctx.fillStyle = gauntletGrad;
-  ctx.beginPath();
-  ctx.arc(handX, 0, size * 0.035, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Gauntlet knuckle line
-  ctx.strokeStyle = "rgba(0,0,0,0.15)";
-  ctx.lineWidth = 0.5 * zoom;
-  ctx.beginPath();
-  ctx.arc(handX, 0, size * 0.025, -0.8, 0.8);
-  ctx.stroke();
+  for (let i = -1; i <= 1; i++) {
+    const k = i * 0.43;
+    glove.line(
+      [
+        [k - 0.24, -0.72],
+        [k + 0.19, -0.22],
+        [k, 0.53],
+      ],
+      colors.vambraceLight,
+      0.25
+    );
+  }
+  ctx.restore();
 }
 
 export interface TroopMasterworkStyle {

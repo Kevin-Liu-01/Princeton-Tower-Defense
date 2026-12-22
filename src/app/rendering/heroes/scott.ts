@@ -1,9 +1,11 @@
 import type { Position } from "../../types";
+import { cabochon } from "../lapidary";
 import {
   drawReadableText,
   resolveWeaponRotation,
   WEAPON_LIMITS,
 } from "./helpers";
+import { regalia } from "./regalia";
 
 export function drawFScottHero(
   ctx: CanvasRenderingContext2D,
@@ -56,6 +58,7 @@ export function drawFScottHero(
     drawAttackRings(ctx, x, y, size, attackPhase, attackIntensity, zoom);
   }
 
+  regalia(ctx, x, y, size, time, "scott");
   drawCape(ctx, x, y, size, time, zoom, isAttacking, attackIntensity);
   drawSuit(ctx, x, y, size, breathe, zoom);
   drawScottSkirtArmor(
@@ -565,6 +568,7 @@ function drawCape(
 
     // Shoulder clasp
     drawCapeShoulderClasp(ctx, shoulderX, shoulderY, s, flip, zoom);
+    cabochon(ctx, shoulderX, shoulderY, s * 0.035, "jade");
 
     // Attack glow overlay
     if (isAttacking) {
@@ -1541,25 +1545,7 @@ function drawHelmet(
   ctx.fill();
 
   // Center crest emblem — shield with star
-  const embY = bandY + bandH * 0.5;
-  ctx.fillStyle = "#daa520";
-  ctx.shadowColor = "#daa520";
-  ctx.shadowBlur = 4 * zoom;
-  ctx.beginPath();
-  ctx.moveTo(x, embY - size * 0.022);
-  ctx.lineTo(x + size * 0.022, embY + size * 0.002);
-  ctx.lineTo(x + size * 0.016, embY + size * 0.025);
-  ctx.lineTo(x, embY + size * 0.032);
-  ctx.lineTo(x - size * 0.016, embY + size * 0.025);
-  ctx.lineTo(x - size * 0.022, embY + size * 0.002);
-  ctx.closePath();
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = "#f0e0a0";
-  ctx.beginPath();
-  ctx.arc(x - size * 0.004, embY, size * 0.006, 0, Math.PI * 2);
-  ctx.fill();
-
+  cabochon(ctx, x, bandY + bandH * 0.5, size * 0.03, "brass");
   // Gold chinstrap
   ctx.strokeStyle = "rgba(218, 175, 55, 0.45)";
   ctx.lineWidth = 1 * zoom;

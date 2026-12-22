@@ -1,6 +1,7 @@
 import type { Position } from "../../types";
 import { drawAnimatedArm } from "../enemies/animationHelpers";
 import { drawRobeBody } from "../enemies/helpers";
+import { cabochon } from "../lapidary";
 import { setShadowBlur, clearShadow } from "../performance";
 import {
   drawHexPlate,
@@ -347,6 +348,7 @@ export function drawThesisTroop(
   ctx.lineWidth = 0.8 * zoom;
   traceHexPath(ctx, x, y - size * 0.06 + hover, size * 0.08);
   ctx.stroke();
+  cabochon(ctx, x, y - size * 0.06 + hover, size * 0.046, "ice");
 
   // hex pauldrons
   for (let side = -1; side <= 1; side += 2) {

@@ -1,6 +1,8 @@
 import { ISO_Y_RATIO } from "../../constants/isometric";
 import type { Position } from "../../types";
+import { cabochon } from "../lapidary";
 import { resolveWeaponRotation } from "./helpers";
+import { regalia } from "./regalia";
 
 function drawFurMantle(
   ctx: CanvasRenderingContext2D,
@@ -942,6 +944,7 @@ export function drawMatheyKnightHero(
     }
   }
 
+  regalia(ctx, x, y, size, time, "mathey");
   // === MASSIVE BULKY PLATE ARMOR BODY ===
   // Chainmail underlayer visible at armor edges
   ctx.fillStyle = "#404050";
@@ -1559,42 +1562,7 @@ export function drawMatheyKnightHero(
     ctx.ellipse(px, py, size * 0.265, size * 0.185, side * 0.3, 0, Math.PI * 2);
     ctx.stroke();
 
-    // --- FROST GEM ---
-    const gemR = size * 0.035;
-    // Bezel
-    ctx.fillStyle = "#404054";
-    ctx.beginPath();
-    ctx.arc(px, py, gemR * 1.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#252538";
-    ctx.lineWidth = 1.2 * zoom;
-    ctx.stroke();
-    // Gem body
-    const gemGrad = ctx.createRadialGradient(
-      px - size * 0.008,
-      py - size * 0.01,
-      0,
-      px,
-      py,
-      gemR
-    );
-    gemGrad.addColorStop(0, "#c0e8ff");
-    gemGrad.addColorStop(0.3, "#80c8ff");
-    gemGrad.addColorStop(0.6, "#40a0ff");
-    gemGrad.addColorStop(1, "#1050a0");
-    ctx.fillStyle = gemGrad;
-    ctx.shadowColor = "#60c0ff";
-    ctx.shadowBlur = 6 * zoom * gemPulse;
-    ctx.beginPath();
-    ctx.arc(px, py, gemR, 0, Math.PI * 2);
-    ctx.fill();
-    // Gem highlight
-    ctx.fillStyle = "rgba(220, 240, 255, 0.65)";
-    ctx.beginPath();
-    ctx.arc(px - size * 0.008, py - size * 0.01, gemR * 0.35, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
-
+    cabochon(ctx, px, py, size * (0.055 + 0.008 * gemPulse), "ice");
     // Two rivets flanking gem
     for (const rvSide of [-1, 1]) {
       const rvX = px + rvSide * size * 0.1;

@@ -1,11 +1,13 @@
 import { ISO_Y_RATIO } from "../../constants/isometric";
 import type { Position } from "../../types";
+import { cabochon } from "../lapidary";
 import {
   setShadowBlur,
   clearShadow,
   getPerformanceSettings,
   getScenePressure,
 } from "../performance";
+import { regalia } from "./regalia";
 
 let _simpleGrad = false;
 
@@ -250,6 +252,7 @@ function drawNormalFormFull(
   }
   drawRootSystem(ctx, x, y, s, time, zoom, naturePulse, atkBurst);
   drawVineTentacles(ctx, x, y, s, time, zoom, naturePulse, atkBurst);
+  regalia(ctx, bx, by, s, time, "ivy");
   drawLeafCape(ctx, bx, by, s, time, zoom, naturePulse, atkBurst);
   drawSkirt(ctx, bx, by, s, time, zoom, naturePulse, atkBurst);
   drawBody(ctx, bx, by, s, breathe, time, zoom, naturePulse, atkBurst);
@@ -6118,27 +6121,7 @@ function drawHead(
   const gemR = s * 0.014;
 
   setShadowBlur(ctx, (6 + magicPulse * 5) * zoom, P.shadowHex);
-  const gemG = ctx.createRadialGradient(gemX, gemY, 0, gemX, gemY, gemR);
-  gemG.addColorStop(0, `rgba(${P.glowWhite},${0.95 + magicPulse * 0.05})`);
-  gemG.addColorStop(0.2, `rgb(${P.glowBright})`);
-  gemG.addColorStop(0.5, P.shadowHex);
-  gemG.addColorStop(0.8, `rgb(${P.glowDark})`);
-  gemG.addColorStop(1, "#047857");
-  ctx.fillStyle = gemG;
-  ctx.beginPath();
-  for (let i = 0; i < 8; i++) {
-    const ga = (i / 8) * Math.PI * 2 - Math.PI / 2;
-    const cr = i % 2 === 0 ? gemR : gemR * 0.8;
-    const gx = gemX + Math.cos(ga) * cr;
-    const gy = gemY + Math.sin(ga) * cr;
-    if (i === 0) {
-      ctx.moveTo(gx, gy);
-    } else {
-      ctx.lineTo(gx, gy);
-    }
-  }
-  ctx.closePath();
-  ctx.fill();
+  cabochon(ctx, gemX, gemY, gemR * 1.7, "jade");
   clearShadow(ctx);
 
   ctx.strokeStyle = `rgba(${P.glowBright},0.35)`;

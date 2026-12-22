@@ -1,5 +1,6 @@
 import { ISO_Y_RATIO } from "../../constants/isometric";
 import type { MapTheme } from "../../types";
+import { cabochon } from "../lapidary";
 import { setShadowBlur, clearShadow } from "../performance";
 import {
   drawPulsingGlowRings,
@@ -1875,6 +1876,7 @@ export function drawArcherEnemy(
   ctx.arc(headX - size * 0.002, headY - size * 0.09, size * 0.002, 0, TAU);
   ctx.fill();
   clearShadow(ctx);
+  cabochon(ctx, headX, headY - size * 0.088, size * 0.024, "crimson");
 
   // Gold filigree engravings on helmet skull — laurel wreath arcs
   ctx.strokeStyle = "rgba(255, 215, 0, 0.4)";
@@ -3406,6 +3408,7 @@ export function drawMageEnemy(
   );
   ctx.fill();
 
+  cabochon(ctx, headX, hatBaseY - size * 0.02, size * 0.038, "ice");
   // Orbiting floating potion droplets (replacing arcane orbs)
   for (let orb = 0; orb < 4; orb++) {
     const orbAngle = time * 1.5 + (orb * TAU) / 4;
@@ -5018,6 +5021,7 @@ export function drawWarlockEnemy(
   ctx.stroke();
   clearShadow(ctx);
 
+  cabochon(ctx, headX, headY - size * 0.081, size * 0.034, "amethyst");
   // Deep void eye sockets with intense glow
   for (const side of [-1, 1]) {
     ctx.fillStyle = "#050010";
@@ -7394,6 +7398,7 @@ export function drawHexerEnemy(
   ctx.arc(headX, headY, size * 0.11, 0, TAU);
   ctx.fill();
 
+  cabochon(ctx, headX, headY - size * 0.079, size * 0.023, "jade");
   // Eyes — fierce, focused
   for (const side of [-1, 1]) {
     ctx.fillStyle = "#fff";

@@ -1,8 +1,8 @@
+import { lightenColor } from "../../utils";
 // Princeton Tower Defense — Dark Fantasy Path-Based Body Helpers
 // Renders arms and legs using overlapping-plate technique matching
 // troop sprite quality. Proportional segments, no gaps between joints.
-
-import { lightenColor } from "../../utils";
+import { shoulderShell } from "../lapidary";
 
 const TAU = Math.PI * 2;
 
@@ -77,72 +77,6 @@ function renderArmoredArm(
 ): void {
   const pulse = (Math.sin(time * 3) + 1) / 2;
 
-  // Hexagonal pauldron shadow
-  ctx.fillStyle = "rgba(0,0,0,0.35)";
-  ctx.beginPath();
-  ctx.moveTo(-w * 0.9, w * 0.15);
-  ctx.lineTo(-w * 0.7, -w * 0.45);
-  ctx.lineTo(w * 0.7, -w * 0.45);
-  ctx.lineTo(w * 0.9, w * 0.15);
-  ctx.lineTo(w * 0.5, w * 0.55);
-  ctx.lineTo(-w * 0.5, w * 0.55);
-  ctx.closePath();
-  ctx.fill();
-
-  // Hexagonal pauldron
-  const padGrad = ctx.createLinearGradient(-w * 1, -w * 0.3, w * 1, w * 0.3);
-  padGrad.addColorStop(0, colorDark);
-  padGrad.addColorStop(0.3, color);
-  padGrad.addColorStop(0.5, lightenColor(color, 20));
-  padGrad.addColorStop(0.7, color);
-  padGrad.addColorStop(1, colorDark);
-  ctx.fillStyle = padGrad;
-  ctx.beginPath();
-  ctx.moveTo(-w * 0.85, w * 0.1);
-  ctx.lineTo(-w * 0.65, -w * 0.4);
-  ctx.lineTo(w * 0.65, -w * 0.4);
-  ctx.lineTo(w * 0.85, w * 0.1);
-  ctx.lineTo(w * 0.45, w * 0.5);
-  ctx.lineTo(-w * 0.45, w * 0.5);
-  ctx.closePath();
-  ctx.fill();
-
-  // Pauldron trim (hexagonal)
-  ctx.strokeStyle = trimColor;
-  ctx.lineWidth = Math.max(1, zoom * 1.2);
-  ctx.beginPath();
-  ctx.moveTo(-w * 0.75, w * 0.08);
-  ctx.lineTo(-w * 0.55, -w * 0.32);
-  ctx.lineTo(w * 0.55, -w * 0.32);
-  ctx.lineTo(w * 0.75, w * 0.08);
-  ctx.lineTo(w * 0.38, w * 0.42);
-  ctx.lineTo(-w * 0.38, w * 0.42);
-  ctx.closePath();
-  ctx.stroke();
-
-  // Pauldron rune
-  ctx.fillStyle = `rgba(255, 200, 50, ${0.3 + pulse * 0.5})`;
-  ctx.beginPath();
-  ctx.arc(0, -w * 0.1, w * 0.1, 0, TAU);
-  ctx.fill();
-  ctx.fillStyle = trimColor;
-  ctx.beginPath();
-  ctx.arc(0, -w * 0.1, w * 0.05, 0, TAU);
-  ctx.fill();
-
-  // Pauldron edge spikes
-  ctx.fillStyle = colorDark;
-  ctx.beginPath();
-  ctx.moveTo(-w * 0.7, -w * 0.35);
-  ctx.lineTo(-w * 1.1, -w * 0.7);
-  ctx.lineTo(-w * 0.5, -w * 0.45);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(w * 0.7, -w * 0.35);
-  ctx.lineTo(w * 1.1, -w * 0.7);
-  ctx.lineTo(w * 0.5, -w * 0.45);
-  ctx.fill();
-
   // Upper arm plate (tapered)
   const uGrad = ctx.createLinearGradient(-w * 0.8, 0, w * 0.8, 0);
   uGrad.addColorStop(0, colorDark);
@@ -165,6 +99,11 @@ function renderArmoredArm(
   ctx.lineTo(0, upperLen - w * 0.15);
   ctx.stroke();
 
+  shoulderShell(ctx, w, color, colorDark, trimColor);
+  ctx.fillStyle = `rgba(255,209,114,${0.5 + pulse * 0.4})`;
+  ctx.beginPath();
+  ctx.arc(0, 0, w * 0.16, 0, TAU);
+  ctx.fill();
   // Overlapping plate lines
   ctx.lineWidth = Math.max(0.5, zoom * 0.7);
   ctx.strokeStyle = colorDark;
@@ -1768,58 +1707,11 @@ export function drawShoulderOverlay(
   type: "plate" | "round" | "tattered"
 ): void {
   if (type === "plate") {
-    // Multi-layered plate
-    const grad1 = ctx.createLinearGradient(
-      x - size * 0.09,
-      y,
-      x + size * 0.09,
-      y
-    );
-    grad1.addColorStop(0, colorDark);
-    grad1.addColorStop(0.5, lightenColor(color, 15));
-    grad1.addColorStop(1, colorDark);
-    ctx.fillStyle = grad1;
-    ctx.beginPath();
-    ctx.ellipse(x, y, size * 0.08, size * 0.055, side * 0.25, 0, TAU);
-    ctx.fill();
-
-    const grad2 = ctx.createLinearGradient(
-      x - size * 0.07,
-      y,
-      x + size * 0.07,
-      y
-    );
-    grad2.addColorStop(0, colorDark);
-    grad2.addColorStop(0.5, color);
-    grad2.addColorStop(1, colorDark);
-    ctx.fillStyle = grad2;
-    ctx.beginPath();
-    ctx.ellipse(
-      x,
-      y + size * 0.01,
-      size * 0.06,
-      size * 0.04,
-      side * 0.25,
-      0,
-      TAU
-    );
-    ctx.fill();
-
-    // Rivets and spikes
-    ctx.fillStyle = colorDark;
-    ctx.beginPath();
-    ctx.arc(x - side * size * 0.03, y - size * 0.01, size * 0.01, 0, TAU);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(x + side * size * 0.03, y - size * 0.01, size * 0.01, 0, TAU);
-    ctx.fill();
-
-    ctx.fillStyle = lightenColor(color, 20);
-    ctx.beginPath();
-    ctx.moveTo(x, y - size * 0.03);
-    ctx.lineTo(x - side * size * 0.01, y - size * 0.08);
-    ctx.lineTo(x + side * size * 0.01, y - size * 0.08);
-    ctx.fill();
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(side * 0.25);
+    shoulderShell(ctx, size * 0.089, color, colorDark, lightenColor(color, 32));
+    ctx.restore();
   } else if (type === "round") {
     const grad = ctx.createRadialGradient(
       x,

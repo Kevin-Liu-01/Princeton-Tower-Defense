@@ -1,4 +1,5 @@
 import type { Position } from "../../types";
+import { cabochon } from "../lapidary";
 import { getScenePressure } from "../performance";
 import {
   resolveWeaponRotation,
@@ -569,6 +570,13 @@ export function drawMount(
   ctx.fill();
   ctx.shadowBlur = 0;
 
+  cabochon(
+    ctx,
+    x - size * 0.25,
+    y + size * 0.14 + gallop * 0.12,
+    size * 0.046,
+    "jade"
+  );
   // Back armor plate
   const backArmorGrad = ctx.createLinearGradient(
     x + size * 0.2,

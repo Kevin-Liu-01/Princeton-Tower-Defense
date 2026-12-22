@@ -1,5 +1,6 @@
 import { ISO_Y_RATIO } from "../../constants/isometric";
 import type { Position } from "../../types";
+import { cabochon } from "../lapidary";
 import {
   setShadowBlur,
   clearShadow,
@@ -8,6 +9,7 @@ import {
   getScenePressure,
 } from "../performance";
 import { drawArmoredSkirt } from "../troops/troopHelpers";
+import { regalia } from "./regalia";
 
 // ╔════════════════════════════════════════════════════════════════════════════╗
 // ║                  MORPH TRANSITION SYSTEM (Normal ↔ Blue Inferno)         ║
@@ -291,6 +293,7 @@ function drawNassauForm(
     blue
   );
   // Both wings render below the body
+  regalia(ctx, bx, cy, s, time, blue ? "sapphire" : "nassau");
   drawWings(
     ctx,
     bx,
@@ -3939,22 +3942,7 @@ function drawHelmet(
   const crownGemR = hs * 0.02;
   const cgX = hx;
   const cgY = browY - hs * 0.003;
-  const cgGrad = ctx.createRadialGradient(cgX, cgY, 0, cgX, cgY, crownGemR);
-  if (blue) {
-    cgGrad.addColorStop(0, `rgba(224, 240, 255, 0.95)`);
-    cgGrad.addColorStop(0.25, `rgba(147, 197, 253, ${0.9 + gemPulse * 0.1})`);
-    cgGrad.addColorStop(0.6, `rgba(59, 130, 246, 0.85)`);
-    cgGrad.addColorStop(1, `rgba(29, 78, 216, 0.6)`);
-  } else {
-    cgGrad.addColorStop(0, `rgba(255, 240, 150, 0.95)`);
-    cgGrad.addColorStop(0.25, `rgba(255, 140, 40, ${0.9 + gemPulse * 0.1})`);
-    cgGrad.addColorStop(0.6, `rgba(220, 50, 10, 0.85)`);
-    cgGrad.addColorStop(1, `rgba(150, 20, 0, 0.6)`);
-  }
-  ctx.fillStyle = cgGrad;
-  ctx.beginPath();
-  ctx.arc(cgX, cgY, crownGemR, 0, Math.PI * 2);
-  ctx.fill();
+  cabochon(ctx, cgX, cgY, crownGemR * 1.8, blue ? "ice" : "crimson");
   // Gem halo
   ctx.fillStyle = blue
     ? `rgba(96, 165, 250, ${0.15 + gemPulse * 0.15})`

@@ -1,5 +1,6 @@
 import type { Position } from "../../types";
 import { unleanAim } from "../actorPose";
+import { cabochon } from "../lapidary";
 import {
   resolveWeaponRotation,
   WEAPON_LIMITS,
@@ -1158,6 +1159,7 @@ function drawPauldrons(
       ctx.fill();
     }
 
+    cabochon(ctx, px, py, size * 0.044, "crimson");
     // Engraved spiral
     ctx.strokeStyle = `rgba(200, 175, 110, ${0.35 + shimmer * 0.15})`;
     ctx.lineWidth = 0.8 * zoom;

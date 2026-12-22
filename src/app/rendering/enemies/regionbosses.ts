@@ -1,7 +1,7 @@
+import { ISO_Y_RATIO } from "../../constants/isometric";
 // Princeton Tower Defense - Region Boss Enemy Sprite Functions
 // 5 mega-boss enemies: the climactic encounters of each region.
-
-import { ISO_Y_RATIO } from "../../constants/isometric";
+import { cabochon } from "../lapidary";
 import { setShadowBlur, clearShadow } from "../performance";
 import {
   drawGlowingEyes,
@@ -977,29 +977,14 @@ export function drawTitanOfNassauEnemy(
   ctx.closePath();
   ctx.fill();
   // Crown gems
-  const gemColors = ["#ef4444", "#3b82f6", "#ef4444"];
-  const gemOffsets = [-0.06, 0, 0.06];
-  for (let g = 0; g < 3; g++) {
-    ctx.fillStyle = gemColors[g];
-    ctx.beginPath();
-    ctx.arc(
-      headX + gemOffsets[g] * size,
-      crownY - size * (g === 1 ? 0.04 : 0.02),
-      size * 0.015,
-      0,
-      TAU
+  for (const side of [-1, 0, 1]) {
+    cabochon(
+      ctx,
+      headX + side * size * 0.064,
+      crownY - size * (side === 0 ? 0.04 : 0.02),
+      size * (side === 0 ? 0.029 : 0.021),
+      side === 0 ? "ice" : "crimson"
     );
-    ctx.fill();
-    ctx.fillStyle = `rgba(255, 255, 255, ${crackGlow * 0.6})`;
-    ctx.beginPath();
-    ctx.arc(
-      headX + gemOffsets[g] * size - size * 0.005,
-      crownY - size * (g === 1 ? 0.045 : 0.025),
-      size * 0.006,
-      0,
-      TAU
-    );
-    ctx.fill();
   }
   // Crown band
   ctx.strokeStyle = "#fbbf24";
@@ -1587,6 +1572,7 @@ export function drawSwampLeviathanEnemy(
     ctx.globalAlpha = 1;
     clearShadow(ctx);
 
+    cabochon(ctx, headX, headY - size * 0.078 * hs, size * 0.026 * hs, "jade");
     // Glowing eyes
     for (const eSide of [-1, 1]) {
       const eyeX =
@@ -1992,29 +1978,17 @@ export function drawSphinxGuardianEnemy(
     ctx.stroke();
   }
   // Pectoral gems
-  const pGemColors = [
-    "#ef4444",
-    "#3b82f6",
-    "#22c55e",
-    "#fbbf24",
-    "#ef4444",
-    "#3b82f6",
-  ];
-  for (let gem = 0; gem < 6; gem++) {
-    const gemAngle = -Math.PI * 0.4 + gem * Math.PI * 0.16;
-    const gemR = size * 0.26;
-    const gx = x + Math.cos(gemAngle) * gemR;
-    const gy = pectoralY + size * 0.02 + Math.sin(gemAngle) * size * 0.04;
-    ctx.fillStyle = pGemColors[gem];
-    ctx.beginPath();
-    ctx.arc(gx, gy, size * 0.012, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = `rgba(255, 255, 255, ${goldPulse * 0.5})`;
-    ctx.beginPath();
-    ctx.arc(gx - size * 0.003, gy - size * 0.003, size * 0.005, 0, TAU);
-    ctx.fill();
+  const cuts = ["crimson", "ice", "jade", "brass", "crimson", "ice"] as const;
+  for (const [i, cut] of cuts.entries()) {
+    const angle = (i - 2.5) * 0.34;
+    cabochon(
+      ctx,
+      x + Math.sin(angle) * size * 0.26,
+      pectoralY + Math.cos(angle) * size * 0.055,
+      size * 0.022,
+      cut
+    );
   }
-
   // === FRONT PAWS ===
   for (const side of [-1, 1]) {
     const pawX = x + side * size * 0.28 + pawShift * side;
@@ -2926,20 +2900,7 @@ export function drawFrostColossusEnemy(
   for (let cg = 0; cg < 3; cg++) {
     const cgX = x + crownGemPositions[cg] * size;
     const cgY = crownBaseY - size * 0.01;
-    setShadowBlur(ctx, 6 * zoom, "#38bdf8");
-    ctx.fillStyle = `rgba(56, 189, 248, ${icePulse})`;
-    ctx.beginPath();
-    ctx.moveTo(cgX, cgY - size * 0.015);
-    ctx.lineTo(cgX + size * 0.01, cgY);
-    ctx.lineTo(cgX, cgY + size * 0.015);
-    ctx.lineTo(cgX - size * 0.01, cgY);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = `rgba(255, 255, 255, ${icePulse * 0.7})`;
-    ctx.beginPath();
-    ctx.arc(cgX - size * 0.003, cgY - size * 0.003, size * 0.004, 0, TAU);
-    ctx.fill();
-    clearShadow(ctx);
+    cabochon(ctx, cgX, cgY, size * (cg === 1 ? 0.023 : 0.015), "ice");
   }
 
   // === MASSIVE HEAD ===
@@ -3911,6 +3872,7 @@ export function drawInfernoWyrmEnemy(
     headBaseY - size * 0.1
   );
   ctx.stroke();
+  cabochon(ctx, headX, headBaseY - size * 0.1, size * 0.033, "crimson");
   // Crest flame tips
   for (let cf = 0; cf < 3; cf++) {
     const cfX = headX + (cf - 1) * size * 0.02;

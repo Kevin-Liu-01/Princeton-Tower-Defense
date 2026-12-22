@@ -9,6 +9,7 @@ import {
   getIdleSway,
   drawEmberSparks,
 } from "./animationHelpers";
+import { creatureCrest } from "./creatureCrests";
 import { drawPathArm, drawPathLegs } from "./darkFantasyHelpers";
 import { getRegionMaterials, drawRegionBodyAccent } from "./regionVariants";
 
@@ -1028,6 +1029,7 @@ export function drawTigerFanEnemy(
     ctx.stroke();
   }
 
+  creatureCrest(ctx, headX, headY - size * 0.056, size * 0.114, "mane");
   // Fierce eyes
   for (const side of [-1, 1]) {
     ctx.fillStyle = "#fff";

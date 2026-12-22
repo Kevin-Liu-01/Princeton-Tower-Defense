@@ -1,5 +1,7 @@
 import { ISO_Y_RATIO } from "../../constants";
 import type { Position } from "../../types";
+import { cabochon } from "../lapidary";
+import { regalia } from "./regalia";
 
 function drawStoneSkirtArmor(
   ctx: CanvasRenderingContext2D,
@@ -460,6 +462,7 @@ export function drawRockyHero(
   drawSquirrelTail(ctx, x, y, s, hop, time, zoom, isAttacking, attackPhase);
   drawWing(ctx, x, y, s, hop, time, zoom, isAttacking, attackIntensity, -1);
   drawWing(ctx, x, y, s, hop, time, zoom, isAttacking, attackIntensity, 1);
+  regalia(ctx, x, y - hop, s, time, "rocky");
   drawBody(ctx, x, y, s, hop, breathe, zoom, time);
   drawStoneSkirtArmor(
     ctx,
@@ -2799,6 +2802,15 @@ function drawGemstoneLeftEye(
   const eyeY = headY - s * 0.02;
   const sc = isAttacking ? 1.15 : 1;
 
+  for (const side of [-1, 1]) {
+    cabochon(
+      ctx,
+      eyeX + side * s * 0.085,
+      eyeY - s * 0.064,
+      s * 0.025 * sc,
+      "brass"
+    );
+  }
   // Stone socket
   const sG = ctx.createRadialGradient(
     eyeX,

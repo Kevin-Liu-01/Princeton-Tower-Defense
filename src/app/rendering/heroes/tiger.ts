@@ -1,4 +1,6 @@
 import type { Position } from "../../types";
+import { cabochon } from "../lapidary";
+import { regalia } from "./regalia";
 
 function drawTigerTail(
   ctx: CanvasRenderingContext2D,
@@ -941,6 +943,7 @@ export function drawTigerHero(
   ctx.rotate(bodyLean);
   ctx.translate(-x, -y);
 
+  regalia(ctx, x, y, size, time, "tiger");
   // === MASSIVE MUSCULAR TIGER BODY ===
   // Add attack glow to body
   if (isAttacking) {
@@ -1371,19 +1374,7 @@ export function drawTigerHero(
     ctx.arc(padCX, padCY, padR * 0.25, 0, Math.PI * 2);
     ctx.fill();
     ctx.shadowBlur = 0;
-    // Gem specular highlight
-    ctx.fillStyle = "rgba(255, 200, 200, 0.6)";
-    ctx.beginPath();
-    ctx.ellipse(
-      padCX - padR * 0.06,
-      padCY - padR * 0.06,
-      padR * 0.08,
-      padR * 0.06,
-      -0.4,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
+    cabochon(ctx, padCX, padCY, padR * 0.225, "crimson");
 
     // 8 rivets around the outer edge with 3D look
     for (let r = 0; r < 8; r++) {
@@ -2707,27 +2698,8 @@ export function drawTigerHero(
       const isCenter = p === Math.floor(points / 2);
       const gemR = isCenter ? size * 0.025 : size * 0.018;
 
-      const crGemG = ctx.createRadialGradient(
-        gx - gemR * 0.25,
-        gy - gemR * 0.25,
-        0,
-        gx,
-        gy,
-        gemR
-      );
-      crGemG.addColorStop(0, "#ff8080");
-      crGemG.addColorStop(0.3, "#ff4040");
-      crGemG.addColorStop(0.6, "#dd1818");
-      crGemG.addColorStop(1, "#880000");
-      ctx.fillStyle = crGemG;
-      ctx.beginPath();
-      ctx.arc(gx, gy, gemR, 0, Math.PI * 2);
-      ctx.fill();
-      // Gem specular highlight
-      ctx.fillStyle = `rgba(255, 200, 200, ${0.6 + gemPulse * 0.2})`;
-      ctx.beginPath();
-      ctx.arc(gx - gemR * 0.25, gy - gemR * 0.3, gemR * 0.3, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.shadowBlur = 0;
+      cabochon(ctx, gx, gy, gemR * 1.38, "crimson");
     }
     ctx.shadowBlur = 0;
 

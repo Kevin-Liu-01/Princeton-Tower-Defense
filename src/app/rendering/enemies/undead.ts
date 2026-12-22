@@ -1,7 +1,6 @@
+import { ISO_Y_RATIO } from "../../constants/isometric";
 // Princeton Tower Defense - Undead/Dark Enemy Sprite Functions
 // Extracted from enemies/index.ts: Specter, Berserker, Golem, Necromancer, Shadow Knight, Cultist, Plaguebearer
-
-import { ISO_Y_RATIO } from "../../constants/isometric";
 import type { MapTheme } from "../../types";
 import { setShadowBlur, clearShadow } from "../performance";
 import {
@@ -14,6 +13,7 @@ import {
   drawFloatingPiece,
   drawGlowingEyes,
 } from "./animationHelpers";
+import { creatureCrest } from "./creatureCrests";
 import { drawPathArm, drawPathLegs, drawHipGarb } from "./darkFantasyHelpers";
 import { drawRadialAura, drawRobeBody } from "./helpers";
 import { getRegionMaterials, drawRegionBodyAccent } from "./regionVariants";
@@ -486,6 +486,7 @@ export function drawSpecterEnemy(
   );
   ctx.fill();
 
+  creatureCrest(ctx, x, y + phase - size * 0.39, size * 0.147, "bone");
   // Soul fire in eyes (gradient glow instead of shadowBlur)
   // Left eye glow
   const leftEyeGlow = ctx.createRadialGradient(

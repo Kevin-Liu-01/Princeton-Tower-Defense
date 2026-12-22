@@ -1,8 +1,7 @@
+import { ISO_Y_RATIO } from "../../constants/isometric";
 // Princeton Tower Defense - Dark Fantasy Enemy Sprite Functions (Redesigned)
 // 10 fantasy themed enemies: skeletons, zombies, ghoul, dark knight, death knight.
 // Layered construction with particle systems, ambient effects, and detailed rendering.
-
-import { ISO_Y_RATIO } from "../../constants/isometric";
 import { setShadowBlur, clearShadow } from "../performance";
 import {
   drawGlowingEyes,
@@ -19,6 +18,7 @@ import {
   drawEmberSparks,
   drawArcaneSparkles,
 } from "./animationHelpers";
+import { creatureCrest } from "./creatureCrests";
 import {
   drawPathArm,
   drawPathLegs,
@@ -837,6 +837,7 @@ export function drawSkeletonFootmanEnemy(
   ctx.lineTo(skullX, skullY + size * 0.058);
   ctx.stroke();
 
+  creatureCrest(ctx, skullX, skullY - size * 0.043, size * 0.089, "bone");
   // Eye sockets — deep-set angular cavities
   for (const side of [-1, 1]) {
     ctx.fillStyle = "#1a0a00";
@@ -2560,6 +2561,7 @@ export function drawSkeletonArcherEnemy(
   ctx.lineTo(skullX - size * 0.035, skullY - size * 0.025);
   ctx.stroke();
 
+  creatureCrest(ctx, skullX, skullY - size * 0.036, size * 0.074, "bone");
   // Eye sockets — narrow, focused
   for (const side of [-1, 1]) {
     ctx.fillStyle = "#0a0500";
@@ -4197,6 +4199,7 @@ export function drawZombieShamblerEnemy(
   ctx.fill();
   ctx.globalAlpha = 1;
 
+  creatureCrest(ctx, headX, headY - size * 0.055, size * 0.075, "bone");
   // Unequal eyes
   ctx.fillStyle = "#c8c880";
   ctx.beginPath();
@@ -4900,6 +4903,7 @@ export function drawZombieBruteEnemy(
   ctx.closePath();
   ctx.fill();
 
+  creatureCrest(ctx, headX, headY - size * 0.055, size * 0.097, "bone");
   // Deep-set angry eyes under brow
   for (const side of [-1, 1]) {
     ctx.fillStyle = "#1a0000";
@@ -5358,6 +5362,7 @@ export function drawZombieSpitterEnemy(
   ctx.closePath();
   ctx.fill();
 
+  creatureCrest(ctx, headX, headY - size * 0.055, size * 0.069, "bone");
   // Sickly glowing eyes — bulging, sunken sockets
   for (const side of [-1, 1]) {
     ctx.fillStyle = "#1a1a0a";
@@ -6016,6 +6021,7 @@ export function drawGhoulEnemy(
     ctx.stroke();
   }
 
+  creatureCrest(ctx, headX, headY - size * 0.055, size * 0.078, "bone");
   // Feral yellow slit-pupil eyes
   drawGlowingEyes(ctx, headX, headY + size * 0.005, size, time, {
     eyeRadius: 0.015,

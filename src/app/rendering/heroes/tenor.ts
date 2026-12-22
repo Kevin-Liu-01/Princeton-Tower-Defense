@@ -1,4 +1,6 @@
 import type { Position } from "../../types";
+import { cabochon } from "../lapidary";
+import { regalia } from "./regalia";
 function drawTenorSkirtArmor(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -433,6 +435,7 @@ export function drawTenorHero(
     attackIntensity,
     gemPulse
   );
+  regalia(ctx, x, y, s, time, "tenor");
   drawFlowingCapes(ctx, x, y, s, time, zoom);
   drawCummerbund(ctx, x, y, s, zoom);
   drawConductorArms(
@@ -872,6 +875,7 @@ function drawFlowingCapes(
 
     // Shoulder clasp — ornate gold fastener where cape attaches
     drawShoulderClasp(ctx, shoulderX, shoulderY, s, flip, zoom);
+    cabochon(ctx, shoulderX, shoulderY, s * 0.035, "crimson");
   }
 }
 
@@ -2473,6 +2477,15 @@ function drawHair(
   }
   ctx.globalAlpha = 1;
 
+  for (const side of [-1, 1]) {
+    cabochon(
+      ctx,
+      x + side * s * 0.22,
+      headY + s * 0.098,
+      s * 0.026,
+      "amethyst"
+    );
+  }
   // Fine individual hair wisps at the crown (flyaway detail)
   ctx.strokeStyle = "rgba(50, 30, 10, 0.3)";
   ctx.lineWidth = 0.8 * zoom;

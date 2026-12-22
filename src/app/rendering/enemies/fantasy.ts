@@ -1,10 +1,10 @@
+import { ISO_Y_RATIO } from "../../constants/isometric";
 // Princeton Tower Defense - Fantasy Creature Enemy Sprite Functions
 // 20 fantasy-themed enemies across Grassland, Swamp, Desert, Winter, and Volcanic regions.
 // Layered construction with particle systems, ambient effects, and detailed canvas rendering.
-
-import { ISO_Y_RATIO } from "../../constants/isometric";
 import type { MapTheme } from "../../types";
 import { setShadowBlur, clearShadow } from "../performance";
+import { creatureCrest } from "./creatureCrests";
 import { drawRadialAura } from "./helpers";
 
 const TAU = Math.PI * 2;
@@ -1182,6 +1182,7 @@ export function drawDireBearEnemy(
     }
   }
 
+  creatureCrest(ctx, headX, headY - size * 0.068, size * 0.13, "mane");
   // Glowing angry eyes with layered iris
   setShadowBlur(ctx, 8 * zoom, "#ff6600");
   for (const side of [-1, 1]) {
@@ -2765,6 +2766,7 @@ export function drawAncientEntEnemy(
   // === FACE (all regions — eye knots and mouth) ===
   const faceY = y - size * 0.22;
 
+  creatureCrest(ctx, x, faceY - size * 0.06, size * 0.14, "thorn");
   // Brow ridges — thick bark shelves above each eye
   for (const side of [-1, 1]) {
     const browX = x + side * size * 0.06 + sway;
@@ -4076,6 +4078,7 @@ export function drawForestTrollEnemy(
     ctx.stroke();
   }
 
+  creatureCrest(ctx, x + lurch, headY - size * 0.058, size * 0.106, "thorn");
   // Beady angry eyes with glow
   setShadowBlur(ctx, 3 * zoom, "#ffaa00");
   for (const side of [-1, 1]) {
@@ -5133,6 +5136,7 @@ export function drawTimberWolfEnemy(
     ctx.restore();
   }
 
+  creatureCrest(ctx, headX, headY - size * 0.055, size * 0.085, "ruff");
   // Moonlit glowing amber eyes
   setShadowBlur(ctx, 8 * zoom, "#ff8800");
   for (const side of [-1, 1]) {
@@ -6065,6 +6069,7 @@ export function drawGiantEagleEnemy(
 
   // Fierce golden eye
   setShadowBlur(ctx, 8 * zoom, "#ffaa00");
+  creatureCrest(ctx, headX, headY2 - size * 0.045, size * 0.073, "plume");
   const eyeX = headX + size * 0.035;
   const eyeY = headY2 - size * 0.012;
   const eyeR = size * 0.02;
@@ -7160,6 +7165,7 @@ export function drawSwampHydraEnemy(
       ctx.fill();
     }
 
+    creatureCrest(ctx, neckEndX, neckEndY - size * 0.066, size * 0.07, "fins");
     // Eyes (detailed with iris, reflection, eyelid)
     setShadowBlur(ctx, 6 * zoom, "#44ff44");
     for (const side of [-1, 1]) {
@@ -8168,6 +8174,7 @@ export function drawGiantToadEnemy(
   ctx.closePath();
   ctx.fill();
 
+  creatureCrest(ctx, x, y - hop - size * 0.195, size * 0.072, "fins");
   // Bulging eyes on stalks (enhanced with independent tracking)
   for (const side of [-1, 1]) {
     const eyeTrackX = Math.sin(time * 0.7 + side * 0.5) * size * 0.008;
@@ -8994,6 +9001,7 @@ export function drawVineSerpentEnemy(
   const headPulse = 1 + Math.sin(time * 3) * 0.08;
   const petalBreath = Math.sin(time * 2) * 0.05;
 
+  creatureCrest(ctx, headP.x, headP.y - size * 0, size * 0.066, "thorn");
   // Sepals (green structures behind petals)
   for (let sp = 0; sp < 5; sp++) {
     const spAngle = headAngle + sp * (TAU / 5) + TAU / 10;
@@ -10667,6 +10675,7 @@ export function drawMarshTrollEnemy(
   );
   ctx.fill();
 
+  creatureCrest(ctx, x + lurch, headY - size * 0.056, size * 0.1, "thorn");
   // Beady eyes with glow (enhanced)
   setShadowBlur(ctx, 3 * zoom, "#ffaa00");
   for (const side of [-1, 1]) {
@@ -11679,6 +11688,7 @@ export function drawPhoenixEnemy(
   ctx.closePath();
   ctx.fill();
 
+  creatureCrest(ctx, x, headY - size * 0.04, size * 0.068, "firebird");
   // === BLAZING EYES with fire trails ===
   setShadowBlur(ctx, 12 * zoom, "#ffffff");
   for (const side of [-1, 1]) {
@@ -12330,6 +12340,7 @@ export function drawBasiliskEnemy(
     clearShadow(ctx);
   }
 
+  creatureCrest(ctx, headP.x, headP.y - size * 0.052, size * 0.094, "fins");
   // Deadly petrifying eyes with hypnotic spiral
   for (const side of [-1, 1]) {
     const eyeX = headP.x + side * size * 0.042;
@@ -13612,6 +13623,7 @@ export function drawDjinnEnemy(
   );
   ctx.stroke();
 
+  creatureCrest(ctx, x, headY2 - size * 0.055, size * 0.08, "shard");
   // Glowing arcane eyes (intense with glow trails)
   setShadowBlur(ctx, 6 * zoom, "#ffcc00");
   for (const side of [-1, 1]) {
@@ -15024,6 +15036,7 @@ export function drawManticoreEnemy(
     ctx.fill();
   }
 
+  creatureCrest(ctx, x, headY2 - size * 0.064, size * 0.11, "mane");
   // Fierce predator eyes — amber/gold with slit pupils
   setShadowBlur(ctx, 5 * zoom, "#ff6600");
   for (const side of [-1, 1]) {
@@ -16303,6 +16316,7 @@ export function drawFrostTrollEnemy(
   ctx.closePath();
   ctx.fill();
 
+  creatureCrest(ctx, headX, headY - size * 0.063, size * 0.1, "shard");
   // Glowing ice-blue eyes
   setShadowBlur(ctx, 9 * zoom, "rgba(100,200,255,0.8)");
   for (const side of [-1, 1]) {
@@ -17264,6 +17278,7 @@ export function drawDireWolfEnemy(
     ctx.fill();
   }
 
+  creatureCrest(ctx, headX, headY2 - size * 0.061, size * 0.11, "ruff");
   // Piercing ice-blue eyes — larger, blazing with cold fury
   setShadowBlur(ctx, 12 * zoom, "#44aaff");
   for (const side of [-1, 1]) {
@@ -18155,6 +18170,7 @@ export function drawWendigoEnemy(
     ctx.fill();
   }
 
+  creatureCrest(ctx, headX, headY - size * 0.054, size * 0.085, "bone");
   // Empty eye sockets with flickering blue-white flames
   for (const side of [-1, 1]) {
     const socketX = headX + side * size * 0.028;
@@ -19620,6 +19636,7 @@ export function drawMammothEnemy(
     ctx.stroke();
   }
 
+  creatureCrest(ctx, headX, headY - size * 0.062, size * 0.17, "ruff");
   // Eyes (small, fierce, visible through helm slits) — angular slits
   for (const side of [-1, 1]) {
     const ey = headY - size * 0.015 + side * size * 0.035;
@@ -20805,6 +20822,7 @@ export function drawLavaGolemEnemy(
   ctx.stroke();
   clearShadow(ctx);
 
+  creatureCrest(ctx, x, headY - size * 0.06, size * 0.117, "obsidian");
   // Intense glowing lava eyes — angular slits
   setShadowBlur(ctx, 8 * zoom, "#ff4400");
   for (const side of [-1, 1]) {
@@ -21994,6 +22012,7 @@ export function drawVolcanicDrakeEnemy(
   ctx.fill();
   clearShadow(ctx);
 
+  creatureCrest(ctx, headX, headY - size * 0.058, size * 0.096, "flame");
   // Glowing ember eyes — angular reptilian slits
   setShadowBlur(ctx, 5 * zoom, "#ff4400");
   for (const side of [-1, 1]) {
@@ -23099,6 +23118,7 @@ export function drawSalamanderEnemy(
     ctx.fill();
   }
 
+  creatureCrest(ctx, headX2, headY2 - size * 0.058, size * 0.096, "flame");
   // Fire eyes — large, blazing, terrifying reptilian slits
   setShadowBlur(ctx, 8 * zoom, "#ff4400");
   for (const side of [-1, 1]) {

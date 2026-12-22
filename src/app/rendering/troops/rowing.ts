@@ -1,5 +1,6 @@
 import type { Position } from "../../types";
 import { drawAnimatedArm } from "../enemies/animationHelpers";
+import { cabochon } from "../lapidary";
 import { resolveWeaponRotation, WEAPON_LIMITS } from "../weaponRotation";
 import {
   drawHexPlate,
@@ -541,6 +542,7 @@ export function drawRowingTroop(
     zoom
   );
 
+  cabochon(ctx, 0, 0, size * 0.056, "amethyst");
   // shield rivets at vertices
   const shieldVerts = hexVertices(0, 0, size * 0.12);
   ctx.fillStyle = `rgba(233, 213, 255, ${0.45 + shimmer * 0.2})`;

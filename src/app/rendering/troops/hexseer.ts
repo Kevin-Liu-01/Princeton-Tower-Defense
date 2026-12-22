@@ -1,6 +1,7 @@
 import type { Position } from "../../types";
 import { drawAnimatedArm } from "../enemies/animationHelpers";
 import { drawRobeBody } from "../enemies/helpers";
+import { seerMask } from "../lapidary";
 import { setShadowBlur, clearShadow } from "../performance";
 import {
   drawHexPlate,
@@ -555,40 +556,7 @@ export function drawHexseerTroop(
     zoom
   );
 
-  // eyes
-  ctx.fillStyle = "#2a123f";
-  ctx.beginPath();
-  ctx.arc(
-    x - size * 0.028,
-    y - size * 0.35 + hover,
-    size * 0.012,
-    0,
-    Math.PI * 2
-  );
-  ctx.arc(
-    x + size * 0.028,
-    y - size * 0.35 + hover,
-    size * 0.012,
-    0,
-    Math.PI * 2
-  );
-  ctx.fill();
-
-  // hex third eye mark
-  ctx.strokeStyle = `rgba(244, 114, 182, ${0.45 + charge * 0.2})`;
-  ctx.lineWidth = 0.8 * zoom;
-  traceHexPath(ctx, x, y - size * 0.37 + hover, size * 0.014);
-  ctx.stroke();
-
-  // mouth mark
-  ctx.strokeStyle = `rgba(244, 114, 182, ${0.55 + charge * 0.18})`;
-  ctx.lineWidth = 1.1 * zoom;
-  ctx.beginPath();
-  ctx.moveTo(x - size * 0.045, y - size * 0.3 + hover);
-  ctx.lineTo(x, y - size * 0.27 + hover);
-  ctx.lineTo(x + size * 0.045, y - size * 0.3 + hover);
-  ctx.stroke();
-
+  seerMask(ctx, x, y - size * 0.35 + hover, size * 0.099, charge);
   // grand hex staff
   ctx.save();
   ctx.translate(x + size * 0.26, y - size * 0.1 + hover);

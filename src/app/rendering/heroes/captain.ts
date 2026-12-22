@@ -1,5 +1,7 @@
 import type { Position } from "../../types";
+import { cabochon } from "../lapidary";
 import { resolveWeaponRotation, WEAPON_LIMITS } from "./helpers";
+import { regalia } from "./regalia";
 
 // ─── DIVINE COMMAND ATTACK RINGS (split into back/front halves) ─────────────
 
@@ -847,6 +849,7 @@ export function drawCaptainHero(
   ctx.ellipse(x, y + size * 0.72, size * 0.82, size * 0.07, 0, 0, Math.PI * 2);
   ctx.fill();
 
+  regalia(ctx, x, y, size, time, "captain");
   // Cape inner glow layer (warm fire ambient)
   const capeGlowGrad = ctx.createLinearGradient(
     x,
@@ -4678,44 +4681,13 @@ export function drawCaptainHero(
     // Side ruby gems on crown band (with proper bezels and facets)
     for (let side = -1; side <= 1; side += 2) {
       const gemX = helmCX + side * size * 0.2;
-      const gemY = helmBrowY;
-      // Gold bezel setting
-      ctx.strokeStyle = "#c9a227";
-      ctx.lineWidth = 1 * zoom;
-      ctx.beginPath();
-      ctx.arc(gemX, gemY, size * 0.013, 0, Math.PI * 2);
-      ctx.stroke();
-      // Ruby gem with radial facets
-      const rubyG = ctx.createRadialGradient(
-        gemX - size * 0.003,
-        gemY - size * 0.003,
-        0,
+      cabochon(
+        ctx,
         gemX,
-        gemY,
-        size * 0.011
+        helmBrowY,
+        size * (0.029 + 0.004 * gemPulse),
+        "crimson"
       );
-      rubyG.addColorStop(0, "#ff4545");
-      rubyG.addColorStop(0.35, "#dc2626");
-      rubyG.addColorStop(0.7, "#a01818");
-      rubyG.addColorStop(1, "#7a0e0e");
-      ctx.fillStyle = rubyG;
-      ctx.shadowColor = "#ff4444";
-      ctx.shadowBlur = 6 * zoom * gemPulse;
-      ctx.beginPath();
-      ctx.arc(gemX, gemY, size * 0.011, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      // Specular highlight on gem
-      ctx.fillStyle = "rgba(255, 200, 200, 0.5)";
-      ctx.beginPath();
-      ctx.arc(
-        gemX - size * 0.003,
-        gemY - size * 0.003,
-        size * 0.004,
-        0,
-        Math.PI * 2
-      );
-      ctx.fill();
     }
 
     // Helm border outline — black base with gold inner

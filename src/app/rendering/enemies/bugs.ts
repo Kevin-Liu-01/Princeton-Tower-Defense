@@ -1,7 +1,7 @@
-// Bug enemy sprites - Insect and arachnid enemies across all regions
-
 import { ISO_Y_RATIO } from "../../constants/isometric";
+// Bug enemy sprites - Insect and arachnid enemies across all regions
 import { setShadowBlur, clearShadow } from "../performance";
+import { creatureCrest } from "./creatureCrests";
 import { drawRadialAura } from "./helpers";
 
 // =====================================================
@@ -59,15 +59,26 @@ function drawBugLeg(
   );
   ctx.stroke();
 
+  const r = jointSize * 1.45;
   ctx.fillStyle = colorDark;
   ctx.beginPath();
-  ctx.arc(midX, midY, jointSize * 1.1, 0, Math.PI * 2);
+  ctx.moveTo(midX - r, midY);
+  ctx.lineTo(midX - r * 0.3, midY - r);
+  ctx.lineTo(midX + r, midY - r * 0.3);
+  ctx.lineTo(midX + r * 0.5, midY + r);
+  ctx.lineTo(midX - r * 0.5, midY + r * 0.6);
   ctx.fill();
   ctx.fillStyle = color;
   ctx.beginPath();
-  ctx.arc(midX, midY, jointSize * 0.5, 0, Math.PI * 2);
+  ctx.moveTo(midX - r, midY);
+  ctx.lineTo(midX - r * 0.3, midY - r);
+  ctx.lineTo(midX + r, midY - r * 0.3);
+  ctx.lineTo(midX, midY + r * 0.28);
   ctx.fill();
-
+  ctx.fillStyle = "#fff4ca9c";
+  ctx.beginPath();
+  ctx.arc(midX - r * 0.26, midY - r * 0.42, r * 0.27, 0, Math.PI * 2);
+  ctx.fill();
   const footDir = Math.atan2(endY - midY, endX - midX);
   const clawLen = jointSize * 1.4;
   ctx.strokeStyle = colorDark;
@@ -196,6 +207,15 @@ function drawInsectWings(
     );
     ctx.fill();
 
+    ctx.strokeStyle = `rgba(234,254,245,${wAlpha * 0.87})`;
+    ctx.lineWidth = zoom;
+    ctx.stroke();
+    ctx.fillStyle = `rgba(255,253,213,${wAlpha * 0.6})`;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(wingW * 0.39, -wingH * 0.68);
+    ctx.lineTo(wingW * 0.79, -wingH * 0.54);
+    ctx.fill();
     ctx.strokeStyle = `rgba(${wingColor}, ${wAlpha * 0.5})`;
     ctx.lineWidth = 0.7 * zoom;
     ctx.beginPath();
@@ -606,6 +626,7 @@ export function drawOrbWeaverEnemy(
   ctx.fill();
   clearShadow(ctx);
 
+  creatureCrest(ctx, x, y - size * 0.254, size * 0.095, "obsidian");
   // Eyes (8 eyes in typical spider arrangement)
   const eyeGlow = 0.6 + Math.sin(time * 3) * 0.3;
   ctx.fillStyle = "#0a0505";
@@ -2271,6 +2292,7 @@ export function drawCentipedeEnemy(
     hy - size * 0.07
   );
   ctx.fill();
+  creatureCrest(ctx, hx, hy - size * 0.036, size * 0.053, "mane");
   // Head plate ridge
   ctx.strokeStyle = bodyColorDark;
   ctx.lineWidth = 1 * zoom;
@@ -2753,6 +2775,7 @@ export function drawDragonflyEnemy(
   );
   ctx.fill();
 
+  creatureCrest(ctx, x, y - size * 0.23, size * 0.047, "fins");
   // Massive compound eyes
   ctx.fillStyle = `rgba(14, 165, 233, ${0.8 + Math.sin(time * 4) * 0.2 + attackIntensity * 0.2})`;
   setShadowBlur(ctx, (5 + attackIntensity * 4) * zoom, "#0ea5e9");
@@ -3213,6 +3236,7 @@ export function drawSilkMothEnemy(
     ctx.stroke();
   }
 
+  creatureCrest(ctx, x, y - size * 0.183, size * 0.061, "plume");
   // Head (round and fuzzy)
   ctx.fillStyle = bodyColorDark;
   ctx.beginPath();
@@ -4637,6 +4661,7 @@ export function drawTrapdoorSpiderEnemy(
   ctx.fill();
   clearShadow(ctx);
 
+  creatureCrest(ctx, x, y - size * 0.23, size * 0.099, "mane");
   // Eyes (6 eyes in two rows)
   ctx.fillStyle = "#0a0505";
   ctx.beginPath();
@@ -5863,6 +5888,7 @@ export function drawSnowMothEnemy(
     ctx.stroke();
   }
 
+  creatureCrest(ctx, x, y - size * 0.17, size * 0.051, "shard");
   // Head (round fluffy)
   ctx.fillStyle = bodyColor;
   ctx.beginPath();
@@ -7250,6 +7276,7 @@ export function drawAshMothEnemy(
   );
   ctx.fill();
 
+  creatureCrest(ctx, x, y - size * 0.18, size * 0.047, "flame");
   // Head (small, round with ash coating)
   ctx.fillStyle = bodyColor;
   ctx.beginPath();
@@ -8095,6 +8122,7 @@ export function drawBroodMotherEnemy(
   }
   ctx.restore();
 
+  creatureCrest(ctx, x, y - size * 0.256, size * 0.135, "obsidian");
   // Eight eyes (boss variant - large and menacing)
   ctx.fillStyle = "#0a0303";
   // Main pair (large)
