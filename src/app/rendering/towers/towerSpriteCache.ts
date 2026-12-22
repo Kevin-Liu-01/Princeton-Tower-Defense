@@ -87,6 +87,11 @@ const ANIMATION_FPS = 30;
 let cachedPixels = 0;
 const CACHEABLE_TYPES = new Set(["library", "club", "station", "mortar"]);
 
+export function hasMovingTrain(tower: Tower): boolean {
+  const progress = tower.trainAnimProgress ?? 0;
+  return progress > 0 && progress < 1;
+}
+
 /** Cache idle bodies only: attacks, spawn markers and targeting stay live. */
 export function canCacheTowerSprite(tower: Tower, now: number): boolean {
   if (!CACHEABLE_TYPES.has(tower.type)) {
@@ -97,6 +102,7 @@ export function canCacheTowerSprite(tower: Tower, now: number): boolean {
   return (
     !(attackAge >= 0 && attackAge < 700) &&
     !(tower.spawnEffect && tower.spawnEffect > 0) &&
+    !hasMovingTrain(tower) &&
     !tower.selected &&
     !tower.showSpawnMarkers
   );

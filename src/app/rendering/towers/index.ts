@@ -31,7 +31,11 @@ import {
   getTowerFoundationSize,
   getTowerVisualMetrics,
 } from "./towerHelpers";
-import { drawCachedTowerSprite, canCacheTowerSprite } from "./towerSpriteCache";
+import {
+  drawCachedTowerSprite,
+  canCacheTowerSprite,
+  hasMovingTrain,
+} from "./towerSpriteCache";
 
 export {
   getTowerFoundationSize,
@@ -352,6 +356,7 @@ export function renderTower(
 
   const busy =
     getScenePressure().skipDecorativeEffects &&
+    !hasMovingTrain(tower) &&
     !tower.showSpawnMarkers &&
     !(tower.spawnEffect && tower.spawnEffect > 0) &&
     !isSelected &&
