@@ -6,10 +6,8 @@ import {
   TOWER_DATA,
   ENEMY_DATA,
   HERO_DATA,
-  SPELL_DATA,
   MAP_PATHS,
   HERO_RESPAWN_TIME,
-  PARTICLE_COLORS,
   TROOP_DATA,
   LEVEL_DATA,
   REGION_THEMES,
@@ -110,7 +108,6 @@ import {
   getFormationOffsets,
   getLevelWaves,
   getLevelSpecialTowers,
-  getVaultHpMap,
   vaultPosKey,
 } from "../../game/setup";
 import {
@@ -124,10 +121,7 @@ import {
   ENEMY_REPULSION_LATERAL_STRENGTH,
   ENEMY_FORMATION_PULL_STRENGTH,
   ENEMY_LANE_SHIFT_MS,
-} from "../../game/spatial";
-import {
   getPrioritizedEnemiesInRange,
-  getClosestEnemyInRange,
   getChainTargets,
   getTroopCellKey,
   findNearestTroopInRange,
@@ -172,9 +166,7 @@ import type {
   Projectile,
   Effect,
   EffectType,
-  Particle,
   ParticleType,
-  TowerType,
   TroopType,
   GameState,
   LevelStars,
@@ -323,6 +315,33 @@ export interface UpdateGameParams {
 const MAX_PARTICLES = 300;
 const MAX_EFFECTS = 80;
 
+function advanceAlongPath(
+  enemy: Enemy,
+  pathKey: string,
+  pointCount: number,
+  distanceToTravel: number
+) {
+  let nextPathIndex = enemy.pathIndex;
+  let currentSegmentLength = Math.max(
+    1,
+    getPathSegmentLength(nextPathIndex, pathKey)
+  );
+  let segmentDistance =
+    enemy.progress * currentSegmentLength + distanceToTravel;
+  while (
+    segmentDistance >= currentSegmentLength &&
+    nextPathIndex < pointCount - 1
+  ) {
+    segmentDistance -= currentSegmentLength;
+    nextPathIndex++;
+    currentSegmentLength = Math.max(
+      1,
+      getPathSegmentLength(nextPathIndex, pathKey)
+    );
+  }
+  return { nextPathIndex, currentSegmentLength, segmentDistance };
+}
+
 export function updateGameTick(
   params: UpdateGameParams,
   deltaTime: number
@@ -333,7 +352,6 @@ export function updateGameTick(
     isFreeplay,
     waveInProgress,
     currentWave,
-    vaultFlash,
     hero,
     lives,
     gameState,
@@ -385,7 +403,6 @@ export function updateGameTick(
     addProjectileEntities,
     addTroopEntities,
     getSpecialTowerKey,
-    getRandomMapTarget,
     raiseHexWardGhostFromTroopDeath,
     getCanvasDimensions,
     handledEnemyIdsRef,
@@ -708,15 +725,16 @@ export function updateGameTick(
       });
     }
 
-    if (friendlyResult.heroEffect) {
+    const { heroEffect } = friendlyResult;
+    if (heroEffect) {
       setHero((prev) => {
         if (!prev) {
           return null;
         }
-        return applyHazardEffectToHero(prev, friendlyResult.heroEffect!);
+        return applyHazardEffectToHero(prev, heroEffect);
       });
-      if (friendlyResult.heroEffect.fireParticlePos) {
-        addParticles(friendlyResult.heroEffect.fireParticlePos, "fire", 4);
+      if (heroEffect.fireParticlePos) {
+        addParticles(heroEffect.fireParticlePos, "fire", 4);
       }
     }
 
@@ -1708,25 +1726,10 @@ export function updateGameTick(
             return { ...enemy, inCombat: false };
           }
           const speedMult = (1 - enemy.slowEffect) * ENEMY_SPEED_MODIFIER;
-          const segmentLength = getPathSegmentLength(enemy.pathIndex, pathKey);
           const worldAdvance =
             (enemy.speed * speedMult * deltaTime * TILE_SIZE) / 200;
-          let nextPathIndex = enemy.pathIndex;
-          let currentSegmentLength = Math.max(1, segmentLength);
-          let segmentDistance =
-            enemy.progress * currentSegmentLength + worldAdvance;
-
-          while (
-            segmentDistance >= currentSegmentLength &&
-            nextPathIndex < path.length - 1
-          ) {
-            segmentDistance -= currentSegmentLength;
-            nextPathIndex += 1;
-            currentSegmentLength = Math.max(
-              1,
-              getPathSegmentLength(nextPathIndex, pathKey)
-            );
-          }
+          const { nextPathIndex, currentSegmentLength, segmentDistance } =
+            advanceAlongPath(enemy, pathKey, path.length, worldAdvance);
 
           if (nextPathIndex >= path.length - 1) {
             if (!handledEnemyIdsRef.current.has(enemy.id)) {
@@ -2309,16 +2312,19 @@ export function updateGameTick(
             inCombat: true,
           };
         }
-        if (enemy.inCombat && !nearbyTroop && !nearbyHero) {
-          // Ranged enemies: let the ranged targeting path manage their combat state
-          if (!ENEMY_DATA[enemy.type].isRanged) {
-            return {
-              ...enemy,
-              combatTarget: undefined,
-              damageFlash: Math.max(0, enemy.damageFlash - deltaTime),
-              inCombat: false,
-            };
-          }
+        // Ranged enemies manage combat state in the targeting path below.
+        if (
+          enemy.inCombat &&
+          !nearbyTroop &&
+          !nearbyHero &&
+          !ENEMY_DATA[enemy.type].isRanged
+        ) {
+          return {
+            ...enemy,
+            combatTarget: undefined,
+            damageFlash: Math.max(0, enemy.damageFlash - deltaTime),
+            inCombat: false,
+          };
         }
         // Ranged enemy attacks - they stop and attack when target in range
         const enemyData = ENEMY_DATA[enemy.type];
@@ -2441,6 +2447,7 @@ export function updateGameTick(
 
               // Flying enemies shoot from above — projectile starts elevated and descends
               const elevation = enemyData.flying ? 30 : 0;
+              const shotTarget = rangedTarget;
 
               setProjectiles((proj) => [
                 ...proj,
@@ -2456,13 +2463,13 @@ export function updateGameTick(
                   isAoE: isAoEAttack,
                   progress: 0,
                   rotation: Math.atan2(
-                    rangedTarget!.pos.y - enemyPos.y,
-                    rangedTarget!.pos.x - enemyPos.x
+                    shotTarget.pos.y - enemyPos.y,
+                    shotTarget.pos.x - enemyPos.x
                   ),
                   scale: enemy.type === "dragon" ? 1.5 : undefined,
-                  targetId: rangedTarget!.id,
-                  targetType: rangedTarget!.type,
-                  to: rangedTarget!.pos,
+                  targetId: shotTarget.id,
+                  targetType: shotTarget.type,
+                  to: shotTarget.pos,
                   type: projType,
                 },
               ]);
@@ -2508,26 +2515,11 @@ export function updateGameTick(
             };
           }
           const speedMult = (1 - enemy.slowEffect) * ENEMY_SPEED_MODIFIER;
-          const segmentLength = getPathSegmentLength(enemy.pathIndex, pathKey);
           const worldAdvance =
             (ENEMY_DATA[enemy.type].speed * speedMult * deltaTime * TILE_SIZE) /
             1000;
-          let nextPathIndex = enemy.pathIndex;
-          let currentSegmentLength = Math.max(1, segmentLength);
-          let segmentDistance =
-            enemy.progress * currentSegmentLength + worldAdvance;
-
-          while (
-            segmentDistance >= currentSegmentLength &&
-            nextPathIndex < path.length - 1
-          ) {
-            segmentDistance -= currentSegmentLength;
-            nextPathIndex += 1;
-            currentSegmentLength = Math.max(
-              1,
-              getPathSegmentLength(nextPathIndex, pathKey)
-            );
-          }
+          const { nextPathIndex, currentSegmentLength, segmentDistance } =
+            advanceAlongPath(enemy, pathKey, path.length, worldAdvance);
 
           // Compute facing direction from destination segment
           const segIdx = Math.min(nextPathIndex, path.length - 2);
@@ -2622,7 +2614,7 @@ export function updateGameTick(
     }
 
     const layerBuckets = new Map<string, LaneEntry[]>();
-    const entries: LaneEntry[] = new Array(prev.length);
+    const entries: LaneEntry[] = [];
 
     for (let i = 0; i < prev.length; i++) {
       const enemy = prev[i];
@@ -4042,13 +4034,13 @@ export function updateGameTick(
                   return enemy;
                 }
 
-                const newEnemy = { ...enemy };
-
-                // Apply slow
-                newEnemy.slowEffect = slowAmount;
-                newEnemy.slowed = true;
-                newEnemy.slowIntensity = slowAmount;
-                newEnemy.slowSource = "library";
+                const newEnemy: Enemy = {
+                  ...enemy,
+                  slowEffect: slowAmount,
+                  slowed: true,
+                  slowIntensity: slowAmount,
+                  slowSource: "library",
+                };
 
                 if (shatter && enemy.frozen) {
                   const damage = getEnemyDamageTaken(
@@ -5664,19 +5656,12 @@ export function updateGameTick(
             }
           })();
 
-          const projColor = (() => {
-            switch (hero.type) {
-              case "scott": {
-                return "#c9a227";
-              }
-              case "tenor": {
-                return "#a855f7";
-              }
-              default: {
-                return;
-              }
-            }
-          })();
+          const projColor =
+            hero.type === "scott"
+              ? "#c9a227"
+              : hero.type === "tenor"
+                ? "#a855f7"
+                : undefined;
 
           setProjectiles((prev) => [
             ...prev,

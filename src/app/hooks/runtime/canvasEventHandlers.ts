@@ -33,8 +33,8 @@ import type {
   HoveredLandmarkInfo,
   SpecialTower,
   SpellUpgradeLevels,
+  Spell,
 } from "../../types";
-import type { TroopMoveInfo } from "../../utils";
 import {
   gridToWorld,
   worldToScreen,
@@ -51,17 +51,18 @@ import {
   getMapDecorationWorldPos,
   resolveMapDecorationRuntimePlacement,
 } from "../../utils";
+import type { TroopMoveInfo } from "../../utils";
 import type { GameEventLogAPI } from "../useGameEventLog";
 import { getCachedRect } from "./cachedCanvasRect";
 import type { CachedCanvasRectRef } from "./cachedCanvasRect";
 import { getInspectorHoverResult } from "./inspectorHitTesting";
 import type { DraggingUnitState } from "./renderScene";
-import type { WaveStartConfirmState } from "./waveStartBubbles";
 import {
   findWaveStartBubbleAtPoint,
   isWaveStartConfirmForBubble,
   getHoveredWaveStartBubblePath,
 } from "./waveStartBubbles";
+import type { WaveStartConfirmState } from "./waveStartBubbles";
 
 // ---------------------------------------------------------------------------
 // Shared parameter interface
@@ -165,9 +166,7 @@ export interface CanvasEventParams {
   setRepositionPreviewPos: (v: Position | null) => void;
   setTowers: React.Dispatch<React.SetStateAction<Tower[]>>;
   setTroops: React.Dispatch<React.SetStateAction<Troop[]>>;
-  setSpells: React.Dispatch<
-    React.SetStateAction<import("../../types").Spell[]>
-  >;
+  setSpells: React.Dispatch<React.SetStateAction<Spell[]>>;
   setHero: React.Dispatch<React.SetStateAction<Hero | null>>;
   setSelectedTower: (v: string | null) => void;
   setActiveSentinelTargetKey: (v: string | null) => void;
@@ -835,10 +834,11 @@ export function handleCanvasClickImpl(
       p.addParticles(gridToWorld(clickedSentinelNexus.pos), "spark", 6);
       return;
     }
+    const sentinelKey = p.activeSentinelTargetKey;
     const lockedTarget = p.clampWorldToMapBounds(clickWorldPos);
     p.setSentinelTargets((prev) => ({
       ...prev,
-      [p.activeSentinelTargetKey!]: lockedTarget,
+      [sentinelKey]: lockedTarget,
     }));
     p.setActiveSentinelTargetKey(null);
     p.setEffects((prev) => {
@@ -892,9 +892,9 @@ export function handleCanvasClickImpl(
   }
 
   // ---------- HERO SELECTED MODE ----------
-  if (heroIsSelected) {
+  if (heroIsSelected && p.hero) {
     const heroScreen = worldToScreen(
-      p.hero!.pos,
+      p.hero.pos,
       width,
       height,
       dpr,
@@ -908,14 +908,14 @@ export function handleCanvasClickImpl(
     }
 
     if (p.moveTargetPos && p.moveTargetValid) {
-      p.issueHeroMoveCommand(p.hero!.id, p.moveTargetPos);
+      p.issueHeroMoveCommand(p.hero.id, p.moveTargetPos);
       return;
     }
 
     if (isTouch) {
       const touchTarget = p.resolveHeroCommandTarget(clickWorldPos);
       if (touchTarget) {
-        p.issueHeroMoveCommand(p.hero!.id, touchTarget);
+        p.issueHeroMoveCommand(p.hero.id, touchTarget);
         return;
       }
     }
@@ -1574,12 +1574,12 @@ export function handleMouseMoveImpl(
       p.setMoveTargetPos(null);
       p.setMoveTargetValid(false);
     }
-  } else if (heroIsSelected) {
+  } else if (heroIsSelected && p.hero) {
     p.setSelectedUnitMoveInfo({
-      anchorPos: p.hero!.pos,
+      anchorPos: p.hero.pos,
       canMoveAnywhere: true,
       moveRadius: Infinity,
-      ownerId: p.hero!.id,
+      ownerId: p.hero.id,
       ownerType: "hero",
     });
 

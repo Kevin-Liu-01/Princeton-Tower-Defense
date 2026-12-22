@@ -3,12 +3,13 @@
 import { useCallback, useMemo } from "react";
 
 import { ENEMY_DATA } from "../constants/enemies";
-import type { EncounterInfo } from "../constants/tutorial";
+import { STORAGE_KEY_TUTORIAL } from "../constants/storage";
 import {
   TUTORIAL_STEPS,
   SPECIAL_TOWER_ENCOUNTERS,
   getHazardEncounter,
 } from "../constants/tutorial";
+import type { EncounterInfo } from "../constants/tutorial";
 import type { EnemyType, HazardType, SpecialTowerType } from "../types";
 import { useLocalStorage } from "./useLocalStorage";
 
@@ -23,7 +24,6 @@ export interface TutorialState {
   seenHazards: string[];
 }
 
-import { STORAGE_KEY_TUTORIAL } from "../constants/storage";
 const TUTORIAL_STORAGE_KEY = STORAGE_KEY_TUTORIAL;
 
 const DEFAULT_TUTORIAL_STATE: TutorialState = {

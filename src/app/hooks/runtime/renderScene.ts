@@ -2037,12 +2037,12 @@ export function renderScene(params: RenderSceneParams): void {
   const decorZoomRatio = cameraZoom / decorCacheZoomVal;
   const decorHasZoomMismatch =
     decorCacheHit && Math.abs(decorZoomRatio - 1) > 0.001;
-  if (decorCacheHit) {
+  if (decorCacheHit && decorAnchor) {
     if (decorHasZoomMismatch) {
       const offsetAtCacheZoom_X =
-        (cameraOffset.x - decorAnchor!.x) * decorCacheZoomVal;
+        (cameraOffset.x - decorAnchor.x) * decorCacheZoomVal;
       const offsetAtCacheZoom_Y =
-        (cameraOffset.y - decorAnchor!.y) * decorCacheZoomVal;
+        (cameraOffset.y - decorAnchor.y) * decorCacheZoomVal;
       ctx.save();
       ctx.translate(width / 2, height / 3);
       ctx.scale(decorZoomRatio, decorZoomRatio);
@@ -2071,8 +2071,8 @@ export function renderScene(params: RenderSceneParams): void {
       }
       ctx.restore();
     } else {
-      decorPosCorrectX = (cameraOffset.x - decorAnchor!.x) * cameraZoom;
-      decorPosCorrectY = (cameraOffset.y - decorAnchor!.y) * cameraZoom;
+      decorPosCorrectX = (cameraOffset.x - decorAnchor.x) * cameraZoom;
+      decorPosCorrectY = (cameraOffset.y - decorAnchor.y) * cameraZoom;
       drawBackgroundDecorations(
         cachedStaticDecorationLayer.backgroundDecorations,
         decorPosCorrectX,

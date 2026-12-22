@@ -65,7 +65,7 @@ export function setPausableTimeoutImpl(
     refs.pausableTimeoutsRef.current = refs.pausableTimeoutsRef.current.filter(
       (timeout) => timeout.id !== id
     );
-    callback();
+    entry.callback();
   }, delay);
 
   refs.pausableTimeoutsRef.current.push(entry);

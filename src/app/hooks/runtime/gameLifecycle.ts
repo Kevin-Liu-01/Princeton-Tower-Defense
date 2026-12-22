@@ -43,10 +43,7 @@ import type {
   Spell,
   SpellType,
   HeroType,
-  EnemyType,
   GameState,
-  HazardType,
-  SpecialTowerType,
 } from "../../types";
 import { gridToWorldPath, generateId } from "../../utils";
 import type { GameEventLogAPI } from "../useGameEventLog";

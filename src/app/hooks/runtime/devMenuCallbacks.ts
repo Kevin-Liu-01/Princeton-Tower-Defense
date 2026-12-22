@@ -13,8 +13,8 @@ import type {
   Position,
   DeathCause,
 } from "../../types";
-import type { GameProgress } from "../useLocalStorage";
 import { DEFAULT_GAME_PROGRESS } from "../useLocalStorage";
+import type { GameProgress } from "../useLocalStorage";
 
 export interface DevMenuCallbackParams {
   gameState: GameState;

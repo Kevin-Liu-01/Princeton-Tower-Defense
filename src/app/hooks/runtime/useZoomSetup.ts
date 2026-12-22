@@ -89,6 +89,7 @@ export function useZoomSetup(
       zoomSettleTimerRef,
     }),
     [
+      cameraZoomRef,
       canvasRef,
       cachedCanvasRectRef,
       isZoomDebouncingRef,
@@ -141,6 +142,7 @@ export function useZoomSetup(
       cachedCanvasRectRef
     );
   }, [
+    cachedCanvasRectRef,
     gameState,
     battleOutcome,
     zoomCameraAtClientPoint,

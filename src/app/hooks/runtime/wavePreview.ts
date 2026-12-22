@@ -1,4 +1,4 @@
-import { ENEMY_DATA, getLevelPathKeys } from "../../constants";
+import { ENEMY_DATA } from "../../constants";
 import { isSandboxLevel, ensureSandboxWaves } from "../../game/sandboxWaves";
 import { getLevelWaves } from "../../game/setup";
 import type { EnemyType } from "../../types";

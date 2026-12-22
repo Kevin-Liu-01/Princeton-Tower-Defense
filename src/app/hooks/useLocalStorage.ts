@@ -122,7 +122,10 @@ export function useLocalStorage<T>(
     (value: T | ((prev: T) => T)) => {
       try {
         setStoredValue((prev) => {
-          const valueToStore = value instanceof Function ? value(prev) : value;
+          const valueToStore =
+            typeof value === "function"
+              ? (value as (current: T) => T)(prev)
+              : value;
           if (typeof window !== "undefined") {
             window.localStorage.setItem(key, JSON.stringify(valueToStore));
           }

@@ -122,7 +122,7 @@ export function useDevMenuSetup(deps: DevMenuSetupDeps): DevMenuSetupResult {
   );
   const adjustLives = useCallback(
     (delta: number) => adjustLivesImpl(setLives, delta),
-    []
+    [setLives]
   );
   const instantVictory = useCallback(
     () =>
@@ -137,7 +137,17 @@ export function useDevMenuSetup(deps: DevMenuSetupDeps): DevMenuSetupResult {
         setWaveInProgress,
         totalWaves,
       }),
-    [gameState, battleOutcome, clearAllTimers, clearEnemies, totalWaves]
+    [
+      setHoveredWaveBubblePathKey,
+      setWaveInProgress,
+      setCurrentWave,
+      setNextWaveTimer,
+      gameState,
+      battleOutcome,
+      clearAllTimers,
+      clearEnemies,
+      totalWaves,
+    ]
   );
   const skipWave = useCallback(
     () =>
@@ -153,6 +163,9 @@ export function useDevMenuSetup(deps: DevMenuSetupDeps): DevMenuSetupResult {
         totalWaves,
       }),
     [
+      setWaveInProgress,
+      setCurrentWave,
+      setNextWaveTimer,
       gameState,
       battleOutcome,
       currentWave,
@@ -176,7 +189,16 @@ export function useDevMenuSetup(deps: DevMenuSetupDeps): DevMenuSetupResult {
         },
         targetWave
       ),
-    [gameState, battleOutcome, totalWaves, clearAllTimers, clearEnemies]
+    [
+      setWaveInProgress,
+      setCurrentWave,
+      setNextWaveTimer,
+      gameState,
+      battleOutcome,
+      totalWaves,
+      clearAllTimers,
+      clearEnemies,
+    ]
   );
   const killAllEnemies = useCallback(
     () =>
@@ -201,12 +223,20 @@ export function useDevMenuSetup(deps: DevMenuSetupDeps): DevMenuSetupResult {
         setNextWaveTimer,
         setWaveInProgress,
       }),
-    [gameState, battleOutcome, clearAllTimers]
+    [
+      setHoveredWaveBubblePathKey,
+      setWaveInProgress,
+      setNextWaveTimer,
+      setLives,
+      gameState,
+      battleOutcome,
+      clearAllTimers,
+    ]
   );
 
   const handleDevModeChange = useCallback(
     (enabled: boolean) => setIsDevModeUnlocked(enabled),
-    []
+    [setIsDevModeUnlocked]
   );
 
   const devConfigMenu = isDevMode ? (

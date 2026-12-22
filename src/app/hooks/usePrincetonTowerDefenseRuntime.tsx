@@ -329,7 +329,8 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
     string | null
   >(null);
   const [gameSpeed, setGameSpeed] = useState(1);
-  const [battle] = useState(createBattleStore);
+  const battleRef = useRef<ReturnType<typeof createBattleStore> | null>(null);
+  const battle = (battleRef.current ??= createBattleStore());
   const { towers, enemies, troops, hero, spells } = useSyncExternalStore(
     battle.subscribe,
     battle.getSnapshot,
@@ -415,7 +416,10 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
   const [hoveredTower, setHoveredTower] = useState<string | null>(null);
   const [, setHoveredBuildTower] = useState<TowerType | null>(null);
   const [hoveredHero, setHoveredHero] = useState(false);
-  const [mousePos, publishMousePos] = useState<Position>({ x: 0, y: 0 });
+  const [publishedMousePos, setPublishedMousePos] = useState<Position>({
+    x: 0,
+    y: 0,
+  });
   const lastMousePublishRef = useRef(0);
   const setMousePos = useCallback((position: Position) => {
     mousePosRef.current = position;
@@ -504,7 +508,7 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
   // The game loop reads these at 60fps via renderRef/updateGameRef.
   const cameraOffsetRef = useRef<Position>(DEFAULT_CAMERA_OFFSET);
   const cameraZoomRef = useRef(DEFAULT_CAMERA_ZOOM);
-  const cameraOffset = cameraOffsetRef.current;
+
   const cameraZoom = cameraZoomRef.current;
 
   const setCameraOffset = useCallback(
@@ -770,7 +774,15 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
       });
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [gameState, battleOutcome, setTroops, addPawPoints]);
+  }, [
+    setCameraZoom,
+    setHero,
+    setCameraOffset,
+    gameState,
+    battleOutcome,
+    setTroops,
+    addPawPoints,
+  ]);
 
   const preLockSpeedRef = useRef<number | null>(null);
 
@@ -932,6 +944,13 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
       });
     }
   }, [
+    setHero,
+    pausedAtRef,
+    pausableTimeoutsRef,
+    totalPausedTimeRef,
+    setNextWaveTimer,
+    setSpells,
+    hexWardRaisesRemainingRef,
     gameState,
     clearAllTimers,
     selectedMap,
@@ -956,7 +975,10 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
       setEncounterIndex,
       setEncounterQueue,
       setShowTutorial,
-      tutorial,
+      tutorial: {
+        hasCompletedTutorial: tutorial.hasCompletedTutorial,
+        getLevelEncounters: tutorial.getLevelEncounters,
+      },
     });
   }, [
     gameState,
@@ -978,7 +1000,7 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
         setShowTutorial,
       });
     }
-  }, [gameState, clearAllTimers]);
+  }, [pendingParticleBurstsRef, gameState, clearAllTimers]);
 
   useEffect(() => {
     setWaveStartConfirm((prev) =>
@@ -1043,6 +1065,11 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
       });
     }
   }, [
+    setCameraZoom,
+    setHero,
+    setNextWaveTimer,
+    setCameraOffset,
+    setSpells,
     gameState,
     selectedHero,
     hero,
@@ -1089,6 +1116,8 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
       resumeAllTimeouts();
     }
   }, [
+    pausedAtRef,
+    totalPausedTimeRef,
     gameSpeed,
     pauseAllTimeouts,
     resumeAllTimeouts,
@@ -1129,7 +1158,7 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
   const handleTutorialHeroChange = useCallback(
     (heroType: HeroType) =>
       handleTutorialHeroChangeImpl(heroType, setSelectedHero, setHero),
-    [setSelectedHero]
+    [setHero, setSelectedHero]
   );
 
   const handleTutorialSpellToggle = useCallback(
@@ -1144,7 +1173,7 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
       return;
     }
     setSpells(buildSpellsFromSelection(selectedSpells));
-  }, [selectedSpells, showTutorial]);
+  }, [setSpells, selectedSpells, showTutorial]);
 
   const encounterQueueRef = useRef(encounterQueue);
   encounterQueueRef.current = encounterQueue;
@@ -1197,6 +1226,10 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
       waveInProgress,
     });
   }, [
+    handledWaveCompletionRef,
+    setNextWaveTimer,
+    gameSpeedRef,
+    spawnIntervalsRef,
     waveInProgress,
     currentWave,
     selectedMap,
@@ -1357,11 +1390,11 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
 
     const now = performance.now();
     if (
-      mousePosRef.current !== mousePos &&
+      mousePosRef.current !== publishedMousePos &&
       now - lastMousePublishRef.current >= 1000 / 30
     ) {
       lastMousePublishRef.current = now;
-      publishMousePos(mousePosRef.current);
+      setPublishedMousePos(mousePosRef.current);
     }
     renderScene({
       activeSentinelTargetKey,
@@ -1476,7 +1509,7 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
       stopLoop();
       stopPoses();
     };
-  }, [gameState, battleOutcome]);
+  }, [gameSpeedRef, gameState, battleOutcome]);
 
   const resolveHeroCommandTarget = useCallback(
     (clickWorldPos: Position): Position | null =>
@@ -1504,7 +1537,7 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
   const issueHeroMoveCommand = useCallback(
     (heroId: string, targetPos: Position) =>
       issueHeroMoveCommandImpl(heroId, targetPos, setHero, addParticles),
-    [addParticles]
+    [setHero, addParticles]
   );
 
   const issueTroopFormationMoveCommand = useCallback(
@@ -1853,6 +1886,7 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
       towersRef,
     }),
     [
+      towersRef,
       addParticles,
       removePawPoints,
       setTowers,
@@ -1923,6 +1957,8 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
       targetingSpell,
     }),
     [
+      setSpells,
+      hexWardRaisesRemainingRef,
       battle,
       selectedMap,
       gameSpeed,
@@ -1975,7 +2011,7 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
     setHero((prev) =>
       prev && !prev.dead ? { ...prev, selected: !prev.selected } : prev
     );
-  }, []);
+  }, [setHero]);
   const triggerHeroAbility = useCallback(() => {
     const activeHero = battle.hero.current;
     if (!activeHero) {
@@ -1997,6 +2033,7 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
       setTroops,
     });
   }, [
+    setHero,
     battle,
     selectedMap,
     addParticles,
@@ -2012,7 +2049,7 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
 
   // Auto-trigger hero ability when HP drops below 25% while actively attacking
   useEffect(() => {
-    if (!hero || hero.dead || !hero.abilityReady || hero.hp <= 0) {
+    if (!hero?.abilityReady || hero.dead || hero.hp <= 0) {
       return;
     }
     if (!hero.aggroTarget) {
@@ -2084,6 +2121,14 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
       totalPausedTimeRef,
     }),
     [
+      setCameraZoom,
+      setHero,
+      pausedAtRef,
+      pausableTimeoutsRef,
+      setNextWaveTimer,
+      totalPausedTimeRef,
+      setSpells,
+      setCameraOffset,
       clearAllTimers,
       setPawPoints,
       setEffects,
@@ -2374,7 +2419,7 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
         hoveredTower={hoveredTower}
         setHoveredTower={setHoveredTower}
         hoveredHero={hoveredHero}
-        mousePos={mousePos}
+        mousePos={publishedMousePos}
         upgradeTower={upgradeTower}
         sellTower={sellTower}
         setMissileMortarTargetingId={setMissileMortarTargetingId}

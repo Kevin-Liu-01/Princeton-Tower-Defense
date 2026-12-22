@@ -1,7 +1,7 @@
 import type { MutableRefObject, Dispatch, SetStateAction } from "react";
 
 import { SPELL_DATA } from "../../constants";
-import type { Position, SpellType } from "../../types";
+import type { Position, SpellType, Hero, Troop } from "../../types";
 import { captureCanvas } from "../../utils/screenshot";
 import type { StaticMapLayerCache } from "./renderScene";
 import {
@@ -43,8 +43,8 @@ export interface CameraControlParams {
   setSelectedTower: (v: null) => void;
   setActiveSentinelTargetKey: (v: null) => void;
   setMissileMortarTargetingId: (v: null) => void;
-  setHero: Dispatch<SetStateAction<any>>;
-  setTroops: Dispatch<SetStateAction<any[]>>;
+  setHero: Dispatch<SetStateAction<Hero | null>>;
+  setTroops: Dispatch<SetStateAction<Troop[]>>;
   setDevPerfEnabled: Dispatch<SetStateAction<boolean>>;
   addPawPoints: (n: number) => void;
   getRenderDpr: () => number;
@@ -155,10 +155,8 @@ function handleEscapeKey(
   params.setSelectedTower(null);
   params.setActiveSentinelTargetKey(null);
   params.setMissileMortarTargetingId(null);
-  params.setHero((prev: any) => (prev ? { ...prev, selected: false } : null));
-  params.setTroops((prev: any[]) =>
-    prev.map((t) => ({ ...t, selected: false }))
-  );
+  params.setHero((prev) => (prev ? { ...prev, selected: false } : null));
+  params.setTroops((prev) => prev.map((t) => ({ ...t, selected: false })));
 }
 
 // ---------------------------------------------------------------------------

@@ -12,9 +12,9 @@ const imageCache = new Set<string>();
 const pendingImages = new Map<string, Promise<void>>();
 const IMAGE_LOAD_TIMEOUT_MS = 8000;
 
-function preloadSingleImage(src: string): Promise<void> {
+async function preloadSingleImage(src: string): Promise<void> {
   if (imageCache.has(src)) {
-    return Promise.resolve();
+    return;
   }
   const pending = pendingImages.get(src);
   if (pending) {
@@ -41,8 +41,11 @@ function preloadSingleImage(src: string): Promise<void> {
     }
   })();
   pendingImages.set(src, request);
-  void request.finally(() => pendingImages.delete(src));
-  return request;
+  try {
+    await request;
+  } finally {
+    pendingImages.delete(src);
+  }
 }
 
 /** Share in-flight decodes between pages and limit concurrent image work. */
@@ -131,11 +134,15 @@ export function useBattleLoadingGate(
       }
     };
     timerRef.current = setTimeout(finish, maxWaitMs);
-    void preloadImagesWithProgress(getUrls(), (loaded, total) => {
-      if (sessionRef.current === session) {
-        setCounts({ loaded, total });
-      }
-    }).then(finish);
+    const load = async () => {
+      await preloadImagesWithProgress(getUrls(), (loaded, total) => {
+        if (sessionRef.current === session) {
+          setCounts({ loaded, total });
+        }
+      });
+      finish();
+    };
+    void load();
   }, [clearPending, getUrls, maxWaitMs]);
 
   useEffect(() => {

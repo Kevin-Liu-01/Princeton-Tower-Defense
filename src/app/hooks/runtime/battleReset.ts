@@ -2,8 +2,8 @@ import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 
 import { INITIAL_PAW_POINTS } from "../../constants";
 import { getVaultHpMap, getLevelStartingPawPoints } from "../../game/setup";
-import type { PausableTimeoutEntry } from "../../game/state";
 import { resetBattleState } from "../../game/state";
+import type { PausableTimeoutEntry } from "../../game/state";
 import { clearParticlePool } from "../../rendering";
 import type {
   Position,
@@ -18,7 +18,6 @@ import type {
   TowerType,
   DraggingTower,
   GameState,
-  SpecialTower,
 } from "../../types";
 
 type Setter<T> = Dispatch<SetStateAction<T>>;

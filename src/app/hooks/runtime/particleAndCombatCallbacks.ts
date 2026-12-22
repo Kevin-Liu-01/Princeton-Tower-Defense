@@ -539,7 +539,7 @@ export function onEnemyKillImpl(
   const regionColors = REGION_THEMES[mapThemeKey]?.ground;
 
   if (getPerformanceSettings().deathAnimations) {
-    const deathEffect: Effect = {
+    const deathEffect: Effect & { _spawnedAt: number } = {
       color: eData.color,
       deathCause,
       duration: DEATH_DURATIONS[deathCause],
@@ -551,10 +551,9 @@ export function onEnemyKillImpl(
       progress: 0,
       regionGroundColors: regionColors,
       size: eData.size,
-      type: "enemy_death" as const,
+      type: "enemy_death",
+      _spawnedAt: performance.now(),
     };
-    (deathEffect as Effect & { _spawnedAt: number })._spawnedAt =
-      performance.now();
     refs.pendingDeathEffectsRef.current.push(deathEffect);
     actions.addEffectEntity(deathEffect);
   }
@@ -576,7 +575,7 @@ export function onTroopDeathImpl(
   if (getPerformanceSettings().deathAnimations) {
     const mapThemeKey = LEVEL_DATA[selectedMap]?.theme || "grassland";
     const regionColors = REGION_THEMES[mapThemeKey]?.ground;
-    const deathEffect: Effect = {
+    const deathEffect: Effect & { _spawnedAt: number } = {
       deathCause: "default",
       duration: DEATH_DURATIONS["default"],
       id: generateId("fx"),
@@ -584,10 +583,9 @@ export function onTroopDeathImpl(
       progress: 0,
       regionGroundColors: regionColors,
       size: 16,
-      type: "enemy_death" as const,
+      type: "enemy_death",
+      _spawnedAt: performance.now(),
     };
-    (deathEffect as Effect & { _spawnedAt: number })._spawnedAt =
-      performance.now();
     refs.pendingDeathEffectsRef.current.push(deathEffect);
     actions.addEffectEntity(deathEffect);
   }
@@ -607,7 +605,7 @@ export function onHeroDeathImpl(
   if (getPerformanceSettings().deathAnimations) {
     const mapThemeKey = LEVEL_DATA[selectedMap]?.theme || "grassland";
     const regionColors = REGION_THEMES[mapThemeKey]?.ground;
-    const deathEffect: Effect = {
+    const deathEffect: Effect & { _spawnedAt: number } = {
       deathCause: "default",
       duration: DEATH_DURATIONS["default"],
       id: generateId("fx"),
@@ -615,10 +613,9 @@ export function onHeroDeathImpl(
       progress: 0,
       regionGroundColors: regionColors,
       size: 22,
-      type: "enemy_death" as const,
+      type: "enemy_death",
+      _spawnedAt: performance.now(),
     };
-    (deathEffect as Effect & { _spawnedAt: number })._spawnedAt =
-      performance.now();
     refs.pendingDeathEffectsRef.current.push(deathEffect);
     actions.addEffectEntity(deathEffect);
   }

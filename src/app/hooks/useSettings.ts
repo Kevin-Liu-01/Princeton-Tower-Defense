@@ -1,15 +1,15 @@
 "use client";
 import { useState, useEffect, useCallback, useRef } from "react";
 
-import type {
-  GameSettings,
-  QualityPreset,
-  SettingsCategory,
-} from "../constants/settings";
 import {
   DEFAULT_GAME_SETTINGS,
   QUALITY_PRESETS,
   SETTINGS_STORAGE_KEY,
+} from "../constants/settings";
+import type {
+  GameSettings,
+  QualityPreset,
+  SettingsCategory,
 } from "../constants/settings";
 import { setPerformanceSettings } from "../rendering/performance";
 
@@ -21,7 +21,7 @@ let currentGameSettings: GameSettings = deepClone(DEFAULT_GAME_SETTINGS);
 let settingsVersion = 0;
 
 function deepClone<T>(obj: T): T {
-  return JSON.parse(JSON.stringify(obj));
+  return structuredClone(obj);
 }
 
 function mergeSettings(

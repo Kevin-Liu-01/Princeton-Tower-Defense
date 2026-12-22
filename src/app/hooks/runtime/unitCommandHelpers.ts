@@ -7,11 +7,11 @@ import {
 } from "../../game/movement";
 import { getFormationOffsets } from "../../game/setup";
 import type { Position, Hero, Troop, Tower, Particle } from "../../types";
-import type { TroopMoveInfo } from "../../utils";
 import {
   findClosestPathPoint,
   findClosestPathPointWithinRadius,
 } from "../../utils";
+import type { TroopMoveInfo } from "../../utils";
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
 

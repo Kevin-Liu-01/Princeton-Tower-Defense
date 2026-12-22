@@ -1,4 +1,4 @@
-import type { MutableRefObject, RefObject } from "react";
+import type { RefObject } from "react";
 
 import { TILE_SIZE, GRID_WIDTH, GRID_HEIGHT } from "../../constants";
 import {
