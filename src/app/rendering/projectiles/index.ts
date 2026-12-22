@@ -6,6 +6,7 @@ import {
 import type { Projectile, Position } from "../../types";
 import { worldToScreen } from "../../utils";
 import { getScenePressure, getPerformanceSettings } from "../performance";
+import { Iso, stone } from "../towers/isometricSolids";
 
 // ============================================================================
 // PROJECTILE RENDERING - Optimized and visually polished
@@ -336,46 +337,48 @@ function renderRock(
   ctx.ellipse(1.5 * zoom, 1.5 * zoom, size, size * 0.8, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Main rock
-  const rockGrad = ctx.createRadialGradient(
-    -2 * zoom,
-    -2 * zoom,
-    0,
-    0,
-    0,
-    size
+  ctx.scale(size, size);
+  const p = new Iso(ctx);
+  p.poly(
+    [
+      [-0.96, -0.1],
+      [-0.5, -0.87],
+      [0.45, -0.94],
+      [0.96, -0.12],
+      [0.62, 0.67],
+      [-0.13, 0.97],
+      [-0.77, 0.57],
+    ],
+    stone[1]
   );
-  rockGrad.addColorStop(0, "#a09080");
-  rockGrad.addColorStop(0.5, "#706860");
-  rockGrad.addColorStop(1, "#504840");
-  ctx.fillStyle = rockGrad;
-
-  // Irregular rock shape
-  ctx.beginPath();
-  ctx.moveTo(size * 0.9, 0);
-  ctx.lineTo(size * 0.5, -size * 0.85);
-  ctx.lineTo(-size * 0.4, -size * 0.9);
-  ctx.lineTo(-size * 0.95, -size * 0.2);
-  ctx.lineTo(-size * 0.7, size * 0.6);
-  ctx.lineTo(size * 0.2, size * 0.9);
-  ctx.lineTo(size * 0.75, size * 0.45);
-  ctx.closePath();
-  ctx.fill();
-
-  // Cracks
-  ctx.strokeStyle = "rgba(40, 30, 20, 0.4)";
-  ctx.lineWidth = 0.8 * zoom;
-  ctx.beginPath();
-  ctx.moveTo(-1 * zoom, -4 * zoom);
-  ctx.lineTo(0.5 * zoom, 2 * zoom);
-  ctx.stroke();
-
-  // Highlight
-  ctx.fillStyle = "rgba(255, 255, 255, 0.2)";
-  ctx.beginPath();
-  ctx.ellipse(-2 * zoom, -3 * zoom, 2 * zoom, 1.5 * zoom, -0.4, 0, Math.PI * 2);
-  ctx.fill();
-
+  p.poly(
+    [
+      [-0.96, -0.1],
+      [-0.5, -0.87],
+      [0.45, -0.94],
+      [0.12, -0.15],
+      [-0.72, 0.23],
+    ],
+    stone[3]
+  );
+  p.poly(
+    [
+      [-0.72, 0.23],
+      [0.12, -0.15],
+      [0.62, 0.67],
+      [-0.13, 0.97],
+    ],
+    stone[2]
+  );
+  p.line(
+    [
+      [-0.72, 0.23],
+      [0.12, -0.15],
+      [0.45, -0.94],
+    ],
+    stone[4],
+    0.08
+  );
   ctx.restore();
 }
 
@@ -650,7 +653,11 @@ function renderBullet(
   trailGrad.addColorStop(0.5, colorWithAlpha(baseColor, 0.4));
   trailGrad.addColorStop(1, colorWithAlpha(baseColor, 0.8));
   ctx.fillStyle = trailGrad;
-  ctx.fillRect(-12 * zoom, -1.5 * zoom, 16 * zoom, 3 * zoom);
+  ctx.beginPath();
+  ctx.moveTo(-16 * zoom, 0);
+  ctx.lineTo(2 * zoom, -1.9 * zoom);
+  ctx.lineTo(3 * zoom, 1.9 * zoom);
+  ctx.fill();
 
   // Bullet core
   const bulletGrad = ctx.createLinearGradient(-3 * zoom, 0, 5 * zoom, 0);

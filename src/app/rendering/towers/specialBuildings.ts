@@ -7,6 +7,7 @@ import {
   drawIsoGothicWindow,
 } from "../isoFlush";
 import { getBarracksBuildingPalette } from "./barracksTheme";
+import { Iso } from "./isometricSolids";
 import { getSentinelPalette, SENTINEL_METAL } from "./sentinelTheme";
 import { drawActiveVaultBuilding } from "./vaultBuilding";
 
@@ -21,7 +22,7 @@ function drawShadedIsoBox(
   rightTop: string,
   topFace: string
 ): void {
-  const tanA = ISO_TAN;
+  const tanA = ISO_Y_RATIO;
   const lg = ctx.createLinearGradient(-w * 0.5, baseY, -w * 0.5, baseY - h);
   lg.addColorStop(0, leftBot);
   lg.addColorStop(1, leftTop);
@@ -52,6 +53,16 @@ function drawShadedIsoBox(
   ctx.lineTo(w, baseY - w * tanA - h);
   ctx.closePath();
   ctx.fill();
+  const edge = new Iso(ctx);
+  edge.line(
+    [
+      [-w, baseY - w * tanA - h],
+      [0, baseY - h],
+      [w, baseY - w * tanA - h],
+    ],
+    "#fff4ce97",
+    Math.max(0.6, w * 0.035)
+  );
 }
 
 // ============================================================================
@@ -119,16 +130,6 @@ function drawIsoPillar(
   ctx.lineTo(sx - isoX, sy - isoY - h);
   ctx.lineTo(sx - isoX + dX, sy - isoY - dY - h);
   ctx.lineTo(sx + dX, sy - dY - h);
-  ctx.closePath();
-  ctx.fill();
-
-  // Back-left face
-  ctx.fillStyle = "#141e1e";
-  ctx.beginPath();
-  ctx.moveTo(sx - isoX, sy - isoY);
-  ctx.lineTo(sx - isoX + dX, sy - isoY - dY);
-  ctx.lineTo(sx - isoX + dX, sy - isoY - dY - h);
-  ctx.lineTo(sx - isoX, sy - isoY - h);
   ctx.closePath();
   ctx.fill();
 }
@@ -622,16 +623,6 @@ function drawEldritchShrineBuilding(
     ctx.lineTo(p.sx + pilD, shaftBaseY - pilD * tanA);
     ctx.lineTo(p.sx + pilD, shaftBaseY - pilD * tanA - pH);
     ctx.lineTo(p.sx, shaftBaseY - pH);
-    ctx.closePath();
-    ctx.fill();
-
-    // Back-left face
-    ctx.fillStyle = "#141e1e";
-    ctx.beginPath();
-    ctx.moveTo(p.sx - pilW, shaftBaseY - pilW * tanA);
-    ctx.lineTo(p.sx - pilW + pilD, shaftBaseY - pilW * tanA - pilD * tanA);
-    ctx.lineTo(p.sx - pilW + pilD, shaftBaseY - pilW * tanA - pilD * tanA - pH);
-    ctx.lineTo(p.sx - pilW, shaftBaseY - pilW * tanA - pH);
     ctx.closePath();
     ctx.fill();
 
@@ -7330,14 +7321,7 @@ export function renderSpecialBuilding(
       }
 
       // Pyramid faces — back pair first, then front pair
-      // Back-left face
-      ctx.fillStyle = "#1E2D3D";
-      ctx.beginPath();
-      ctx.moveTo(rL.x, rL.y - eaveH);
-      ctx.lineTo(rB.x, rB.y - eaveH);
-      ctx.lineTo(peak.x, peak.y);
-      ctx.closePath();
-      ctx.fill();
+
       // Back-right face
       ctx.fillStyle = "#243444";
       ctx.beginPath();

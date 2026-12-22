@@ -1,10 +1,10 @@
+import { TILE_SIZE, ISO_Y_RATIO } from "../../constants";
 // Princeton Tower Defense - Hazards Rendering Module
 // Renders map hazards like poison fog, lava geysers, ice sheets, quicksand
-
-import { TILE_SIZE, ISO_Y_RATIO } from "../../constants";
 import type { Position, MapHazard } from "../../types";
 import { worldToScreen, gridToWorld } from "../../utils";
 import { drawOrganicBlobAt } from "../helpers";
+import { rim } from "./rim";
 
 // ============================================================================
 // HELPER FUNCTIONS
@@ -156,6 +156,7 @@ function dispatchHazardDraw(
   isoRatio: number,
   zoom: number
 ): void {
+  rim(ctx, type, sRad, false);
   switch (type) {
     case "poison_fog": {
       drawPoisonFogHazard(ctx, sRad, time, pos, isoRatio, zoom);
@@ -228,6 +229,7 @@ function dispatchHazardDraw(
       drawGenericHazard(ctx, sRad, time, zoom);
     }
   }
+  rim(ctx, type, sRad, true);
 }
 
 export function drawHazardSprite(

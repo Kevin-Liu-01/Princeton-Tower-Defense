@@ -1,6 +1,16 @@
 "use client";
 import React, { useRef, useCallback } from "react";
 
+import {
+  Iso,
+  brass,
+  ice,
+  amethyst,
+  copper,
+  steel,
+  jade,
+  TAU,
+} from "../rendering/towers/isometricSolids";
 import type { SpellType } from "../types";
 import {
   setupSpriteCanvas,
@@ -10,6 +20,52 @@ import {
   spriteCanvasStyle,
 } from "./hooks";
 
+const seals = {
+  fireball: copper,
+  freeze: ice,
+  lightning: steel,
+  reinforcements: amethyst,
+  hex_ward: jade,
+  payday: brass,
+};
+function spellSeal(
+  ctx: CanvasRenderingContext2D,
+  type: SpellType,
+  size: number
+) {
+  const m = seals[type];
+  const p = new Iso(ctx);
+  ctx.save();
+  ctx.translate(size / 2, size / 2);
+  ctx.scale(size / 40, size / 40);
+  p.oval(0, 0, 18.5, 18.5, m[0] + "b8", m[2], 1);
+  for (let i = 0; i < 8; i++) {
+    ctx.rotate(TAU / 8);
+    p.line(
+      [
+        [-5, -17],
+        [0, -18],
+        [5, -17],
+      ],
+      m[3],
+      0.9
+    );
+    if (i % 2 === 1) {
+      p.poly(
+        [
+          [-2, -18],
+          [0, -20],
+          [2, -18],
+          [0, -16],
+        ],
+        m[4],
+        m[1],
+        0.55
+      );
+    }
+  }
+  ctx.restore();
+}
 export const SpellSprite: React.FC<{
   type: SpellType;
   size?: number;
@@ -33,6 +89,7 @@ export const SpellSprite: React.FC<{
       const cy = size / 2;
       const scale = size / 40;
       const t = time * 0.08;
+      spellSeal(ctx, type, size);
       switch (type) {
         case "fireball": {
           // === INFERNO ORB - A swirling vortex of hellfire ===
@@ -1190,6 +1247,7 @@ export const SpellSprite: React.FC<{
   return (
     <div style={spriteContainerStyle(size, size)}>
       <canvas
+        aria-label={type + " spell sprite"}
         ref={canvasRef}
         style={spriteCanvasStyle(canvasSize, canvasSize)}
       />
