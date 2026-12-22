@@ -1367,6 +1367,7 @@ export function renderEnemy(
   }
 
   ctx.restore();
+  return drawY;
 }
 
 export function renderEnemyInspectIndicator(

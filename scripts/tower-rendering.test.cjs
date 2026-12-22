@@ -11,6 +11,13 @@ const {
   drawCapstoneModel,
 } = require("../src/app/rendering/towers/capstoneModels.ts");
 const { drawTowerSprite } = require("../src/app/rendering/towers/index.ts");
+const { renderEffect } = require("../src/app/rendering/index.ts");
+const {
+  gridToWorld,
+  isoTileDiamondHalfH,
+  worldToScreenRounded,
+  worldToScreen,
+} = require("../src/app/utils/index.ts");
 const { TOWER_COLORS } = require("../src/app/constants/index.ts");
 const {
   setPerformanceSettings,
@@ -34,6 +41,121 @@ const towerRenderers = {
 };
 const types = ["cannon", "library", "lab", "arch", "club", "station", "mortar"];
 const variants = [[1], [2], [3], [4, "A"], [4, "B"]];
+
+test("Tesla links use the live orb, then each enemy center, even when one vanishes", () => {
+  const ctx = createCanvas(600, 400).getContext("2d");
+  const tower = {
+    type: "lab",
+    id: "lab",
+    level: 4,
+    upgrade: "B",
+    pos: { x: 3, y: 4 },
+    _orbScreenY: 53,
+  };
+  const pos = gridToWorld(tower.pos);
+  const offset = { x: -20, y: -85 };
+  const hits = ["a", "b", "c"].map((id, i) => ({
+    id,
+    pos: { x: 100 + i * 20, y: 70 },
+  }));
+  const effect = {
+    id: "arc",
+    type: "chain",
+    pos,
+    progress: 0.18,
+    towerId: tower.id,
+    targetPos: hits[0].pos,
+    labHits: hits,
+  };
+  const contacts = new Map([
+    ["a", { x: 212, y: 88 }],
+    ["c", { x: 361, y: 113 }],
+  ]);
+  const paths = [];
+  let path;
+  ctx.moveTo = (x, y) => {
+    path = [[x, y]];
+    paths.push(path);
+  };
+  ctx.lineTo = (x, y) => path.push([x, y]);
+  const project = [1200, 800, 2, offset, 1.25];
+  const origin = worldToScreenRounded(pos, ...project);
+  const b = worldToScreen(hits[1].pos, ...project);
+  const draw = () =>
+    renderEffect(
+      ctx,
+      effect,
+      1200,
+      800,
+      2,
+      [],
+      [tower],
+      "sandbox",
+      offset,
+      1.25,
+      80,
+      contacts
+    );
+  for (const x of [212, 230]) {
+    contacts.get("a").x = x;
+    paths.length = 0;
+    draw();
+    const links = paths.filter((p) => p.length > 3);
+    assert.deepEqual(
+      links.map((p) => [p[0], p.at(-1)]),
+      [
+        [
+          [origin.x, 53],
+          [x, 88],
+        ],
+        [
+          [x, 88],
+          [b.x, b.y],
+        ],
+        [
+          [b.x, b.y],
+          [361, 113],
+        ],
+      ]
+    );
+    assert.equal(paths.length, 6, "each link retains its fork");
+  }
+  delete tower._orbScreenY;
+  for (const [level, upgrade, capstone, rise] of [
+    [1, undefined, false, 71],
+    [4, "B", false, 115],
+    [4, "B", true, 119],
+  ]) {
+    Object.assign(tower, { level, upgrade, capstone });
+    paths.length = 0;
+    draw();
+    assert.equal(
+      paths[0][0][1],
+      origin.y - isoTileDiamondHalfH(1.25) - rise * 1.25
+    );
+  }
+  paths.length = 0;
+  renderEffect(
+    ctx,
+    {
+      id: "sentinel",
+      type: "lightning",
+      pos,
+      sourceYOffset: -50,
+      targetPos: hits[1].pos,
+      progress: 0,
+    },
+    1200,
+    800,
+    2,
+    [],
+    [tower],
+    "sandbox",
+    offset,
+    1.25
+  );
+  assert.equal(paths[0][0][1], worldToScreen(pos, ...project).y - 50 * 1.25);
+});
 
 function bounds(canvas) {
   const { width, height } = canvas;

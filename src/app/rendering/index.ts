@@ -1,7 +1,16 @@
 import { ISO_Y_RATIO, LEVEL_DATA } from "../constants";
-import { cannonMuzzle, cannonRecoil } from "../constants/masterworkGeometry";
+import {
+  cannonMuzzle,
+  cannonRecoil,
+  MASTERWORK_ORB_HEIGHT,
+} from "../constants/masterworkGeometry";
 import type { Tower, Enemy, Effect, Position } from "../types";
-import { worldToScreen, gridToWorld, isoTileDiamondHalfH } from "../utils";
+import {
+  worldToScreen,
+  worldToScreenRounded,
+  gridToWorld,
+  isoTileDiamondHalfH,
+} from "../utils";
 import {
   renderSentinelImpact,
   renderSunforgeBeam,
@@ -89,6 +98,224 @@ function tracePolyline(
   }
 }
 
+const BOLT_PALETTES: Record<
+  LightningColorScheme,
+  {
+    outer: string;
+    mid: string;
+    core: string;
+    branch: string;
+    branchCore: string;
+    impactCenter: string;
+    impactMid: string;
+    impactEdge: string;
+  }
+> = {
+  blue: {
+    branch: "0, 200, 255",
+    branchCore: "200, 255, 255",
+    core: "220, 255, 255",
+    impactCenter: "200, 255, 255",
+    impactEdge: "0, 100, 255",
+    impactMid: "0, 200, 255",
+    mid: "0, 220, 255",
+    outer: "30, 100, 255",
+  },
+  green: {
+    branch: "120, 200, 40",
+    branchCore: "210, 255, 180",
+    core: "230, 255, 200",
+    impactCenter: "230, 255, 200",
+    impactEdge: "50, 130, 10",
+    impactMid: "120, 200, 40",
+    mid: "160, 230, 80",
+    outer: "80, 170, 20",
+  },
+  red: {
+    branch: "255, 80, 40",
+    branchCore: "255, 200, 190",
+    core: "255, 220, 210",
+    impactCenter: "255, 220, 210",
+    impactEdge: "200, 20, 0",
+    impactMid: "255, 80, 40",
+    mid: "255, 100, 80",
+    outer: "255, 60, 30",
+  },
+  teal: {
+    branch: "60, 200, 160",
+    branchCore: "180, 255, 230",
+    core: "200, 255, 240",
+    impactCenter: "200, 255, 240",
+    impactEdge: "10, 120, 100",
+    impactMid: "60, 200, 160",
+    mid: "80, 220, 180",
+    outer: "20, 150, 130",
+  },
+  violet: {
+    branch: "100, 100, 255",
+    branchCore: "200, 210, 255",
+    core: "215, 225, 255",
+    impactCenter: "215, 225, 255",
+    impactEdge: "40, 35, 180",
+    impactMid: "100, 100, 255",
+    mid: "110, 110, 255",
+    outer: "70, 65, 230",
+  },
+  yellow: {
+    branch: "255, 200, 0",
+    branchCore: "255, 255, 200",
+    core: "255, 255, 220",
+    impactCenter: "255, 255, 200",
+    impactEdge: "255, 140, 0",
+    impactMid: "255, 200, 0",
+    mid: "255, 230, 50",
+    outer: "255, 170, 30",
+  },
+};
+
+function drawArc(
+  ctx: CanvasRenderingContext2D,
+  source: Position,
+  targetScreen: Position,
+  bp: (typeof BOLT_PALETTES)[LightningColorScheme],
+  seedBase: number,
+  zoom: number,
+  intensity: number,
+  effectAlpha: number,
+  lowDetail: boolean,
+  minimalDetail: boolean
+) {
+  const { x: sourceX, y: sourceY } = source;
+  const dx = targetScreen.x - sourceX;
+  const dy = targetScreen.y - sourceY;
+  const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+  const perpX = -dy / dist;
+  const perpY = dx / dist;
+  const angle = Math.atan2(dy, dx);
+  const noise = (seed: number) => seededNoise(seedBase + seed);
+
+  const segments = minimalDetail
+    ? Math.max(5, Math.floor(dist / 32))
+    : lowDetail
+      ? Math.max(5, Math.floor(dist / 26))
+      : Math.max(6, Math.floor(dist / 22));
+  const jitter = Math.min(
+    dist * 0.32,
+    (minimalDetail ? 14 : lowDetail ? 18 : 22) * zoom * intensity
+  );
+
+  const branchIdx = 1 + Math.floor(noise(41) * (segments - 2));
+  let branchX = sourceX,
+    branchY = sourceY;
+  ctx.beginPath();
+  ctx.moveTo(sourceX, sourceY);
+  for (let i = 1; i < segments; i++) {
+    const t = i / segments;
+    const baseX = sourceX + dx * t;
+    const baseY = sourceY + dy * t;
+    const taper = 1 - Math.abs(t - 0.5) * 1.6;
+    const n = (noise(17 + i * 17) - 0.5) * 2;
+    const offset = n * jitter * Math.max(0, taper);
+    const px = baseX + perpX * offset;
+    const py = baseY + perpY * offset;
+    ctx.lineTo(px, py);
+    if (i === branchIdx) {
+      branchX = px;
+      branchY = py;
+    }
+  }
+  ctx.lineTo(targetScreen.x, targetScreen.y);
+
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.shadowBlur = 0;
+
+  // Layer 1: wide outer glow (no shadowBlur — just a wide translucent stroke)
+  ctx.strokeStyle = `rgba(${bp.outer}, ${effectAlpha * 0.22 * intensity})`;
+  ctx.lineWidth = (minimalDetail ? 5 : lowDetail ? 8 : 12) * zoom * intensity;
+  ctx.stroke();
+
+  // Layer 2: mid glow
+  ctx.strokeStyle = `rgba(${bp.mid}, ${effectAlpha * 0.55 * intensity})`;
+  ctx.lineWidth =
+    (minimalDetail ? 2.5 : lowDetail ? 3.5 : 5) * zoom * intensity;
+  ctx.stroke();
+
+  if (!minimalDetail) {
+    // Layer 3: white-hot core
+    ctx.strokeStyle = `rgba(${bp.core}, ${effectAlpha * 0.9 * intensity})`;
+    ctx.lineWidth = (lowDetail ? 1.2 : 1.8) * zoom * intensity;
+    ctx.stroke();
+
+    if (!lowDetail) {
+      // Single branch fork
+      const branchAngle = angle + (noise(73) - 0.5) * Math.PI * 0.8;
+      const branchLen = (12 + noise(53) * 20) * zoom * intensity;
+      ctx.beginPath();
+      ctx.moveTo(branchX, branchY);
+      for (let s = 1; s <= 2; s++) {
+        const bt = s / 2;
+        const bn = (noise(31 + s * 19) - 0.5) * 7 * zoom;
+        ctx.lineTo(
+          branchX +
+            Math.cos(branchAngle) * branchLen * bt -
+            Math.sin(branchAngle) * bn,
+          branchY +
+            Math.sin(branchAngle) * branchLen * bt +
+            Math.cos(branchAngle) * bn
+        );
+      }
+
+      ctx.strokeStyle = `rgba(${bp.branch}, ${effectAlpha * 0.35 * intensity})`;
+      ctx.lineWidth = 2.4 * zoom * intensity;
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(${bp.branchCore}, ${effectAlpha * 0.6 * intensity})`;
+      ctx.lineWidth = 0.9 * zoom * intensity;
+      ctx.stroke();
+    }
+  }
+
+  // Impact glow halo
+  const impactPulse = 0.7 + noise(913) * 0.3;
+  if (!minimalDetail) {
+    const impactRadius = (lowDetail ? 9 : 14) * zoom * intensity;
+    const impGrad = ctx.createRadialGradient(
+      targetScreen.x,
+      targetScreen.y,
+      0,
+      targetScreen.x,
+      targetScreen.y,
+      impactRadius
+    );
+    impGrad.addColorStop(
+      0,
+      `rgba(${bp.impactCenter}, ${effectAlpha * 0.6 * intensity * impactPulse})`
+    );
+    impGrad.addColorStop(
+      0.4,
+      `rgba(${bp.impactMid}, ${effectAlpha * 0.3 * intensity})`
+    );
+    impGrad.addColorStop(1, `rgba(${bp.impactEdge}, 0)`);
+    ctx.fillStyle = impGrad;
+    ctx.beginPath();
+    ctx.arc(targetScreen.x, targetScreen.y, impactRadius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // White-hot impact dot
+  ctx.fillStyle = `rgba(255, 255, 255, ${effectAlpha * 0.8 * intensity * impactPulse})`;
+  ctx.beginPath();
+  ctx.arc(
+    targetScreen.x,
+    targetScreen.y,
+    (minimalDetail ? 2.2 : 3) * zoom * intensity,
+    0,
+    Math.PI * 2
+  );
+  ctx.fill();
+}
+
 export function renderEffect(
   ctx: CanvasRenderingContext2D,
   effect: Effect,
@@ -100,7 +327,8 @@ export function renderEffect(
   selectedMap: string,
   cameraOffset?: Position,
   cameraZoom?: number,
-  effectDensityHint: number = 0
+  effectDensityHint: number = 0,
+  labContacts?: ReadonlyMap<string, Position | undefined>
 ) {
   const screenPos = worldToScreen(
     effect.pos,
@@ -112,6 +340,43 @@ export function renderEffect(
   );
   const zoom = cameraZoom || 1;
   const { progress } = effect;
+  const firstContact =
+    effect.type === "beam" && effect.labHits?.[0]
+      ? labContacts?.get(effect.labHits[0].id)
+      : undefined;
+  if (
+    effect.type === "beam" ||
+    effect.type === "chain" ||
+    effect.type === "lightning" ||
+    effect.type === "zap"
+  ) {
+    // Only an explicit owner may supply the origin. Sentinel strikes and
+    // enemy-to-enemy links must never snap to a neighboring Lab.
+    const lab = effect.towerId
+      ? towers.find((t) => t.id === effect.towerId && t.type === "lab")
+      : undefined;
+    if (lab) {
+      const tile = worldToScreenRounded(
+        gridToWorld(lab.pos),
+        canvasWidth,
+        canvasHeight,
+        dpr,
+        cameraOffset,
+        cameraZoom
+      );
+      const { level, upgrade } = lab;
+      const coil = level === 4 ? 52 : 30 + level * 6;
+      const socket = upgrade === "A" ? 7 : upgrade === "B" ? 4 : 5;
+      const rise =
+        lab.capstone && upgrade
+          ? MASTERWORK_ORB_HEIGHT[upgrade]
+          : 31 + level * 9 + coil - socket;
+      screenPos.x = tile.x;
+      screenPos.y =
+        lab._orbScreenY ?? tile.y - isoTileDiamondHalfH(zoom) - rise * zoom;
+    }
+    screenPos.y += (effect.sourceYOffset ?? 0) * zoom;
+  }
   const alpha = 1 - progress;
 
   switch (effect.type) {
@@ -146,76 +411,18 @@ export function renderEffect(
 
     case "beam": {
       if (effect.targetPos) {
-        const targetScreen = worldToScreen(
-          effect.targetPos,
-          canvasWidth,
-          canvasHeight,
-          dpr,
-          cameraOffset,
-          cameraZoom
-        );
-        const intensity = Math.max(0, effect.intensity || 1);
-
-        // Find the source lab tower to get correct orb position
-        let sourceX = screenPos.x;
-        let sourceY = screenPos.y;
-
-        let sourceTower: Tower | undefined;
-        if (effect.towerId) {
-          sourceTower = towers.find((t) => t.id === effect.towerId);
-        }
-
-        if (!sourceTower) {
-          for (const tower of towers) {
-            if (tower.type === "lab") {
-              const towerWorld = gridToWorld(tower.pos);
-              const diffX = towerWorld.x - effect.pos.x;
-              const diffY = towerWorld.y - effect.pos.y;
-              if (Math.sqrt(diffX * diffX + diffY * diffY) < 150) {
-                sourceTower = tower;
-                break;
-              }
-            }
-          }
-        }
-
-        if (sourceTower) {
-          const towerWorld = gridToWorld(sourceTower.pos);
-          const towerScreen = worldToScreen(
-            towerWorld,
+        const targetScreen =
+          firstContact ??
+          worldToScreen(
+            effect.targetPos,
             canvasWidth,
             canvasHeight,
             dpr,
             cameraOffset,
             cameraZoom
           );
-          towerScreen.y -= isoTileDiamondHalfH(zoom);
-          sourceX = towerScreen.x;
-
-          if (sourceTower._orbScreenY != null) {
-            sourceY = sourceTower._orbScreenY;
-          } else {
-            const towerLevel = effect.towerLevel || sourceTower.level;
-            const towerUpgrade = effect.towerUpgrade || sourceTower.upgrade;
-            const baseHeight = (23 + towerLevel * 7) * zoom;
-            const topY = towerScreen.y - baseHeight;
-            let coilHeight = (30 + towerLevel * 6) * zoom;
-            if (towerLevel === 4) {
-              coilHeight = 52 * zoom;
-            }
-            let orbOffset = 5;
-            if (towerLevel === 4 && towerUpgrade === "A") {
-              orbOffset = 7;
-            } else if (towerLevel === 4 && towerUpgrade === "B") {
-              orbOffset = 4;
-            }
-            sourceY = topY - coilHeight + orbOffset * zoom;
-          }
-        }
-
-        if (effect.sourceYOffset) {
-          sourceY += effect.sourceYOffset * zoom;
-        }
+        const intensity = Math.max(0, effect.intensity || 1);
+        const { x: sourceX, y: sourceY } = screenPos;
 
         ctx.save();
 
@@ -431,312 +638,59 @@ export function renderEffect(
     case "lightning":
     case "zap":
     case "chain": {
-      if (effect.targetPos) {
-        const targetScreen = worldToScreen(
-          effect.targetPos,
-          canvasWidth,
-          canvasHeight,
-          dpr,
-          cameraOffset,
-          cameraZoom
-        );
-        const intensity = Math.max(0, effect.intensity || 1);
-        const pressure = getScenePressure();
-        const lowDetail =
-          pressure.skipDecorativeEffects || effectDensityHint > 45;
-        const minimalDetail =
-          pressure.skipNonEssentialParticles && effectDensityHint > 50;
+      if (!effect.targetPos) {
+        break;
+      }
+      const pressure = getScenePressure();
+      const lowDetail =
+        !effect.labHits &&
+        (pressure.skipDecorativeEffects || effectDensityHint > 45);
+      const minimalDetail =
+        !effect.labHits &&
+        pressure.skipNonEssentialParticles &&
+        effectDensityHint > 50;
+      const boltScheme: LightningColorScheme =
+        (effect.color as LightningColorScheme) || "blue";
+      const bp = BOLT_PALETTES[boltScheme] || BOLT_PALETTES.blue;
 
-        const BOLT_PALETTES: Record<
-          LightningColorScheme,
-          {
-            outer: string;
-            mid: string;
-            core: string;
-            branch: string;
-            branchCore: string;
-            impactCenter: string;
-            impactMid: string;
-            impactEdge: string;
-          }
-        > = {
-          blue: {
-            branch: "0, 200, 255",
-            branchCore: "200, 255, 255",
-            core: "220, 255, 255",
-            impactCenter: "200, 255, 255",
-            impactEdge: "0, 100, 255",
-            impactMid: "0, 200, 255",
-            mid: "0, 220, 255",
-            outer: "30, 100, 255",
-          },
-          green: {
-            branch: "120, 200, 40",
-            branchCore: "210, 255, 180",
-            core: "230, 255, 200",
-            impactCenter: "230, 255, 200",
-            impactEdge: "50, 130, 10",
-            impactMid: "120, 200, 40",
-            mid: "160, 230, 80",
-            outer: "80, 170, 20",
-          },
-          red: {
-            branch: "255, 80, 40",
-            branchCore: "255, 200, 190",
-            core: "255, 220, 210",
-            impactCenter: "255, 220, 210",
-            impactEdge: "200, 20, 0",
-            impactMid: "255, 80, 40",
-            mid: "255, 100, 80",
-            outer: "255, 60, 30",
-          },
-          teal: {
-            branch: "60, 200, 160",
-            branchCore: "180, 255, 230",
-            core: "200, 255, 240",
-            impactCenter: "200, 255, 240",
-            impactEdge: "10, 120, 100",
-            impactMid: "60, 200, 160",
-            mid: "80, 220, 180",
-            outer: "20, 150, 130",
-          },
-          violet: {
-            branch: "100, 100, 255",
-            branchCore: "200, 210, 255",
-            core: "215, 225, 255",
-            impactCenter: "215, 225, 255",
-            impactEdge: "40, 35, 180",
-            impactMid: "100, 100, 255",
-            mid: "110, 110, 255",
-            outer: "70, 65, 230",
-          },
-          yellow: {
-            branch: "255, 200, 0",
-            branchCore: "255, 255, 200",
-            core: "255, 255, 220",
-            impactCenter: "255, 255, 200",
-            impactEdge: "255, 140, 0",
-            impactMid: "255, 200, 0",
-            mid: "255, 230, 50",
-            outer: "255, 170, 30",
-          },
-        };
-        const boltScheme: LightningColorScheme =
-          (effect.color as LightningColorScheme) || "blue";
-        const bp = BOLT_PALETTES[boltScheme] || BOLT_PALETTES.blue;
-
-        // Find the source lab tower to get correct orb position
-        let sourceX = screenPos.x;
-        let sourceY = screenPos.y;
-
-        // If we have a towerId, find that specific tower
-        let sourceTower: Tower | undefined;
-        if (effect.towerId) {
-          sourceTower = towers.find((t) => t.id === effect.towerId);
-        }
-
-        // Fallback lookup is only useful for direct bolts. Chain hops are enemy-to-enemy links.
-        if (!sourceTower && effect.type !== "chain") {
-          for (const tower of towers) {
-            if (tower.type === "lab") {
-              const towerWorld = gridToWorld(tower.pos);
-              const diffX = towerWorld.x - effect.pos.x;
-              const diffY = towerWorld.y - effect.pos.y;
-              const distToEffect = Math.sqrt(diffX * diffX + diffY * diffY);
-              // Use larger threshold since effect pos might be offset
-              if (distToEffect < 150) {
-                sourceTower = tower;
-                break;
-              }
-            }
-          }
-        }
-
-        if (sourceTower) {
-          const towerWorld = gridToWorld(sourceTower.pos);
-          const towerScreen = worldToScreen(
-            towerWorld,
+      const timeBucket = Math.floor(
+        Date.now() / (minimalDetail ? 90 : lowDetail ? 70 : 50)
+      );
+      const seed = hashString32(effect.id) ^ timeBucket;
+      const effectAlpha = Math.min(1, Math.max(0, (1 - progress) / 0.7));
+      let start = screenPos;
+      ctx.save();
+      const count = effect.labHits?.length ?? 1;
+      for (let i = 0; i < count; i++) {
+        const hit = effect.labHits?.[i];
+        const end =
+          (hit && labContacts?.get(hit.id)) ??
+          worldToScreen(
+            hit?.pos ?? effect.targetPos,
             canvasWidth,
             canvasHeight,
             dpr,
             cameraOffset,
             cameraZoom
           );
-          towerScreen.y -= isoTileDiamondHalfH(zoom);
-
-          sourceX = towerScreen.x;
-
-          // Prefer the exact orb position stored during tower rendering
-          if (sourceTower._orbScreenY != null) {
-            sourceY = sourceTower._orbScreenY;
-          } else {
-            // Fallback: recalculate to match lab.ts / tesla.ts formulas
-            const towerLevel = effect.towerLevel || sourceTower.level;
-            const towerUpgrade = effect.towerUpgrade || sourceTower.upgrade;
-            const baseHeight = (23 + towerLevel * 7) * zoom;
-            const topY = towerScreen.y - baseHeight;
-            let coilHeight = (30 + towerLevel * 6) * zoom;
-
-            if (towerLevel === 4) {
-              coilHeight = 52 * zoom;
-            }
-
-            let orbOffset = 5;
-            if (towerLevel === 4 && towerUpgrade === "A") {
-              orbOffset = 7;
-            } else if (towerLevel === 4 && towerUpgrade === "B") {
-              orbOffset = 4;
-            }
-            sourceY = topY - coilHeight + orbOffset * zoom;
-          }
-        }
-
-        if (effect.sourceYOffset) {
-          sourceY += effect.sourceYOffset * zoom;
-        }
-
-        ctx.save();
-
-        // Lightning-specific alpha: full brightness on strike, then slow fade-out
-        const effectAlpha =
-          progress < 0.3 ? 1 : Math.max(0, (1 - progress) / 0.7);
-
-        const dx = targetScreen.x - sourceX;
-        const dy = targetScreen.y - sourceY;
-        const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-        const perpX = -dy / dist;
-        const perpY = dx / dist;
-        const angle = Math.atan2(dy, dx);
-        const timeBucket = Math.floor(
-          Date.now() / (minimalDetail ? 90 : lowDetail ? 70 : 50)
+        // A long chain still needs a readable last link. Jitter shrinks for close neighbors.
+        const intensity =
+          (effect.intensity ?? 1) * Math.max(0.62, 1 - i * 0.08);
+        drawArc(
+          ctx,
+          start,
+          end,
+          bp,
+          (seed + i * 997) >>> 0,
+          zoom,
+          intensity,
+          effectAlpha,
+          lowDetail,
+          minimalDetail
         );
-        const seedBase = (hashString32(effect.id) ^ timeBucket) >>> 0;
-        const noise = (seed: number) => seededNoise(seedBase + seed);
-
-        const segments = minimalDetail
-          ? Math.max(5, Math.floor(dist / 32))
-          : lowDetail
-            ? Math.max(5, Math.floor(dist / 26))
-            : Math.max(6, Math.floor(dist / 22));
-        const jitter =
-          (minimalDetail ? 14 : lowDetail ? 18 : 22) * zoom * intensity;
-        const mainPts: { x: number; y: number }[] = [
-          { x: sourceX, y: sourceY },
-        ];
-        for (let i = 1; i < segments; i++) {
-          const t = i / segments;
-          const baseX = sourceX + dx * t;
-          const baseY = sourceY + dy * t;
-          const taper = 1 - Math.abs(t - 0.5) * 1.6;
-          const n = (noise(17 + i * 17) - 0.5) * 2;
-          const offset = n * jitter * Math.max(0, taper);
-          mainPts.push({
-            x: baseX + perpX * offset,
-            y: baseY + perpY * offset,
-          });
-        }
-        mainPts.push({ x: targetScreen.x, y: targetScreen.y });
-
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        ctx.shadowBlur = 0;
-
-        // Layer 1: wide outer glow (no shadowBlur — just a wide translucent stroke)
-        ctx.strokeStyle = `rgba(${bp.outer}, ${effectAlpha * 0.22 * intensity})`;
-        ctx.lineWidth =
-          (minimalDetail ? 5 : lowDetail ? 8 : 12) * zoom * intensity;
-        tracePolyline(ctx, mainPts);
-        ctx.stroke();
-
-        // Layer 2: mid glow
-        ctx.strokeStyle = `rgba(${bp.mid}, ${effectAlpha * 0.55 * intensity})`;
-        ctx.lineWidth =
-          (minimalDetail ? 2.5 : lowDetail ? 3.5 : 5) * zoom * intensity;
-        tracePolyline(ctx, mainPts);
-        ctx.stroke();
-
-        if (!minimalDetail) {
-          // Layer 3: white-hot core
-          ctx.strokeStyle = `rgba(${bp.core}, ${effectAlpha * 0.9 * intensity})`;
-          ctx.lineWidth = (lowDetail ? 1.2 : 1.8) * zoom * intensity;
-          tracePolyline(ctx, mainPts);
-          ctx.stroke();
-
-          if (!lowDetail) {
-            // Single branch fork
-            const branchIdx = 1 + Math.floor(noise(41) * (segments - 2));
-            const branchPt = mainPts[branchIdx];
-            const branchAngle = angle + (noise(73) - 0.5) * Math.PI * 0.8;
-            const branchLen = (12 + noise(53) * 20) * zoom * intensity;
-            const brPts = [{ x: branchPt.x, y: branchPt.y }];
-            for (let s = 1; s <= 2; s++) {
-              const bt = s / 2;
-              const bn = (noise(31 + s * 19) - 0.5) * 7 * zoom;
-              brPts.push({
-                x:
-                  branchPt.x +
-                  Math.cos(branchAngle) * branchLen * bt +
-                  Math.cos(branchAngle + Math.PI / 2) * bn,
-                y:
-                  branchPt.y +
-                  Math.sin(branchAngle) * branchLen * bt +
-                  Math.sin(branchAngle + Math.PI / 2) * bn,
-              });
-            }
-
-            ctx.strokeStyle = `rgba(${bp.branch}, ${effectAlpha * 0.35 * intensity})`;
-            ctx.lineWidth = 2.4 * zoom * intensity;
-            tracePolyline(ctx, brPts);
-            ctx.stroke();
-
-            ctx.strokeStyle = `rgba(${bp.branchCore}, ${effectAlpha * 0.6 * intensity})`;
-            ctx.lineWidth = 0.9 * zoom * intensity;
-            tracePolyline(ctx, brPts);
-            ctx.stroke();
-          }
-        }
-
-        // Impact glow halo
-        const impactPulse = 0.7 + noise(913) * 0.3;
-        if (!minimalDetail) {
-          const impactRadius = (lowDetail ? 9 : 14) * zoom * intensity;
-          const impGrad = ctx.createRadialGradient(
-            targetScreen.x,
-            targetScreen.y,
-            0,
-            targetScreen.x,
-            targetScreen.y,
-            impactRadius
-          );
-          impGrad.addColorStop(
-            0,
-            `rgba(${bp.impactCenter}, ${effectAlpha * 0.6 * intensity * impactPulse})`
-          );
-          impGrad.addColorStop(
-            0.4,
-            `rgba(${bp.impactMid}, ${effectAlpha * 0.3 * intensity})`
-          );
-          impGrad.addColorStop(1, `rgba(${bp.impactEdge}, 0)`);
-          ctx.fillStyle = impGrad;
-          ctx.beginPath();
-          ctx.arc(targetScreen.x, targetScreen.y, impactRadius, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // White-hot impact dot
-        ctx.fillStyle = `rgba(255, 255, 255, ${effectAlpha * 0.8 * intensity * impactPulse})`;
-        ctx.beginPath();
-        ctx.arc(
-          targetScreen.x,
-          targetScreen.y,
-          (minimalDetail ? 2.2 : 3) * zoom * intensity,
-          0,
-          Math.PI * 2
-        );
-        ctx.fill();
-
-        ctx.restore();
+        start = end;
       }
+      ctx.restore();
       break;
     }
 

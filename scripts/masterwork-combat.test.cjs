@@ -14,7 +14,8 @@ const { gridToWorld } = require("../src/app/utils/index.ts");
 
 const noop = () => {};
 const ref = (current) => ({ current });
-function battle(type, upgrade, extra = {}, target = {}) {
+function battle(type, upgrade, extra = {}, target = {}, pressure = {}) {
+  const counts = { effects: 0, enemies: 8, projectiles: 0, ...pressure };
   const store = createBattleStore();
   const pos = MAP_PATHS.sandbox[12];
   store.towers.set([
@@ -31,7 +32,7 @@ function battle(type, upgrade, extra = {}, target = {}) {
     },
   ]);
   store.enemies.set(
-    Array.from({ length: 8 }, (_, i) => ({
+    Array.from({ length: counts.enemies }, (_, i) => ({
       id: "enemy-" + i,
       type: "frosh",
       maxHp: 10_000,
@@ -92,7 +93,7 @@ function battle(type, upgrade, extra = {}, target = {}) {
     enemiesFirstAppearedRef: ref(0),
     handledEnemyIdsRef: ref(new Set()),
     handledHexGhostSourceIdsRef: ref(new Set()),
-    entityCountsRef: ref({ effects: 0, enemies: 8, projectiles: 0 }),
+    entityCountsRef: ref(counts),
     missileMortarTargetingIdRef: ref(null),
     sentinelTargetsRef: ref({}),
     missileAutoAimRef: ref(new Map()),
@@ -130,6 +131,39 @@ function battle(type, upgrade, extra = {}, target = {}) {
     damaged: store.enemies.current.filter((e) => e.hp < 10_000).length,
   };
 }
+test("busy Labs keep every damaged target in one full-duration discharge", () => {
+  const counts = { effects: 75, enemies: 10, projectiles: 250 };
+  for (const [level, upgrade, capstone, expected] of [
+    [1, undefined, false, 3],
+    [3, undefined, false, 5],
+    [4, "B", false, 7],
+    [4, "B", true, 10],
+    [4, "A", true, 1],
+  ]) {
+    const { store, damaged } = battle(
+      "lab",
+      upgrade,
+      { level, capstone },
+      {},
+      counts
+    );
+    const discharges = store.effects.current.filter(
+      (e) => e.towerId === "tower"
+    );
+    assert.equal(discharges.length, 1);
+    const [effect] = discharges;
+    assert.equal(damaged, expected);
+    assert.equal(effect.duration, upgrade === "A" ? 250 : 420);
+    assert.equal(effect.labHits.length, expected);
+    assert.deepEqual(
+      new Set(effect.labHits.map((hit) => hit.id)),
+      new Set(
+        store.enemies.current.filter((e) => e.hp < 10_000).map((e) => e.id)
+      )
+    );
+  }
+});
+
 test("level 5 volleys trigger on their shot count, never when paused", () => {
   const bell = battle("arch", "A", { volleyCharge: 5 });
   assert.equal(

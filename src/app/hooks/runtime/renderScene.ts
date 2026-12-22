@@ -1964,9 +1964,16 @@ export function renderScene(params: RenderSceneParams): void {
   const deathEffectType = "enemy_death";
   const groundEffects: Effect[] = [];
   const skyEffects: Effect[] = [];
+  const labEffects: Effect[] = [];
+  const labContacts = new Map<string, Position | undefined>();
   const deathEffects: Effect[] = [];
   for (const eff of mergedEffects) {
-    if (groundEffectTypes.has(eff.type)) {
+    if (eff.labHits) {
+      labEffects.push(eff);
+      for (const hit of eff.labHits) {
+        labContacts.set(hit.id, undefined);
+      }
+    } else if (groundEffectTypes.has(eff.type)) {
       groundEffects.push(eff);
     } else if (skyEffectTypes.has(eff.type)) {
       skyEffects.push(eff);
@@ -2549,6 +2556,7 @@ export function renderScene(params: RenderSceneParams): void {
   ]);
   mergedEffects.forEach((eff) => {
     if (
+      eff.labHits ||
       groundEffectTypes.has(eff.type) ||
       skyEffectTypes.has(eff.type) ||
       eff.type === deathEffectType
@@ -3567,7 +3575,7 @@ export function renderScene(params: RenderSceneParams): void {
           screenPos: Position;
           worldPos: Position;
         };
-        renderEnemy(
+        const drawY = renderEnemy(
           ctx,
           enemy,
           canvas.width,
@@ -3581,6 +3589,9 @@ export function renderScene(params: RenderSceneParams): void {
           worldPos,
           screenPos
         );
+        if (drawY !== undefined && labContacts.has(enemy.id)) {
+          labContacts.set(enemy.id, { x: screenPos.x, y: drawY });
+        }
         break;
       }
       case "hero": {
@@ -3750,6 +3761,24 @@ export function renderScene(params: RenderSceneParams): void {
       }
     }
   });
+
+  // Wait for this frame's tower sockets and enemy centers, even on cache hits.
+  for (const effect of labEffects) {
+    renderEffect(
+      ctx,
+      effect,
+      canvas.width,
+      canvas.height,
+      dpr,
+      enemies,
+      towers,
+      selectedMap,
+      cameraOffset,
+      cameraZoom,
+      mergedEffects.length,
+      labContacts
+    );
+  }
 
   // Ability tethers between enemies and their debuffed troop targets
   renderAbilityTethers(

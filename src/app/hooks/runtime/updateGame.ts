@@ -4729,76 +4729,34 @@ export function updateGameTick(
               entityCountsRef.current.effects +
               entityCountsRef.current.projectiles * 0.7 +
               entityCountsRef.current.enemies * 0.35;
-            const maxVisualChainLinks =
-              lightningVisualPressure > 240
-                ? 1
-                : lightningVisualPressure > 180
-                  ? 2
-                  : lightningVisualPressure > 120
-                    ? 3
-                    : numChainTargets;
-            const visualChainTargets = chainTargets.slice(
-              0,
-              maxVisualChainLinks
-            );
-            const desiredRealMs =
-              lightningVisualPressure > 120 ? 180 : isFocusedBeam ? 250 : 420;
-            const gsCompensation = Math.max(1, gameSpeed);
-            const lightningFxDuration = desiredRealMs * gsCompensation;
-            const lightningIntensityScale = isLevel4
-              ? 1
-              : lightningVisualPressure > 240
-                ? 0.7
-                : lightningVisualPressure > 180
-                  ? 0.82
-                  : 1;
-            if (shouldChain) {
-              visualChainTargets.forEach((chainTarget, i) => {
-                const chainPos = getEnemyAimPosCached(chainTarget);
-                const fromPos =
-                  i === 0
-                    ? towerWorldPos
-                    : getEnemyAimPosCached(visualChainTargets[i - 1]);
-                queuedTowerEffects.push({
-                  color:
-                    tower.level === 4 && tower.upgrade === "B"
-                      ? "violet"
-                      : undefined,
-                  duration: lightningFxDuration,
-                  id: generateId("chain"),
-                  intensity:
-                    Math.max(0.1, 1 - i * 0.15) * lightningIntensityScale,
-                  pos: fromPos,
-                  progress: 0,
-                  size: distance(fromPos, chainPos),
-                  targetPos: chainPos,
-                  towerId: i === 0 ? tower.id : undefined,
-                  towerLevel: tower.level,
-                  towerUpgrade: tower.upgrade,
-                  type: "chain",
-                });
-              });
-            } else {
-              const lockOnRatio = isFocusedBeam
-                ? lockOnStacks / (labStats.lockOnMaxStacks || 20)
-                : 0;
-              queuedTowerEffects.push({
-                color: isFocusedBeam ? "yellow" : undefined,
-                duration: lightningFxDuration,
-                id: generateId("zap"),
-                intensity:
-                  (isFocusedBeam ? 0.5 + lockOnRatio * 0.5 : 1) *
-                  lightningIntensityScale,
-                pos: towerWorldPos,
-                progress: 0,
-                size: distance(towerWorldPos, targetAimPos),
-                targetPos: targetAimPos,
-                towerId: tower.id,
-                towerLevel: tower.level,
-                towerUpgrade: tower.upgrade,
-                type: isFocusedBeam ? "beam" : "lightning",
-              });
-            }
+            // Charge the effect budget once per discharge, not once per victim.
+            const lockOnRatio = lockOnStacks / (labStats.lockOnMaxStacks || 20);
+            queuedTowerEffects.push({
+              color: isFocusedBeam
+                ? "yellow"
+                : tower.upgrade === "B"
+                  ? "violet"
+                  : undefined,
+              duration: (isFocusedBeam ? 250 : 420) * Math.max(1, gameSpeed),
+              id: generateId(shouldChain ? "chain" : "zap"),
+              intensity: isFocusedBeam ? 0.5 + lockOnRatio * 0.5 : 1,
+              pos: towerWorldPos,
+              progress: 0,
+              size: distance(towerWorldPos, targetAimPos),
+              targetPos: targetAimPos,
+              labHits: chainTargets.map((enemy) => ({
+                id: enemy.id,
+                pos: getEnemyAimPosCached(enemy),
+              })),
+              towerId: tower.id,
+              towerLevel: tower.level,
+              towerUpgrade: tower.upgrade,
+              type: shouldChain
+                ? "chain"
+                : isFocusedBeam
+                  ? "beam"
+                  : "lightning",
+            });
             const sparkCount = isLevel4
               ? 3
               : lightningVisualPressure > 240

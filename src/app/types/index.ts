@@ -854,6 +854,8 @@ export interface Effect {
   progress: number;
   size: number;
   targetPos?: Position;
+  // One Lab discharge occupies one effect slot. Keep impact positions for slain targets.
+  labHits?: { id: string; pos: Position }[];
   towerId?: string;
   towerLevel?: number;
   towerUpgrade?: TowerUpgrade;

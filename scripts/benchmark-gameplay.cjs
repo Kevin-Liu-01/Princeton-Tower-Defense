@@ -102,11 +102,16 @@ function prepare(dir) {
       "const costs:Record<string,number>={};renderables.forEach((r)=>{const start=performance.now(); switch(r.type)"
     )
     .replace(
-      "  });\n\n  // Ability tethers",
-      "costs[r.type]=(costs[r.type]??0)+performance.now()-start;});window.dispatchEvent(new CustomEvent('draw-cost',{detail:costs}));\n  // Ability tethers"
+      "  });\n\n  // Wait for this frame's tower sockets",
+      "costs[r.type]=(costs[r.type]??0)+performance.now()-start;});const labStart=performance.now();\n  // Wait for this frame's tower sockets"
+    )
+    .replace(
+      "  // Ability tethers",
+      "costs.effect=(costs.effect??0)+performance.now()-labStart;window.dispatchEvent(new CustomEvent('draw-cost',{detail:costs}));\n  // Ability tethers"
     );
   if (
     !instrumented.includes("const costs:") ||
+    !instrumented.includes("const labStart=") ||
     !instrumented.includes("draw-cost")
   ) {
     throw new Error("Missing scene markers");
