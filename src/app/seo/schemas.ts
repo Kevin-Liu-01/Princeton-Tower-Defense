@@ -10,9 +10,6 @@ import {
   HERO_NAMES,
   SPELL_NAMES,
   AUTHOR_URL,
-  AUTHOR_GITHUB,
-  AUTHOR_TWITTER,
-  AUTHOR_LINKEDIN,
   AUTHOR_SAME_AS,
 } from "./constants";
 

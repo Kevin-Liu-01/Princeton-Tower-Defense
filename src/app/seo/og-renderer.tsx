@@ -72,12 +72,17 @@ export function getOGFonts(origin: string) {
   if (fontCache?.origin === origin) {
     return fontCache.fonts;
   }
-  const fonts = loadFonts(origin).catch((error) => {
-    if (fontCache?.fonts === fonts) {
-      fontCache = undefined;
+  const fonts = loadFonts(origin);
+  async function clearFailedLoad() {
+    try {
+      await fonts;
+    } catch {
+      if (fontCache?.fonts === fonts) {
+        fontCache = undefined;
+      }
     }
-    throw error;
-  });
+  }
+  void clearFailedLoad();
   fontCache = { origin, fonts };
   return fonts;
 }
