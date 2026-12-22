@@ -256,6 +256,8 @@ test("summon cooldown consumes simulation time and never goes negative", () => {
   assert.equal(getTowerGarrison({ ...tower, capstone: false }), null);
 });
 
+const noop = () => {};
+
 test("station and missile upgrade wheels keep actions in separate slots", (t) => {
   const original = global.window;
   t.after(() => {
@@ -266,7 +268,7 @@ test("station and missile upgrade wheels keep actions in separate slots", (t) =>
     innerHeight: 860,
     matchMedia: () => ({ matches: false }),
   };
-  const noop = () => {};
+
   for (const [type, upgrade, level, count] of [
     ["station", "B", 4, 3],
     ["station", "A", 4, 3],

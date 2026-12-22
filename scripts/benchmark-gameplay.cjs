@@ -172,6 +172,11 @@ function scenario() {
   });
   return { towers, enemies };
 }
+const stats = (a) => {
+  a.sort((x, y) => x - y);
+  return [0.5, 0.95].map((n) => +a[Math.floor(a.length * n)].toFixed(2));
+};
+
 async function measure(browser, mobile) {
   const context = await browser.newContext({
     viewport: mobile
@@ -236,10 +241,7 @@ async function measure(browser, mobile) {
         JSON.stringify({ first, last, errors: errors.slice(0, 3) })
       );
     }
-    const stats = (a) => {
-      a.sort((x, y) => x - y);
-      return [0.5, 0.95].map((n) => +a[Math.floor(a.length * n)].toFixed(2));
-    };
+
     const ticks = result.slice(1).map((f, i) => f.tick - result[i].tick);
     const fpsBy5s = [];
     for (let i = 0; i + 5000 <= duration; i += 5000) {
@@ -341,7 +343,12 @@ async function run() {
     }
   }
 }
-run().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+async function main() {
+  try {
+    await run();
+  } catch (error) {
+    console.error(error);
+    process.exitCode = 1;
+  }
+}
+void main();
