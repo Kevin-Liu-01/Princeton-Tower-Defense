@@ -3,7 +3,6 @@ import {
   CheckCircle2,
   Download,
   MousePointer2,
-  Paintbrush,
   Save,
   Play,
   Plus,
@@ -22,7 +21,6 @@ import { LANDMARK_DECORATION_TYPES } from "../../../utils";
 import {
   TOOL_HINTS,
   OBJECTIVE_TYPE_STATS,
-  TOOL_OPTIONS,
   TOWER_DISPLAY_NAMES,
 } from "../constants";
 import type {
@@ -31,7 +29,7 @@ import type {
   ToolMode,
   GridPoint,
 } from "../types";
-import { formatPointLabel, formatAssetName } from "../utils/gridUtils";
+import { formatAssetName } from "../utils/gridUtils";
 import { getPointFromSelection } from "../utils/selectionUtils";
 
 interface InspectorPanelProps {
@@ -226,6 +224,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             )}
 
             <button
+              type="button"
               onClick={onEraseSelection}
               className="inline-flex items-center gap-1.5 rounded-lg border border-red-700/40 bg-red-900/15 px-2.5 py-1.5 text-[11px] text-red-300/90 hover:bg-red-800/25 transition-colors font-medium"
             >
@@ -287,6 +286,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         </div>
         <div className="space-y-1.5">
           <button
+            type="button"
             onClick={onSave}
             className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-600/15 px-3 py-2 text-sm text-emerald-200 hover:bg-emerald-500/25 transition-colors font-medium"
           >
@@ -294,6 +294,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             Save Map
           </button>
           <button
+            type="button"
             onClick={onPlaytest}
             disabled={!draft.id}
             className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-blue-500/40 bg-blue-600/15 px-3 py-2 text-sm text-blue-200 hover:bg-blue-500/25 disabled:opacity-40 disabled:pointer-events-none transition-colors font-medium"
@@ -303,6 +304,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
           </button>
           <div className="flex gap-1.5">
             <button
+              type="button"
               onClick={onNewMap}
               className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-amber-700/40 bg-amber-900/15 px-3 py-1.5 text-xs text-amber-200 hover:bg-amber-800/25 transition-colors"
             >
@@ -310,6 +312,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               New
             </button>
             <button
+              type="button"
               onClick={onDelete}
               disabled={!draft.id}
               className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-700/40 bg-red-900/15 px-3 py-1.5 text-xs text-red-200 hover:bg-red-800/25 disabled:opacity-40 disabled:pointer-events-none transition-colors"
@@ -320,6 +323,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
           </div>
           <div className="flex gap-1.5">
             <button
+              type="button"
               onClick={onExportMap}
               className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-cyan-700/40 bg-cyan-900/15 px-3 py-1.5 text-xs text-cyan-200 hover:bg-cyan-800/25 transition-colors"
               title="Export this map as a .ptd.json file"
@@ -328,6 +332,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               Export
             </button>
             <button
+              type="button"
               onClick={onImportMap}
               className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-cyan-700/40 bg-cyan-900/15 px-3 py-1.5 text-xs text-cyan-200 hover:bg-cyan-800/25 transition-colors"
               title="Import a map from a .ptd.json file"

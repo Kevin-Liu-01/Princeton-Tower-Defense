@@ -11,7 +11,7 @@ import React from "react";
 import { ENEMY_DATA } from "../../../constants";
 import type { EnemyType, WaveGroup } from "../../../types";
 import { ENEMY_OPTIONS } from "../constants";
-import { formatAssetName } from "../utils/gridUtils";
+import { editorKey } from "../utils/editorKeys";
 
 interface WaveDesignerPanelProps {
   usingCustomWaves: boolean;
@@ -57,6 +57,7 @@ export const WaveDesignerPanel: React.FC<WaveDesignerPanelProps> = ({
     {/* Mode toggle */}
     <div className="grid grid-cols-2 gap-2 mb-2">
       <button
+        type="button"
         onClick={onStartCustomWaves}
         className={`rounded border px-2 py-1.5 text-[11px] inline-flex items-center justify-center gap-1.5 transition-colors ${
           usingCustomWaves
@@ -68,6 +69,7 @@ export const WaveDesignerPanel: React.FC<WaveDesignerPanelProps> = ({
         Custom
       </button>
       <button
+        type="button"
         onClick={onUseTemplateWaves}
         className={`rounded border px-2 py-1.5 text-[11px] inline-flex items-center justify-center gap-1.5 transition-colors ${
           usingCustomWaves
@@ -143,7 +145,7 @@ const TemplateWavesView: React.FC<{
       <div className="max-h-64 overflow-y-auto pr-1 space-y-1.5">
         {templateWaves.map((wave, waveIndex) => (
           <div
-            key={`template-wave-${waveIndex}`}
+            key={editorKey(wave)}
             className="rounded border border-amber-900/60 bg-black/20 p-2"
           >
             <div className="mb-1.5 text-[11px] text-amber-200 inline-flex items-center gap-1.5">
@@ -154,11 +156,11 @@ const TemplateWavesView: React.FC<{
               </span>
             </div>
             <div className="space-y-1">
-              {wave.map((group, groupIndex) => {
+              {wave.map((group) => {
                 const enemyName = ENEMY_DATA[group.type]?.name ?? group.type;
                 return (
                   <div
-                    key={`template-wave-${waveIndex}-group-${groupIndex}`}
+                    key={editorKey(group)}
                     className="grid grid-cols-[minmax(0,1fr)_44px_62px_56px] gap-1 rounded border border-amber-900/50 bg-stone-950/60 px-1.5 py-1 text-[10px]"
                   >
                     <span className="text-amber-100 truncate" title={enemyName}>
@@ -211,7 +213,7 @@ const CustomWavesEditor: React.FC<{
   <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
     {customWaves.map((wave, waveIndex) => (
       <div
-        key={`wave-${waveIndex}`}
+        key={editorKey(wave)}
         className="rounded border border-amber-900/60 bg-black/20 p-2"
       >
         <div className="flex items-center justify-between mb-2">
@@ -221,12 +223,14 @@ const CustomWavesEditor: React.FC<{
           </div>
           <div className="flex items-center gap-1">
             <button
+              type="button"
               onClick={() => onAddWaveGroup(waveIndex)}
               className="rounded border border-amber-700/60 bg-amber-900/25 px-1.5 py-0.5 text-[10px] hover:bg-amber-800/35 transition-colors"
             >
               + Group
             </button>
             <button
+              type="button"
               onClick={() => onRemoveWave(waveIndex)}
               className="rounded border border-red-700/60 bg-red-900/25 px-1.5 py-0.5 text-[10px] hover:bg-red-800/30 transition-colors"
             >
@@ -237,7 +241,7 @@ const CustomWavesEditor: React.FC<{
         <div className="space-y-1.5">
           {wave.map((group, groupIndex) => (
             <div
-              key={`wave-${waveIndex}-group-${groupIndex}`}
+              key={editorKey(group)}
               className="grid grid-cols-[minmax(0,1fr)_64px_74px_56px_24px] gap-1"
             >
               <select
@@ -298,6 +302,7 @@ const CustomWavesEditor: React.FC<{
                 title="delay (ms)"
               />
               <button
+                type="button"
                 onClick={() => onRemoveWaveGroup(waveIndex, groupIndex)}
                 className="rounded border border-red-700/60 bg-red-900/25 text-[10px] hover:bg-red-800/30 transition-colors"
                 title="remove group"
@@ -310,6 +315,7 @@ const CustomWavesEditor: React.FC<{
       </div>
     ))}
     <button
+      type="button"
       onClick={onAddWave}
       className="w-full rounded border border-amber-700/60 bg-amber-900/25 px-2 py-1.5 text-[11px] hover:bg-amber-800/35 transition-colors"
     >

@@ -19,6 +19,7 @@ export const AssetChip: React.FC<AssetChipProps> = ({
   dragPayload,
 }) => (
   <button
+    type="button"
     draggable
     onDragStart={(event) => {
       event.dataTransfer.setData(

@@ -1,17 +1,11 @@
-import {
-  AlertTriangle,
-  ChessRook,
-  Download,
-  MapPin,
-  Sparkles,
-  Trash2,
-} from "lucide-react";
+import { ChessRook, Download, MapPin, Sparkles, Trash2 } from "lucide-react";
 import React from "react";
 
 import type { CustomSpecialTowerConfig } from "../../../customLevels/types";
 import type { SpecialTowerType } from "../../../types";
 import { OBJECTIVE_TYPE_STATS, SPECIAL_TOWER_TYPES } from "../constants";
 import type { CreatorDraftState } from "../types";
+import { editorKey } from "../utils/editorKeys";
 
 interface ObjectivePanelProps {
   draft: CreatorDraftState;
@@ -65,6 +59,7 @@ const ObjectiveRow: React.FC<{
           </div>
         )}
         <button
+          type="button"
           onClick={() => onRemove(index)}
           className="rounded-md border border-red-800/30 bg-red-900/15 p-1 hover:bg-red-800/25 transition-colors text-red-400/70 hover:text-red-300"
           title="Remove objective"
@@ -114,7 +109,7 @@ export const ObjectivePanel: React.FC<ObjectivePanelProps> = ({
       <div className="space-y-1.5 max-h-52 overflow-y-auto pr-0.5">
         {draft.specialTowers.map((entry, index) => (
           <ObjectiveRow
-            key={`${entry.type}-${index}`}
+            key={editorKey(entry)}
             entry={entry}
             index={index}
             onChangeType={onChangeType}

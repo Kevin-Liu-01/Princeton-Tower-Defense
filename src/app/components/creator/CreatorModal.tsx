@@ -22,6 +22,7 @@ import { useCreatorBoard } from "./hooks/useCreatorBoard";
 import { useCreatorCamera } from "./hooks/useCreatorCamera";
 import { useCreatorDraft } from "./hooks/useCreatorDraft";
 import type { CreatorModalProps, ToolMode } from "./types";
+import { keepEditorKey } from "./utils/editorKeys";
 
 export const CreatorModal: React.FC<CreatorModalProps> = ({
   isOpen,
@@ -132,7 +133,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
         if (!current) {
           return prev;
         }
-        next[index] = { ...current, type };
+        next[index] = keepEditorKey(current, { ...current, type });
         return { ...prev, specialTowers: next };
       });
     },
@@ -147,7 +148,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
         if (!current) {
           return prev;
         }
-        next[index] = { ...current, hp };
+        next[index] = keepEditorKey(current, { ...current, hp });
         return { ...prev, specialTowers: next };
       });
     },
@@ -271,6 +272,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
             onDropOnBoard={board.handleDropOnBoard}
             onBoardDragOver={board.handleBoardDragOver}
             onBoardDragLeave={board.handleBoardDragLeave}
+            onSelectTarget={board.setSelection}
             startDragTarget={board.startDragTarget}
           />
 

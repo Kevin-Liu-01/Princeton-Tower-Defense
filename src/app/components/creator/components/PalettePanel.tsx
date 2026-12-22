@@ -260,6 +260,7 @@ export const PalettePanel: React.FC<PalettePanelProps> = ({
           const active = tab === t.key;
           return (
             <button
+              type="button"
               key={t.key}
               onClick={() => handleTabClick(t.key)}
               className={`flex-1 rounded-md px-1 py-1.5 text-[10px] inline-flex items-center justify-center gap-0.5 transition-all font-medium ${
@@ -291,6 +292,7 @@ export const PalettePanel: React.FC<PalettePanelProps> = ({
         </label>
         {showThemeToggle && (
           <button
+            type="button"
             onClick={() => setShowAllThemes(!showAllThemes)}
             className={`rounded-lg border px-2.5 py-1 text-[10px] whitespace-nowrap transition-all font-medium ${
               showAllThemes

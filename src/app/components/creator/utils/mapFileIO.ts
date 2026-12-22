@@ -15,7 +15,7 @@ interface MapFileEnvelope {
 function sanitizeDraftForExport(
   draft: CreatorDraftState
 ): Omit<CreatorDraftState, "id"> {
-  const { id, ...rest } = draft;
+  const { id: _id, ...rest } = draft;
   return rest;
 }
 
@@ -135,7 +135,7 @@ export function exportMapToFile(draft: CreatorDraftState): void {
   anchor.download = `${filename}${FILE_EXTENSION}`;
   document.body.append(anchor);
   anchor.click();
-  document.body.removeChild(anchor);
+  anchor.remove();
   URL.revokeObjectURL(url);
 }
 
@@ -145,54 +145,56 @@ export function importMapFromFile(): Promise<CreatorDraftState> {
     input.type = "file";
     input.accept = ".json,.ptd.json";
 
-    input.addEventListener("change", () => {
+    input.addEventListener("change", async () => {
       const file = input.files?.[0];
       if (!file) {
         reject(new Error("No file selected."));
         return;
       }
 
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(reader.result as string);
+      let text: string;
+      try {
+        text = await file.text();
+      } catch {
+        reject(new Error("Failed to read file."));
+        return;
+      }
+      try {
+        const parsed = JSON.parse(text);
 
-          if (!isPlainObject(parsed)) {
-            reject(new Error("File does not contain valid JSON object."));
-            return;
-          }
+        if (!isPlainObject(parsed)) {
+          reject(new Error("File does not contain valid JSON object."));
+          return;
+        }
 
-          let draftData: unknown;
-          if (parsed.type === FILE_TYPE_MARKER && isPlainObject(parsed.draft)) {
-            draftData = parsed.draft;
-          } else if ("primaryPath" in parsed && "theme" in parsed) {
-            draftData = parsed;
-          } else {
-            reject(
-              new Error(
-                "Unrecognized file format. Expected a Princeton TD map file."
-              )
-            );
-            return;
-          }
-
-          const result = validateImportedDraft(draftData);
-          if (typeof result === "string") {
-            reject(new Error(result));
-            return;
-          }
-
-          resolve(result);
-        } catch (error) {
+        let draftData: unknown;
+        if (parsed.type === FILE_TYPE_MARKER && isPlainObject(parsed.draft)) {
+          draftData = parsed.draft;
+        } else if ("primaryPath" in parsed && "theme" in parsed) {
+          draftData = parsed;
+        } else {
           reject(
             new Error(
-              `Failed to parse file: ${error instanceof Error ? error.message : String(error)}`
+              "Unrecognized file format. Expected a Princeton TD map file."
             )
           );
+          return;
         }
-      };
-      reader.onerror = () => reject(new Error("Failed to read file."));
-      reader.readAsText(file);
+
+        const result = validateImportedDraft(draftData);
+        if (typeof result === "string") {
+          reject(new Error(result));
+          return;
+        }
+
+        resolve(result);
+      } catch (error) {
+        reject(
+          new Error(
+            `Failed to parse file: ${error instanceof Error ? error.message : String(error)}`
+          )
+        );
+      }
     });
 
     input.click();

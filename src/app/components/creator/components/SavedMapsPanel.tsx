@@ -69,6 +69,7 @@ export const SavedMapsPanel: React.FC<SavedMapsPanelProps> = ({
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
+                    type="button"
                     onClick={() => onLoadLevel(level)}
                     className="rounded-md border border-amber-700/30 bg-amber-900/15 px-2 py-1 text-[10px] text-amber-200 hover:bg-amber-800/25 transition-colors inline-flex items-center gap-1"
                   >
@@ -76,6 +77,7 @@ export const SavedMapsPanel: React.FC<SavedMapsPanelProps> = ({
                     Edit
                   </button>
                   <button
+                    type="button"
                     onClick={() => onPlayLevel(level.id)}
                     className="rounded-md border border-emerald-600/30 bg-emerald-900/15 px-2 py-1 text-[10px] text-emerald-200 hover:bg-emerald-800/25 transition-colors inline-flex items-center gap-1"
                   >

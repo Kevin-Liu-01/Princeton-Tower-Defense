@@ -1,19 +1,6 @@
-import {
-  ChessRook,
-  GitBranch,
-  MousePointer2,
-  Route,
-  Sword,
-  User,
-} from "lucide-react";
+import { GitBranch, MousePointer2, Route, User } from "lucide-react";
 
-import {
-  ENEMY_DATA,
-  GRID_HEIGHT,
-  GRID_WIDTH,
-  LEVEL_DATA,
-  MAP_PATHS,
-} from "../../constants";
+import { ENEMY_DATA, LEVEL_DATA, MAP_PATHS } from "../../constants";
 import type { CustomSpecialTowerConfig } from "../../customLevels/types";
 import type {
   DecorationCategory,

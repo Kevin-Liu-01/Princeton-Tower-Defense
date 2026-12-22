@@ -5,31 +5,17 @@ import type {
   CustomLevelDefinition,
   CustomLevelDraftInput,
   CustomLevelUpsertResult,
-  CustomPlacedTowerConfig,
   CustomSpecialTowerConfig,
 } from "../../../customLevels/types";
-import type { WaveGroup } from "../../../types";
-import type {
-  DecorationCategory,
-  HazardType,
-  MapDecoration,
-  MapHazard,
-} from "../../../types";
-import {
-  DEFAULT_PRESET_ID,
-  LANDMARK_OPTIONS,
-  HAZARD_OPTIONS_BY_THEME,
-  ALL_HAZARD_OPTIONS,
-  MAP_PRESET_TEMPLATES,
-  DECORATION_OPTIONS_BY_THEME,
-} from "../constants";
+import type { WaveGroup, MapDecoration, MapHazard } from "../../../types";
+import { DEFAULT_PRESET_ID, MAP_PRESET_TEMPLATES } from "../constants";
 import type {
   CreatorDraftState,
   MapPresetTemplate,
   PresetSection,
   SelectionTarget,
+  GridPoint,
 } from "../types";
-import type { GridPoint } from "../types";
 import {
   cloneDraftState,
   createDefaultPresetWaves,
@@ -38,6 +24,7 @@ import {
   levelToDraft,
   validateDraft,
 } from "../utils/draftUtils";
+import { keepEditorKey } from "../utils/editorKeys";
 import { exportMapToFile, importMapFromFile } from "../utils/mapFileIO";
 import { removeSelection } from "../utils/selectionUtils";
 
@@ -493,7 +480,9 @@ export function useCreatorDraft(
     (waveIndex: number): void => {
       applyDraftUpdate((prev) => {
         const next = prev.customWaves.map((wave, index) =>
-          index === waveIndex ? [...wave, createDefaultWaveGroup()] : wave
+          index === waveIndex
+            ? keepEditorKey(wave, [...wave, createDefaultWaveGroup()])
+            : wave
         );
         return { ...prev, customWaves: next };
       });
@@ -518,8 +507,8 @@ export function useCreatorDraft(
         }
         const nextWaves = [...prev.customWaves];
         const nextWave = [...wave];
-        nextWave[groupIndex] = { ...group, ...patch };
-        nextWaves[waveIndex] = nextWave;
+        nextWave[groupIndex] = keepEditorKey(group, { ...group, ...patch });
+        nextWaves[waveIndex] = keepEditorKey(wave, nextWave);
         return { ...prev, customWaves: nextWaves };
       });
     },
@@ -538,7 +527,7 @@ export function useCreatorDraft(
         if (nextWave.length === 0) {
           nextWaves.splice(waveIndex, 1);
         } else {
-          nextWaves[waveIndex] = nextWave;
+          nextWaves[waveIndex] = keepEditorKey(wave, nextWave);
         }
         return { ...prev, customWaves: nextWaves };
       });

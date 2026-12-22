@@ -12,8 +12,8 @@ import React, { useCallback, useState } from "react";
 
 import type { MapTheme } from "../../../types";
 import { THEME_OPTIONS } from "../constants";
-import type { CreatorDraftState, PresetSection } from "../types";
 import { ALL_PRESET_SECTIONS, PRESET_SECTION_LABELS } from "../types";
+import type { CreatorDraftState, PresetSection } from "../types";
 import { formatAssetName } from "../utils/gridUtils";
 
 interface CreatorHeaderProps {
@@ -158,6 +158,7 @@ export const CreatorHeader: React.FC<CreatorHeaderProps> = ({
 
         <div className="flex items-center gap-1.5 shrink-0">
           <button
+            type="button"
             onClick={() => setExpanded(!expanded)}
             className="p-1.5 rounded-lg border border-amber-700/40 bg-stone-900/50 hover:bg-stone-800/70 transition-colors text-amber-300/80"
             title={expanded ? "Collapse details" : "Expand details"}
@@ -165,6 +166,7 @@ export const CreatorHeader: React.FC<CreatorHeaderProps> = ({
             {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>
           <button
+            type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg border border-amber-700/40 bg-stone-900/50 hover:bg-red-900/40 hover:border-red-700/50 transition-colors text-amber-300/80 hover:text-red-200"
             title="Close Creator"
@@ -252,6 +254,7 @@ export const CreatorHeader: React.FC<CreatorHeaderProps> = ({
               </div>
 
               <button
+                type="button"
                 onClick={handleImportSelected}
                 disabled={importSections.size === 0}
                 className="shrink-0 rounded-md border border-cyan-600/50 bg-cyan-700/30 px-3 py-1 text-[11px] text-cyan-100 hover:bg-cyan-600/40 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"

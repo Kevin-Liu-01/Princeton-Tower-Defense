@@ -1,11 +1,9 @@
 import {
   AlertTriangle,
-  Compass,
   Eraser,
   MapPin,
   Paintbrush,
   Redo2,
-  Sword,
   Undo2,
   ZoomIn,
   ZoomOut,
@@ -21,6 +19,7 @@ import type {
   SelectionTarget,
   ToolMode,
 } from "../types";
+import { editorKey } from "../utils/editorKeys";
 import { formatPointLabel, normalizePathPoint } from "../utils/gridUtils";
 import {
   gridFloatToIso,
@@ -60,6 +59,7 @@ interface CreatorCanvasProps {
   onDropOnBoard: (event: React.DragEvent<SVGSVGElement>) => void;
   onBoardDragOver: (event: React.DragEvent<SVGSVGElement>) => void;
   onBoardDragLeave: () => void;
+  onSelectTarget: (target: SelectionTarget) => void;
   startDragTarget: (target: SelectionTarget, event: React.PointerEvent) => void;
 }
 
@@ -92,6 +92,7 @@ export const CreatorCanvas: React.FC<CreatorCanvasProps> = ({
   onDropOnBoard,
   onBoardDragOver,
   onBoardDragLeave,
+  onSelectTarget,
   startDragTarget,
 }) => {
   const hoverIsErase = tool === "erase";
@@ -123,6 +124,7 @@ export const CreatorCanvas: React.FC<CreatorCanvasProps> = ({
         {/* Undo / Redo / Erase */}
         <div className="flex items-center gap-0.5 rounded-lg border border-amber-800/25 bg-stone-950/50 p-0.5">
           <button
+            type="button"
             onClick={onUndo}
             disabled={undoCount === 0}
             className="inline-flex h-6 w-7 items-center justify-center rounded-md disabled:opacity-30 hover:bg-stone-800/80 transition-colors text-amber-300/80"
@@ -131,6 +133,7 @@ export const CreatorCanvas: React.FC<CreatorCanvasProps> = ({
             <Undo2 size={12} />
           </button>
           <button
+            type="button"
             onClick={onRedo}
             disabled={redoCount === 0}
             className="inline-flex h-6 w-7 items-center justify-center rounded-md disabled:opacity-30 hover:bg-stone-800/80 transition-colors text-amber-300/80"
@@ -140,6 +143,7 @@ export const CreatorCanvas: React.FC<CreatorCanvasProps> = ({
           </button>
           <div className="w-px h-4 bg-amber-800/25" />
           <button
+            type="button"
             onClick={() => onToolSelect("erase")}
             className={`inline-flex h-6 w-7 items-center justify-center rounded-md transition-colors ${
               tool === "erase"
@@ -155,6 +159,7 @@ export const CreatorCanvas: React.FC<CreatorCanvasProps> = ({
         {/* Zoom */}
         <div className="flex items-center gap-0.5 rounded-lg border border-amber-800/25 bg-stone-950/50 p-0.5">
           <button
+            type="button"
             onClick={onZoomOut}
             className="inline-flex h-6 w-7 items-center justify-center rounded-md hover:bg-stone-800/80 transition-colors text-amber-300/80"
             title="Zoom out"
@@ -165,6 +170,7 @@ export const CreatorCanvas: React.FC<CreatorCanvasProps> = ({
             {Math.round(zoom * 100)}%
           </span>
           <button
+            type="button"
             onClick={onZoomIn}
             className="inline-flex h-6 w-7 items-center justify-center rounded-md hover:bg-stone-800/80 transition-colors text-amber-300/80"
             title="Zoom in"
@@ -231,7 +237,7 @@ export const CreatorCanvas: React.FC<CreatorCanvasProps> = ({
               const end = gridFloatToIso(x, GRID_HEIGHT);
               return (
                 <line
-                  key={`iso-v-${x}`}
+                  key={"column-" + start.x}
                   x1={start.x}
                   y1={start.y}
                   x2={end.x}
@@ -246,7 +252,7 @@ export const CreatorCanvas: React.FC<CreatorCanvasProps> = ({
               const end = gridFloatToIso(GRID_WIDTH, y);
               return (
                 <line
-                  key={`iso-h-${y}`}
+                  key={"row-" + start.y}
                   x1={start.x}
                   y1={start.y}
                   x2={end.x}
@@ -346,7 +352,7 @@ export const CreatorCanvas: React.FC<CreatorCanvasProps> = ({
             {/* Primary path markers */}
             {draft.primaryPath.map((point, index) => (
               <IsoMarker
-                key={`p-${index}-${point.x}-${point.y}`}
+                key={editorKey(point)}
                 point={point}
                 label={`A${index + 1}`}
                 fill="rgba(251, 191, 36, 0.98)"
@@ -361,6 +367,7 @@ export const CreatorCanvas: React.FC<CreatorCanvasProps> = ({
                   hoverIsErase &&
                   targetMatches(hoverSelectionTarget, "primary_path", index)
                 }
+                onSelect={() => onSelectTarget({ index, kind: "primary_path" })}
                 onPointerDown={(event) =>
                   startDragTarget({ index, kind: "primary_path" }, event)
                 }
@@ -370,7 +377,7 @@ export const CreatorCanvas: React.FC<CreatorCanvasProps> = ({
             {/* Secondary path markers */}
             {draft.secondaryPath.map((point, index) => (
               <IsoMarker
-                key={`s-${index}-${point.x}-${point.y}`}
+                key={editorKey(point)}
                 point={point}
                 label={`B${index + 1}`}
                 fill="rgba(34, 211, 238, 0.98)"
@@ -384,6 +391,9 @@ export const CreatorCanvas: React.FC<CreatorCanvasProps> = ({
                 danger={
                   hoverIsErase &&
                   targetMatches(hoverSelectionTarget, "secondary_path", index)
+                }
+                onSelect={() =>
+                  onSelectTarget({ index, kind: "secondary_path" })
                 }
                 onPointerDown={(event) =>
                   startDragTarget({ index, kind: "secondary_path" }, event)
@@ -399,7 +409,7 @@ export const CreatorCanvas: React.FC<CreatorCanvasProps> = ({
               );
               return (
                 <IsoMarker
-                  key={`d-${index}-${deco.pos.x}-${deco.pos.y}`}
+                  key={editorKey(deco)}
                   point={deco.pos}
                   label={isLandmark ? "L" : "D"}
                   fill={
@@ -422,6 +432,7 @@ export const CreatorCanvas: React.FC<CreatorCanvasProps> = ({
                     hoverIsErase &&
                     targetMatches(hoverSelectionTarget, "decoration", index)
                   }
+                  onSelect={() => onSelectTarget({ index, kind: "decoration" })}
                   onPointerDown={(event) =>
                     startDragTarget({ index, kind: "decoration" }, event)
                   }
@@ -438,7 +449,7 @@ export const CreatorCanvas: React.FC<CreatorCanvasProps> = ({
               }
               return (
                 <IsoMarker
-                  key={`h-${index}-${point.x}-${point.y}`}
+                  key={editorKey(hazard)}
                   point={point}
                   label="H"
                   fill="rgba(248, 113, 113, 0.96)"
@@ -453,6 +464,7 @@ export const CreatorCanvas: React.FC<CreatorCanvasProps> = ({
                     hoverIsErase &&
                     targetMatches(hoverSelectionTarget, "hazard", index)
                   }
+                  onSelect={() => onSelectTarget({ index, kind: "hazard" })}
                   onPointerDown={(event) =>
                     startDragTarget({ index, kind: "hazard" }, event)
                   }
@@ -473,6 +485,7 @@ export const CreatorCanvas: React.FC<CreatorCanvasProps> = ({
                   hoverIsErase &&
                   targetMatches(hoverSelectionTarget, "hero_spawn")
                 }
+                onSelect={() => onSelectTarget({ kind: "hero_spawn" })}
                 onPointerDown={(event) =>
                   startDragTarget({ kind: "hero_spawn" }, event)
                 }
@@ -482,7 +495,7 @@ export const CreatorCanvas: React.FC<CreatorCanvasProps> = ({
             {/* Special towers (objectives) */}
             {draft.specialTowers.map((st, index) => (
               <IsoMarker
-                key={`obj-${index}-${st.pos.x}-${st.pos.y}`}
+                key={editorKey(st)}
                 point={st.pos}
                 label={`OBJ${draft.specialTowers.length > 1 ? index + 1 : ""}`}
                 fill="rgba(217, 70, 239, 0.98)"
@@ -497,6 +510,9 @@ export const CreatorCanvas: React.FC<CreatorCanvasProps> = ({
                   hoverIsErase &&
                   targetMatches(hoverSelectionTarget, "special_tower", index)
                 }
+                onSelect={() =>
+                  onSelectTarget({ index, kind: "special_tower" })
+                }
                 onPointerDown={(event) =>
                   startDragTarget({ index, kind: "special_tower" }, event)
                 }
@@ -506,7 +522,7 @@ export const CreatorCanvas: React.FC<CreatorCanvasProps> = ({
             {/* Placed towers */}
             {draft.placedTowers.map((t, index) => (
               <IsoMarker
-                key={`tw-${index}-${t.pos.x}-${t.pos.y}`}
+                key={editorKey(t)}
                 point={t.pos}
                 label="T"
                 fill="rgba(59, 130, 246, 0.98)"
@@ -521,6 +537,7 @@ export const CreatorCanvas: React.FC<CreatorCanvasProps> = ({
                   hoverIsErase &&
                   targetMatches(hoverSelectionTarget, "tower", index)
                 }
+                onSelect={() => onSelectTarget({ index, kind: "tower" })}
                 onPointerDown={(event) =>
                   startDragTarget({ index, kind: "tower" }, event)
                 }

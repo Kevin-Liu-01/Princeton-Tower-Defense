@@ -1,7 +1,6 @@
 import type {
   CustomLevelDefinition,
   CustomSpecialTowerConfig,
-  CustomPlacedTowerConfig,
 } from "../../../customLevels/types";
 import type { WaveGroup } from "../../../types";
 import { ENEMY_OPTIONS } from "../constants";

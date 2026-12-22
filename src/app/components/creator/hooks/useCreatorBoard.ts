@@ -7,7 +7,6 @@ import type {
   TowerType,
 } from "../../../types";
 import type {
-  CreatorDraftState,
   GridPoint,
   PaletteDragPayload,
   SelectionTarget,

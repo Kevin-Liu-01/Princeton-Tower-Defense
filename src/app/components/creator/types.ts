@@ -9,9 +9,6 @@ import type {
   GridPoint,
 } from "../../customLevels/types";
 import type {
-  DecorationCategory,
-  EnemyType,
-  HazardType,
   MapDecoration,
   MapHazard,
   MapTheme,

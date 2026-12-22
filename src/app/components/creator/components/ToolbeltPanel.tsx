@@ -4,13 +4,9 @@ import {
   ChessRook,
   Circle,
   Compass,
-  GitBranch,
   Paintbrush,
-  Route,
   Shield,
   Sword,
-  Target,
-  User,
 } from "lucide-react";
 import React from "react";
 
@@ -19,11 +15,8 @@ import {
   TOOL_OPTIONS,
   TOWER_DISPLAY_NAMES,
   TOWER_TYPE_OPTIONS,
-  OBJECTIVE_TYPE_STATS,
 } from "../constants";
 import type { CreatorDraftState, ToolMode, SelectionTarget } from "../types";
-import { formatPointLabel, formatAssetName } from "../utils/gridUtils";
-import { getPointFromSelection } from "../utils/selectionUtils";
 
 interface ToolbeltPanelProps {
   draft: CreatorDraftState;
@@ -48,7 +41,6 @@ const StatusDot: React.FC<{ ok: boolean; count?: number }> = ({
 export const ToolbeltPanel: React.FC<ToolbeltPanelProps> = ({
   draft,
   tool,
-  selection,
   onToolSelect,
   onToggleAllowedTower,
 }) => {
@@ -109,6 +101,7 @@ export const ToolbeltPanel: React.FC<ToolbeltPanelProps> = ({
           const isActive = tool === entry.key;
           return (
             <button
+              type="button"
               key={entry.key}
               onClick={() => onToolSelect(entry.key)}
               className={`rounded-lg border px-2 py-1.5 text-[11px] transition-all inline-flex items-center gap-1.5 font-medium ${
@@ -142,6 +135,7 @@ export const ToolbeltPanel: React.FC<ToolbeltPanelProps> = ({
               draft.allowedTowers.includes(type);
             return (
               <button
+                type="button"
                 key={type}
                 onClick={() => onToggleAllowedTower(type)}
                 className={`rounded-md border px-1.5 py-1 text-[10px] text-left transition-all inline-flex items-center gap-1 ${

@@ -11,6 +11,7 @@ interface IsoMarkerProps {
   selected: boolean;
   highlighted?: boolean;
   danger?: boolean;
+  onSelect: () => void;
   onPointerDown: (event: React.PointerEvent<SVGGElement>) => void;
 }
 
@@ -22,6 +23,7 @@ export const IsoMarker: React.FC<IsoMarkerProps> = ({
   selected,
   highlighted = false,
   danger = false,
+  onSelect,
   onPointerDown,
 }) => {
   const isoPoint = gridToIso(point);
@@ -43,8 +45,6 @@ export const IsoMarker: React.FC<IsoMarkerProps> = ({
       onPointerDown={onPointerDown}
       transform={`translate(${isoPoint.x}, ${isoPoint.y - 7})`}
       className="cursor-grab active:cursor-grabbing"
-      role="button"
-      aria-label={label}
     >
       <circle
         cx={0}
@@ -80,6 +80,25 @@ export const IsoMarker: React.FC<IsoMarkerProps> = ({
       >
         {label}
       </text>
+      <foreignObject
+        x={-markerRadius}
+        y={-markerRadius}
+        width={markerRadius * 2}
+        height={markerRadius * 2}
+      >
+        <button
+          type="button"
+          aria-label={`Select ${label} at ${point.x}, ${point.y}`}
+          aria-pressed={selected}
+          className="block w-full h-full rounded-full cursor-grab active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+          onClick={(event) => {
+            // Pointer selection already happened at the start of the drag.
+            if (event.detail === 0) {
+              onSelect();
+            }
+          }}
+        />
+      </foreignObject>
     </g>
   );
 };
