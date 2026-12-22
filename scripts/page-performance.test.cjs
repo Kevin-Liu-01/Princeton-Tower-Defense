@@ -1,6 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 require("./register-typescript.cjs");
+const { createElement } = require("react");
+const { renderToStaticMarkup } = require("react-dom/server");
+const { useUrlNavigation } = require("../src/app/hooks/useUrlNavigation.ts");
 const {
   prepareLayer,
 } = require("../src/app/components/menus/world-map/rendering/prepareLayer.ts");
@@ -11,6 +14,33 @@ const {
 const {
   createMapPainter,
 } = require("../src/app/components/menus/world-map/mapPainter.ts");
+
+test("a returning map reads the replaced URL once, without reopening the level", (t) => {
+  const original = global.window;
+  const location = { pathname: "/sandbox" };
+  global.window = {
+    location,
+    history: {
+      replaceState(_data, _title, path) {
+        location.pathname = path;
+      },
+    },
+  };
+  t.after(() => {
+    global.window = original;
+  });
+  let navigation;
+  function MapProbe() {
+    navigation = useUrlNavigation();
+    return null;
+  }
+  renderToStaticMarkup(createElement(MapProbe));
+  assert.equal(navigation.getInitialNavigation().level, "sandbox");
+  renderToStaticMarkup(createElement(MapProbe));
+  navigation.resetUrl();
+  assert.equal(navigation.getInitialNavigation().level, null);
+  assert.equal(navigation.getInitialNavigation(), null);
+});
 
 test("map layers reuse dimensions and reset drawing state on every redraw", () => {
   let writes = 0,

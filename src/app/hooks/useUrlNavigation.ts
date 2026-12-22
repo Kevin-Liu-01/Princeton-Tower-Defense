@@ -1,7 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
 
 import type { CodexTabId } from "../components/menus/CodexModal";
 import { parseRoute, routeToPath } from "../constants/routes";
@@ -52,21 +51,16 @@ function pathToSlug(pathname: string): string[] | undefined {
 }
 
 export function useUrlNavigation() {
-  const pathname = usePathname();
   const hasAppliedRef = useRef(false);
-
-  const initialNav = useRef<() => InitialNavigation>(() => {
-    const slug = pathToSlug(pathname);
-    const route = parseRoute(slug);
-    return routeToInitialNav(route ?? { type: "home" });
-  });
 
   const getInitialNavigation = useCallback((): InitialNavigation | null => {
     if (hasAppliedRef.current) {
       return null;
     }
     hasAppliedRef.current = true;
-    return initialNav.current();
+    // A scene can remount before Next observes our synchronous replaceState.
+    const route = parseRoute(pathToSlug(window.location.pathname));
+    return routeToInitialNav(route ?? { type: "home" });
   }, []);
 
   const updateUrl = useCallback((target: RouteTarget) => {
@@ -80,14 +74,6 @@ export function useUrlNavigation() {
     if (window.location.pathname !== "/") {
       window.history.replaceState(null, "", "/");
     }
-  }, []);
-
-  useEffect(() => {
-    const handlePopState = () => {
-      // nothing needed for now
-    };
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
   return { getInitialNavigation, resetUrl, updateUrl };
