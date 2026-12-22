@@ -699,7 +699,7 @@ export function LoadingScreen({
 
   return (
     <OrnateFrame
-      className="fixed inset-0 h-screen z-[9999]"
+      className="fixed inset-0 h-dvh z-[9999]"
       cornerSize={52}
       cornerVariant="standard"
       borderVariant="standard"
@@ -717,54 +717,55 @@ export function LoadingScreen({
 
         <EmberField theme={theme} />
 
-        {onBack && (
-          <button
-            onClick={onBack}
-            className="absolute top-5 left-5 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all duration-200 hover:scale-105 active:scale-95 group cursor-pointer"
-            style={{
-              background: `linear-gradient(135deg, rgba(${theme.bgRgb},0.85) 0%, rgba(${theme.bgRgb},0.7) 100%)`,
-              border: `1px solid rgba(${theme.accentDarkRgb},0.3)`,
-              boxShadow: `0 2px 8px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04)`,
-            }}
-          >
-            <ChevronLeft
-              size={16}
-              style={{ color: `rgba(${theme.accentRgb},0.7)` }}
-              className="transition-transform duration-200 group-hover:-translate-x-0.5"
-            />
-            <span
-              className="text-[11px] font-semibold uppercase tracking-widest"
-              style={{ color: `rgba(${theme.accentRgb},0.6)` }}
+        <div className="battle-loading-details w-full flex flex-col items-center">
+          {onBack && (
+            <button
+              onClick={onBack}
+              className="absolute top-5 left-5 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all duration-200 hover:scale-105 active:scale-95 group cursor-pointer"
+              style={{
+                background: `linear-gradient(135deg, rgba(${theme.bgRgb},0.85) 0%, rgba(${theme.bgRgb},0.7) 100%)`,
+                border: `1px solid rgba(${theme.accentDarkRgb},0.3)`,
+                boxShadow: `0 2px 8px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04)`,
+              }}
             >
-              Back
-            </span>
-          </button>
-        )}
+              <ChevronLeft
+                size={16}
+                style={{ color: `rgba(${theme.accentRgb},0.7)` }}
+                className="transition-transform duration-200 group-hover:-translate-x-0.5"
+              />
+              <span
+                className="text-[11px] font-semibold uppercase tracking-widest"
+                style={{ color: `rgba(${theme.accentRgb},0.6)` }}
+              >
+                Back
+              </span>
+            </button>
+          )}
 
-        {levelMeta ? (
-          <BattleLevelContent
-            meta={levelMeta}
-            title={title}
-            isComplete={isComplete}
-            theme={theme}
-          />
-        ) : (
-          <BattleFallbackContent
-            title={title}
-            subtitle={subtitle}
-            theme={theme}
-            isComplete={isComplete}
-          />
-        )}
+          {levelMeta ? (
+            <BattleLevelContent
+              meta={levelMeta}
+              title={title}
+              isComplete={isComplete}
+              theme={theme}
+            />
+          ) : (
+            <BattleFallbackContent
+              title={title}
+              subtitle={subtitle}
+              theme={theme}
+              isComplete={isComplete}
+            />
+          )}
 
-        <div className="absolute bottom-0 left-0 right-0 z-10 scene-enter scene-progress">
-          <ProgressBar
-            progress={progress}
-            isComplete={isComplete}
-            theme={theme}
-          />
+          <div className="absolute bottom-0 left-0 right-0 z-10 scene-enter scene-progress">
+            <ProgressBar
+              progress={progress}
+              isComplete={isComplete}
+              theme={theme}
+            />
+          </div>
         </div>
-
         {/* CSS animations */}
         <style jsx>{`
           @keyframes loadingShimmer {
@@ -1176,13 +1177,19 @@ function BattleBackground({ theme }: { theme: LoadingTheme }) {
  */
 export function SceneTransitionOverlay({
   visible,
-  fadeDurationMs = 500,
+  onCovered,
+  fadeDurationMs = 350,
 }: {
   visible: boolean;
+  onCovered?: () => void;
   fadeDurationMs?: number;
 }) {
   return (
-    <LoadingOverlay visible={visible} fadeDurationMs={fadeDurationMs}>
+    <LoadingOverlay
+      onCovered={onCovered}
+      visible={visible}
+      fadeDurationMs={fadeDurationMs}
+    >
       <div
         className="absolute inset-0"
         style={{

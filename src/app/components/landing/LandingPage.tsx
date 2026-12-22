@@ -4,7 +4,7 @@ import React, {
   useRef,
   useState,
   useCallback,
-  useEffect,
+  useLayoutEffect,
   useMemo,
 } from "react";
 
@@ -32,27 +32,47 @@ const HeroCinematic = dynamic(() =>
 
 const T = LANDING_THEME;
 
+// The static gate can be interactive seconds before the client bundle arrives.
+// Keep the pending action on the script node, not in a save or the URL.
+const captureEarlyPlay = `(() => {
+  const node = document.currentScript;
+  const capture = (event) => {
+    if (event.type === "click"
+      ? event.target.closest("[data-enter-realm]")
+      : event.key === "Enter" && event.target === document.body) {
+      node.pendingPlay = true;
+    }
+  };
+  window.addEventListener("keydown", capture);
+  window.addEventListener("click", capture);
+  node.release = () => {
+    window.removeEventListener("keydown", capture);
+    window.removeEventListener("click", capture);
+  };
+})();`;
+
 interface LandingPageProps {
-  onReady: () => void;
   onExit: () => void;
   exiting: boolean;
-  onPlay: () => void;
   onPlayIntent?: () => void;
 }
 
 export function LandingPage({
-  onReady,
   onExit,
   exiting,
-  onPlay,
   onPlayIntent,
 }: LandingPageProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const earlyInput = useRef<
+    HTMLScriptElement & {
+      release?: () => void;
+      pendingPlay?: boolean;
+    }
+  >(null);
   const [showCredits, setShowCredits] = useState(false);
 
   const landingImages = useMemo(() => getLandingImageUrls(), []);
   useImagePreloader(landingImages);
-  useEffect(onReady, [onReady]);
 
   const handlePlay = useCallback(() => {
     if (exiting) {
@@ -62,48 +82,33 @@ export function LandingPage({
     onExit();
   }, [exiting, onExit, onPlayIntent]);
 
-  useEffect(() => {
-    if (!exiting) {
-      return;
-    }
-    // A cancelled transition (including a backgrounded tab) must not strand Play.
-    const timer = setTimeout(onPlay, 350);
-    return () => clearTimeout(timer);
-  }, [exiting, onPlay]);
-
   const handleOpenCredits = useCallback(() => setShowCredits(true), []);
   const handleCloseCredits = useCallback(() => setShowCredits(false), []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const input = earlyInput.current;
+    input?.release?.();
+    if (input?.pendingPlay) {
+      input.pendingPlay = false;
+      handlePlay();
+    }
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Enter" && !exiting && !showCredits) {
+      if (e.key === "Enter" && e.target === document.body && !showCredits) {
         handlePlay();
       }
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [exiting, showCredits, handlePlay]);
+  }, [showCredits, handlePlay]);
 
   return (
     <div
       ref={scrollRef}
-      onTransitionEnd={(event) => {
-        if (
-          exiting &&
-          event.target === event.currentTarget &&
-          event.propertyName === "opacity"
-        ) {
-          onPlay();
-        }
-      }}
+      inert={exiting}
       className="fixed inset-0 z-[9999] overflow-y-auto overflow-x-hidden no-scrollbar"
-      style={{
-        background: T.bg,
-        opacity: exiting ? 0 : 1,
-        transform: exiting ? "scale(1.02)" : "none",
-        transition: "opacity 0.2s ease-out, transform 0.2s ease-out",
-      }}
+      style={{ background: T.bg }}
     >
+      <script ref={earlyInput}>{captureEarlyPlay}</script>
       <HeroSection
         onPlay={handlePlay}
         onPlayIntent={onPlayIntent}

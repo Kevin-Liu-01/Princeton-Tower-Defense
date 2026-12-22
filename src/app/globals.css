@@ -126,6 +126,34 @@ canvas {
   animation: none;
 }
 
+.scene-overlay {
+  transition: opacity 180ms ease-in-out;
+}
+.scene-overlay[inert] {
+  opacity: 0;
+  pointer-events: none;
+}
+@starting-style {
+  .scene-overlay[data-cover] {
+    opacity: 0;
+  }
+}
+
+/* Short handoffs only need the curtain. Never start a title during exit. */
+@keyframes reveal-status {
+  from {
+    opacity: 0;
+  }
+}
+.opening-screen > *,
+.battle-loading-details {
+  animation: reveal-status 180ms ease-out 320ms backwards;
+}
+.scene-overlay[inert] .opening-screen > *,
+.scene-overlay[inert] .battle-loading-details {
+  animation-play-state: paused;
+}
+
 .opening-screen {
   position: fixed;
   inset: 0;
@@ -206,6 +234,10 @@ canvas {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .opening-screen > *,
+  .battle-loading-details {
+    animation-duration: 1ms;
+  }
   .opening-track::after {
     animation: none;
   }

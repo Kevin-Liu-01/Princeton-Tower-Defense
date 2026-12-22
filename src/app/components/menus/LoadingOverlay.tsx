@@ -1,26 +1,41 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
- * Overlays children (typically a LoadingScreen) on top of content.
- * When `visible` transitions to false, fades out over `fadeDurationMs`
- * then unmounts entirely so it no longer blocks interaction.
+ * Swap scenes at full opacity, then release the curtain when the next
+ * scene is ready. Direct links have no outgoing scene to cover.
  */
 export function LoadingOverlay({
   visible,
+  onCovered,
   children,
   fadeDurationMs = 600,
 }: {
   visible: boolean;
+  onCovered?: () => void;
   children: React.ReactNode;
   fadeDurationMs?: number;
 }) {
   const [mounted, setMounted] = useState(visible);
+  const covered = useRef(false);
+  const callback = useRef(onCovered);
+  callback.current = onCovered;
+
+  function finishEntry() {
+    if (!covered.current) {
+      covered.current = true;
+      callback.current?.();
+    }
+  }
 
   useEffect(() => {
     if (visible) {
       setMounted(true);
+      // A backgrounded tab or a reversed transition may miss transitionend.
+      const fallback = setTimeout(finishEntry, 300);
+      return () => clearTimeout(fallback);
     } else if (mounted) {
+      covered.current = false;
       // A cached scene may hide before the browser commits its first paint.
       const fallback = setTimeout(
         () => setMounted(false),
@@ -36,20 +51,23 @@ export function LoadingOverlay({
 
   return (
     <div
-      className="fixed inset-0 z-[9999] scene-overlay"
+      className="fixed inset-0 z-[10002] scene-overlay"
+      inert={!visible}
+      data-cover={onCovered ? "" : undefined}
       onTransitionEnd={(event) => {
         if (
-          !visible &&
           event.target === event.currentTarget &&
           event.propertyName === "opacity"
         ) {
-          setMounted(false);
+          if (visible) {
+            finishEntry();
+          } else {
+            setMounted(false);
+          }
         }
       }}
       style={{
-        opacity: visible ? 1 : 0,
-        pointerEvents: visible ? "auto" : "none",
-        transition: `opacity ${fadeDurationMs}ms ease-out`,
+        transitionDuration: visible ? "180ms" : `${fadeDurationMs}ms`,
       }}
     >
       {children}

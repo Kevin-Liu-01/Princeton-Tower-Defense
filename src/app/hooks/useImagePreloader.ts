@@ -105,43 +105,30 @@ export function useBattleLoadingGate(
   onReady: () => void
 ) {
   const [active, setActive] = useState(false);
+  const [covered, setCovered] = useState(false);
+  const [assetsReady, setAssetsReady] = useState(false);
   const [counts, setCounts] = useState({ loaded: 0, total: 0 });
-  const readyCallbackRef = useRef(onReady);
-  readyCallbackRef.current = onReady;
   const sessionRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const frameRef = useRef(0);
   const clearPending = useCallback(() => {
     sessionRef.current++;
     if (timerRef.current !== null) {
       clearTimeout(timerRef.current);
     }
-    cancelAnimationFrame(frameRef.current);
   }, []);
   useEffect(() => clearPending, [clearPending]);
 
   const trigger = useCallback(() => {
     clearPending();
     const session = sessionRef.current;
+    setCovered(false);
+    setAssetsReady(false);
     setActive(true);
-    setCounts({ loaded: 0, total: 0 });
-    let handedOff = false;
     const finish = () => {
-      if (sessionRef.current !== session || handedOff) {
-        return;
+      if (sessionRef.current === session) {
+        clearPending();
+        setAssetsReady(true);
       }
-      handedOff = true;
-      if (timerRef.current !== null) {
-        clearTimeout(timerRef.current);
-      }
-      readyCallbackRef.current();
-      frameRef.current = requestAnimationFrame(() => {
-        frameRef.current = requestAnimationFrame(() => {
-          if (sessionRef.current === session) {
-            setActive(false);
-          }
-        });
-      });
     };
     timerRef.current = setTimeout(finish, maxWaitMs);
     void preloadImagesWithProgress(getUrls(), (loaded, total) => {
@@ -151,6 +138,17 @@ export function useBattleLoadingGate(
     }).then(finish);
   }, [clearPending, getUrls, maxWaitMs]);
 
+  useEffect(() => {
+    if (!active || !covered || !assetsReady) {
+      return;
+    }
+    onReady();
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setActive(false));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [active, covered, assetsReady, onReady]);
+
   const cancel = useCallback(() => {
     clearPending();
     setActive(false);
@@ -158,6 +156,7 @@ export function useBattleLoadingGate(
   return {
     active,
     cancel,
+    onCovered: () => setCovered(true),
     ...counts,
     progress: counts.total ? counts.loaded / counts.total : 0,
     trigger,

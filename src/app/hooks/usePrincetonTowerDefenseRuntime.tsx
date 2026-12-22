@@ -220,51 +220,33 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
     () => getBattleAssets(selectedMap),
     [selectedMap]
   );
-  const [sceneTransitioning, setSceneTransitioning] = useState(false);
+  const [returnToMap, setReturnToMap] = useState<
+    "menu" | "setup" | "brief" | "painting" | null
+  >(null);
+  const handleMapReady = useCallback(() => {
+    setReturnToMap(null);
+    onReady();
+  }, [onReady]);
   const battleLoading = useBattleLoadingGate(
     getBattleUrlsForMap,
     1400,
     useCallback(() => {
+      setShowFreeplayDisclaimer(false);
       setGameState("playing");
     }, [setGameState])
   );
 
-  useEffect(() => {
-    if (sceneTransitioning) {
-      const t = setTimeout(() => setSceneTransitioning(false), 400);
-      return () => clearTimeout(t);
-    }
-  }, [sceneTransitioning]);
-
   const startBattle = battleLoading.trigger;
   const cancelBattle = battleLoading.cancel;
 
-  const freeplayDismissedRef = useRef(false);
-
   const handleFreeplayRequest = useCallback(
     (levelId: string, isUnlocked: boolean) => {
-      if (freeplayDismissedRef.current) {
-        freeplayDismissedRef.current = false;
-        return;
-      }
       setSelectedMap(levelId);
       setIsFreeplay(!isUnlocked);
       setShowFreeplayDisclaimer(true);
     },
     []
   );
-
-  const freeplayStartRef = useRef<() => void>(() => {});
-
-  const handleFreeplayCancel = useCallback(() => {
-    freeplayDismissedRef.current = true;
-    setIsFreeplay(false);
-    setShowFreeplayDisclaimer(false);
-    setSelectedMap("poe");
-    if (typeof window !== "undefined" && window.location.pathname !== "/") {
-      window.history.replaceState(null, "", "/");
-    }
-  }, []);
 
   // Persistent progress (saved to localStorage)
   const {
@@ -2122,24 +2104,24 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
     [battleResetDeps, selectedMap]
   );
 
-  const resetGameWithTransition = useCallback(() => {
-    setSceneTransitioning(true);
+  const resetGameWithTransition = useCallback(() => setReturnToMap("menu"), []);
+  const quitLevel = useCallback(() => setReturnToMap("setup"), []);
+  const revealMap = () => {
+    if (returnToMap === "brief") {
+      setShowFreeplayDisclaimer(false);
+      setSelectedMap("poe");
+    } else {
+      resetGame();
+      if (returnToMap === "setup") {
+        setGameState("setup");
+      }
+    }
+    setReturnToMap("painting");
     setIsFreeplay(false);
-    resetGame();
-    if (typeof window !== "undefined" && window.location.pathname !== "/") {
+    if (window.location.pathname !== "/") {
       window.history.replaceState(null, "", "/");
     }
-  }, [resetGame]);
-
-  const quitLevel = useCallback(() => {
-    setSceneTransitioning(true);
-    setIsFreeplay(false);
-    resetGame();
-    setGameState("setup");
-    if (typeof window !== "undefined" && window.location.pathname !== "/") {
-      window.history.replaceState(null, "", "/");
-    }
-  }, [resetGame]);
+  };
 
   const { devConfigMenu, handleDevModeChange } = useDevMenuSetup({
     addPawPoints,
@@ -2185,8 +2167,7 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
     [selectedHero, selectedSpells, setSelectedHero, setSelectedSpells]
   );
 
-  freeplayStartRef.current = () => {
-    setShowFreeplayDisclaimer(false);
+  const startFreeplay = () => {
     if (!selectedHero || selectedSpells.length < 3) {
       startWithRandomLoadout();
     } else {
@@ -2217,37 +2198,49 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
     [startBattle, setGameState]
   );
 
-  // ── Phase 1: Blocking loading screen (gameState is still "menu"/"setup") ──
-  // Visible until minDisplayMs elapses, then onReady sets gameState("playing").
-  if (battleLoading.active && gameState !== "playing") {
-    const levelData = LEVEL_DATA[selectedMap];
-    const battleTheme = resolveLoadingTheme(
-      levelData?.theme,
-      levelData?.levelKind
-    );
-    return (
-      <LoadingScreen
-        progress={battleLoading.progress}
-        levelId={selectedMap}
-        levelName={levelData?.name}
-        theme={battleTheme}
-        onBack={cancelBattle}
+  // Keep these siblings in the same slots so a handoff never restarts a loader.
+  const selectedLevelData = LEVEL_DATA[selectedMap];
+  const transitions = (
+    <>
+      <SceneTransitionOverlay
+        visible={returnToMap !== null}
+        onCovered={
+          returnToMap && returnToMap !== "painting" ? revealMap : undefined
+        }
       />
-    );
-  }
+      <LoadingOverlay
+        visible={battleLoading.active}
+        fadeDurationMs={350}
+        onCovered={battleLoading.onCovered}
+      >
+        <LoadingScreen
+          progress={battleLoading.progress}
+          levelId={selectedMap}
+          levelName={selectedLevelData?.name}
+          theme={resolveLoadingTheme(
+            selectedLevelData?.theme,
+            selectedLevelData?.levelKind
+          )}
+          onBack={gameState === "playing" ? undefined : cancelBattle}
+        />
+      </LoadingOverlay>
+    </>
+  );
 
-  // ── Phase 1b: Level landing page (accessed level via direct URL) ──
   if (
     showFreeplayDisclaimer &&
     (gameState === "menu" || gameState === "setup")
   ) {
     return (
-      <FreeplayDisclaimer
-        levelId={selectedMap}
-        isFreeplay={isFreeplay}
-        onStart={() => freeplayStartRef.current()}
-        onBack={handleFreeplayCancel}
-      />
+      <>
+        {transitions}
+        <FreeplayDisclaimer
+          levelId={selectedMap}
+          isFreeplay={isFreeplay}
+          onStart={startFreeplay}
+          onBack={() => setReturnToMap("brief")}
+        />
+      </>
     );
   }
 
@@ -2255,8 +2248,9 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
   if (gameState === "menu" || gameState === "setup") {
     return (
       <>
+        {transitions}
         <WorldMap
-          onReady={onReady}
+          onReady={handleMapReady}
           setGameState={setGameStateWithLoading}
           setSelectedMap={setSelectedMap}
           selectedHero={selectedHero}
@@ -2284,19 +2278,18 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
           onFreeplayRequest={handleFreeplayRequest}
         />
         {devConfigMenu}
-        <SceneTransitionOverlay visible={sceneTransitioning} />
       </>
     );
   }
   // Main game view (battle overlay stays on top without leaving this view)
   const { width, height, dpr } = getCanvasDimensions();
-  const selectedLevelData = LEVEL_DATA[selectedMap];
   const { fadeOverlayBackground, levelAllowedTowers } =
     computeBattleTheme(selectedMap);
   const currentLevelStats = levelStats?.[selectedMap] || {};
 
   return (
     <>
+      {transitions}
       <BattleUI
         canvasRef={canvasRef}
         bgCanvasRef={bgCanvasRef}
@@ -2433,17 +2426,6 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
         handleTutorialHeroChange={handleTutorialHeroChange}
         handleTutorialSpellToggle={handleTutorialSpellToggle}
       />
-      <LoadingOverlay visible={battleLoading.active} fadeDurationMs={350}>
-        <LoadingScreen
-          progress={battleLoading.progress}
-          levelId={selectedMap}
-          levelName={selectedLevelData?.name}
-          theme={resolveLoadingTheme(
-            selectedLevelData?.theme,
-            selectedLevelData?.levelKind
-          )}
-        />
-      </LoadingOverlay>
     </>
   );
 }
