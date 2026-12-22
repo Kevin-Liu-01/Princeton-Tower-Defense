@@ -1,6 +1,12 @@
 import type { MutableRefObject } from "react";
 
 import {
+  Iso,
+  brass,
+  steel,
+  iron,
+} from "../../../../rendering/towers/isometricSolids";
+import {
   drawRegionIcon,
   drawChallengeSigil,
 } from "../../../../sprites/regionIconDrawing";
@@ -786,9 +792,9 @@ export function drawLevelNodes({
         outerRing.addColorStop(0.5, nodePalette.ringMid);
         outerRing.addColorStop(1, nodePalette.ringDark);
       } else {
-        outerRing.addColorStop(0, "#4A4A4A");
-        outerRing.addColorStop(0.5, "#3A3A3A");
-        outerRing.addColorStop(1, "#2A2A2A");
+        outerRing.addColorStop(0, "#a8885c");
+        outerRing.addColorStop(0.5, "#554439");
+        outerRing.addColorStop(1, "#2a1b1a");
       }
       ctx.beginPath();
       ctx.arc(x, y, size, 0, Math.PI * 2);
@@ -822,7 +828,7 @@ export function drawLevelNodes({
           ? nodePalette.border
           : isUnlocked
             ? nodePalette.border
-            : "#505050";
+            : "#79583a";
       ctx.lineWidth = isSelected ? 3.5 : 2.5;
       ctx.beginPath();
       ctx.arc(x, y, size, 0, Math.PI * 2);
@@ -1401,56 +1407,64 @@ export function drawLevelNodes({
         // Lock icon (detailed padlock)
         ctx.save();
         ctx.translate(x, y);
-        // Lock body shadow
-        ctx.fillStyle = "rgba(0,0,0,0.2)";
+        const seal = new Iso(ctx);
+        const r = size - 3;
+        for (let i = 0; i < 8; i++) {
+          const angle = (i * Math.PI) / 4;
+          seal.oval(
+            r * Math.cos(angle),
+            r * Math.sin(angle),
+            1.15,
+            1.15,
+            brass[3],
+            brass[0],
+            0.6
+          );
+        }
+        ctx.scale(size / 23, size / 23);
         ctx.beginPath();
-        ctx.roundRect(-6, 0.5, 12, 10, 2);
-        ctx.fill();
-        // Lock body
-        const lockGrad = ctx.createLinearGradient(-6, 0, 6, 0);
-        lockGrad.addColorStop(0, "#5A5858");
-        lockGrad.addColorStop(0.4, "#787878");
-        lockGrad.addColorStop(0.6, "#686868");
-        lockGrad.addColorStop(1, "#4A4848");
-        ctx.fillStyle = lockGrad;
-        ctx.beginPath();
-        ctx.roundRect(-6, -1, 12, 10, 2);
-        ctx.fill();
-        // Lock body border
-        ctx.strokeStyle = "#888888";
-        ctx.lineWidth = 0.8;
-        ctx.beginPath();
-        ctx.roundRect(-6, -1, 12, 10, 2);
-        ctx.stroke();
-        // Lock body highlight
-        ctx.fillStyle = "rgba(255,255,255,0.1)";
-        ctx.beginPath();
-        ctx.roundRect(-5, -0.5, 10, 3, [2, 2, 0, 0]);
-        ctx.fill();
-        // Shackle
-        ctx.strokeStyle = "#808080";
+        ctx.arc(0, -3, 5, Math.PI, 0);
+        ctx.strokeStyle = steel[3];
         ctx.lineWidth = 3;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.arc(0, -2, 5, Math.PI, 0);
         ctx.stroke();
-        // Shackle highlight
-        ctx.strokeStyle = "#A0A0A0";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(0, -2, 4, Math.PI + 0.3, -0.3);
-        ctx.stroke();
-        // Keyhole
-        ctx.fillStyle = "#2A2828";
-        ctx.beginPath();
-        ctx.arc(0, 3, 2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillRect(-1, 3.5, 2, 3);
-        // Keyhole highlight
-        ctx.fillStyle = "#404040";
-        ctx.beginPath();
-        ctx.arc(0, 2.5, 1, 0, Math.PI * 2);
-        ctx.fill();
+        seal.poly(
+          [
+            [-8, -3],
+            [8, -3],
+            [7, 6],
+            [0, 11],
+            [-7, 6],
+          ],
+          steel[1],
+          brass[2],
+          1.4
+        );
+        seal.poly(
+          [
+            [-7, -2],
+            [0, -2],
+            [0, 9],
+            [-6, 5],
+          ],
+          steel[2]
+        );
+        seal.line(
+          [
+            [-7, -2],
+            [7, -2],
+          ],
+          brass[4],
+          1.3
+        );
+        seal.oval(0, 2, 2, 2, iron[0]);
+        seal.line(
+          [
+            [0, 3],
+            [0, 6],
+          ],
+          iron[0],
+          2.2
+        );
         ctx.restore();
       }
     });

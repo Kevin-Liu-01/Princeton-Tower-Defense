@@ -89,13 +89,22 @@ function drawStoneRows(
   alpha: number = 0.15
 ): void {
   ctx.strokeStyle = `rgba(0,0,0,${alpha})`;
-  ctx.lineWidth = 0.4;
+  ctx.lineWidth = 0.65;
   for (let r = 1; r < rows; r++) {
     const ry = baseY - height * (r / rows);
     ctx.beginPath();
     ctx.moveTo(ox - isoW, ry + isoD);
     ctx.lineTo(ox, ry + isoD * 2);
     ctx.lineTo(ox + isoW, ry + isoD);
+    for (let j = r % 2 === 0 ? 1 : 0.5; j < 4; j++) {
+      for (const side of [-1, 1]) {
+        const u = j / 4,
+          px = ox + side * u * isoW,
+          py = ry + (2 - u) * isoD;
+        ctx.moveTo(px, py);
+        ctx.lineTo(px, py + height / rows);
+      }
+    }
     ctx.stroke();
   }
 }

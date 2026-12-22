@@ -348,20 +348,37 @@ export function drawConicalRoof(
   ctx.lineTo(cx, baseY + ry);
   ctx.stroke();
 
-  // Horizontal ring texture lines
-  ctx.strokeStyle = "rgba(0,0,0,0.06)";
-  ctx.lineWidth = 0.3 * s;
-  for (let i = 1; i <= 3; i++) {
-    const t = i / 4;
-    const ringY = baseY + ry * (1 - t) - h * t;
-    const ringR = r * (1 - t);
-    const ringRy = ringR * ISO_Y_RATIO;
+  // Concentric slate courses share the cone's apex and stop at the silhouette.
+  for (let i = 1; i <= 5; i++) {
+    const t = i / 5,
+      ringR = r * t,
+      ringY = tipY + h * t;
     ctx.beginPath();
-    ctx.ellipse(cx, ringY, ringR, ringRy, 0, 0, Math.PI);
+    ctx.ellipse(cx, ringY, ringR, ringR * ISO_Y_RATIO, 0, 0, Math.PI);
+    ctx.strokeStyle = i === 5 ? "#ffdc8a" : "#21152575";
+    ctx.lineWidth = (i === 5 ? 0.95 : 0.58) * s;
     ctx.stroke();
+    if (i < 5) {
+      ctx.beginPath();
+      ctx.ellipse(
+        cx,
+        ringY - 0.48 * s,
+        ringR,
+        ringR * ISO_Y_RATIO,
+        0,
+        Math.PI * 0.48,
+        Math.PI
+      );
+      ctx.strokeStyle = "#fff4cb66";
+      ctx.lineWidth = 0.45 * s;
+      ctx.stroke();
+    }
   }
+  ctx.fillStyle = "#ffda87";
+  ctx.beginPath();
+  ctx.arc(cx, tipY, 0.93 * s, 0, Math.PI * 2);
+  ctx.fill();
 }
-
 // ─── Circular battlements ───────────────────────────────────────────────
 // Small cylindrical merlons placed on an isometric circle, drawn
 // back-to-front so front merlons overlap rear ones.
@@ -984,7 +1001,12 @@ export function drawWindowOnFace(
   );
   ctx.fill();
 
-  ctx.fillStyle = glassColor;
+  const glass = ctx.createLinearGradient(x0, y0 - wH, x1, y1);
+  glass.addColorStop(0, "#181930");
+  glass.addColorStop(0.47, glassColor);
+  const lit = Math.sin(u * 83 + v * 47 + dir * 6) > 0.05;
+  glass.addColorStop(1, lit ? "#ffc568" : "#7287a4");
+  ctx.fillStyle = glass;
   ctx.beginPath();
   drawIsoFaceQuad(ctx, bx, by, W, D, H, u, v, wu, wv, face);
   ctx.fill();
@@ -1018,6 +1040,12 @@ export function drawWindowOnFace(
     ctx.stroke();
   }
 
+  ctx.strokeStyle = "#e3c892";
+  ctx.lineWidth = 0.45 * s;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0 - wH * 0.65);
+  ctx.lineTo(x1, y1 - wH * 0.65);
+  ctx.stroke();
   const midX = (x0 + x1) / 2;
   const midY = (y0 + y1) / 2;
   ctx.strokeStyle = frameColor;
@@ -1086,8 +1114,17 @@ export function drawBuildingSection(
     pal.wallLeft,
     pal.wallRight
   );
-  drawMortarLines(ctx, bx, by, Ws, Hs, 4, "rgba(0,0,0,0.05)", s);
 
+  drawMortarLines(
+    ctx,
+    bx,
+    by,
+    Ws,
+    Hs,
+    Math.max(2, Math.round(H / 5)),
+    "#271b322f",
+    s
+  );
   // Quoin pilasters
   ctx.fillStyle = pal.trim;
   ctx.globalAlpha = 0.35;

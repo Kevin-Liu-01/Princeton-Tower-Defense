@@ -1,3 +1,4 @@
+import { drawPine as treeModel } from "../../../../rendering/decorations/woodland";
 import { drawOrganicBlobAt } from "../../../../rendering/helpers";
 import type { WorldMapDrawContext } from "./drawContext";
 
@@ -467,187 +468,17 @@ export function drawFrostedPine(
   yPct: number,
   scale: number
 ) {
-  const { ctx } = dc;
   const y = dc.getY(yPct);
-  // Shadow
-  ctx.fillStyle = "rgba(30, 50, 70, 0.2)";
-  ctx.beginPath();
-  ctx.ellipse(
-    x + 5 * scale,
-    y + 5 * scale,
-    14 * scale,
-    5 * scale,
-    0.2,
-    0,
-    Math.PI * 2
-  );
-  ctx.fill();
-
-  // Snow pile at base drawn first so it sits behind the trunk and branches
-  const snowGrad = ctx.createRadialGradient(
+  treeModel(
+    dc.ctx,
     x,
-    y + 2 * scale,
-    0,
-    x,
-    y + 2 * scale,
-    12 * scale
-  );
-  snowGrad.addColorStop(0, "#f4f8ff");
-  snowGrad.addColorStop(0.7, "#e0ecf8");
-  snowGrad.addColorStop(1, "rgba(220, 235, 248, 0)");
-  ctx.fillStyle = snowGrad;
-  ctx.beginPath();
-  ctx.ellipse(
-    x + 2 * scale,
-    y + 2 * scale,
-    12 * scale,
-    5 * scale,
-    0.1,
-    0,
-    Math.PI * 2
-  );
-  ctx.fill();
-
-  // Detailed trunk with bark texture
-  const trunkGrad = ctx.createLinearGradient(
-    x - 3 * scale,
     y,
-    x + 3 * scale,
-    y
+    scale * 0.78,
+    Math.floor(dc.seededRandom(x) * 4),
+    x,
+    yPct,
+    dc.time
   );
-  trunkGrad.addColorStop(0, "#2a1a12");
-  trunkGrad.addColorStop(0.3, "#4a3828");
-  trunkGrad.addColorStop(0.5, "#5a4838");
-  trunkGrad.addColorStop(0.7, "#4a3828");
-  trunkGrad.addColorStop(1, "#2a1a12");
-  ctx.fillStyle = trunkGrad;
-  ctx.fillRect(x - 3 * scale, y - 6 * scale, 6 * scale, 14 * scale);
-  // Bark texture lines
-  ctx.strokeStyle = "rgba(30, 20, 10, 0.4)";
-  ctx.lineWidth = 0.5;
-  for (let b = 0; b < 5; b++) {
-    const barkY = y - 4 * scale + b * 3 * scale;
-    ctx.beginPath();
-    ctx.moveTo(x - 2.5 * scale, barkY);
-    ctx.quadraticCurveTo(x, barkY - 1, x + 2.5 * scale, barkY + 0.5);
-    ctx.stroke();
-  }
-
-  // Branch layers (6 tiers of individual branches instead of triangles)
-  const branchTiers = [
-    { droop: 3, spread: 16, y: -4 },
-    { droop: 2.5, spread: 14, y: -10 },
-    { droop: 2, spread: 12, y: -16 },
-    { droop: 1.5, spread: 10, y: -22 },
-    { droop: 1, spread: 7, y: -27 },
-    { droop: 0.5, spread: 4, y: -31 },
-  ];
-  branchTiers.forEach((tier, ti) => {
-    const baseY = y + tier.y * scale;
-    for (let side = -1; side <= 1; side += 2) {
-      // Main branch with foliage (flat color instead of per-branch gradient)
-      ctx.fillStyle = ti < 3 ? "#1a5a3a" : "#1a4a2a";
-      ctx.beginPath();
-      ctx.moveTo(x, baseY - 1.5 * scale);
-      ctx.quadraticCurveTo(
-        x + side * tier.spread * 0.6 * scale,
-        baseY - 1 * scale,
-        x + side * tier.spread * scale,
-        baseY + tier.droop * scale
-      );
-      ctx.lineTo(
-        x + side * tier.spread * scale,
-        baseY + tier.droop * scale + 2 * scale
-      );
-      ctx.quadraticCurveTo(
-        x + side * tier.spread * 0.5 * scale,
-        baseY + 1.5 * scale,
-        x,
-        baseY + 1 * scale
-      );
-      ctx.closePath();
-      ctx.fill();
-
-      // Needle texture
-      ctx.strokeStyle = "rgba(10, 50, 25, 0.3)";
-      ctx.lineWidth = 0.5;
-      for (let n = 0; n < 3; n++) {
-        const nx = x + side * tier.spread * (0.3 + n * 0.25) * scale;
-        const ny = baseY + tier.droop * (n * 0.3) * scale;
-        ctx.beginPath();
-        ctx.moveTo(nx, ny);
-        ctx.lineTo(nx + side * 2 * scale, ny + 2 * scale);
-        ctx.stroke();
-      }
-
-      // Heavy snow load bending branches
-      ctx.fillStyle = "rgba(240, 248, 255, 0.9)";
-      ctx.beginPath();
-      ctx.moveTo(x + side * 2 * scale, baseY - 1.5 * scale);
-      ctx.quadraticCurveTo(
-        x + side * tier.spread * 0.5 * scale,
-        baseY - 2.5 * scale + Math.sin(ti * 0.5) * scale,
-        x + side * tier.spread * 0.85 * scale,
-        baseY + tier.droop * 0.5 * scale
-      );
-      ctx.lineTo(
-        x + side * tier.spread * 0.7 * scale,
-        baseY + tier.droop * 0.3 * scale
-      );
-      ctx.quadraticCurveTo(
-        x + side * tier.spread * 0.4 * scale,
-        baseY - 1 * scale,
-        x + side * 2 * scale,
-        baseY - 0.5 * scale
-      );
-      ctx.closePath();
-      ctx.fill();
-
-      // Icicles hanging from snow-laden branches
-      if (ti < 4) {
-        ctx.fillStyle = "rgba(200, 230, 255, 0.6)";
-        const icicleX = x + side * tier.spread * 0.6 * scale;
-        const icicleY = baseY + tier.droop * 0.5 * scale;
-        const icicleLen = (2 + ti * 0.5) * scale;
-        ctx.beginPath();
-        ctx.moveTo(icicleX - 0.8 * scale, icicleY);
-        ctx.lineTo(icicleX, icicleY + icicleLen);
-        ctx.lineTo(icicleX + 0.8 * scale, icicleY);
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
-  });
-
-  // Visible pinecones
-  ctx.fillStyle = "#5a3a20";
-  for (let p = 0; p < 2; p++) {
-    const pcX = x + (p === 0 ? -5 : 4) * scale;
-    const pcY = y + (-6 - p * 8) * scale;
-    ctx.beginPath();
-    ctx.ellipse(
-      pcX,
-      pcY,
-      1.8 * scale,
-      3 * scale,
-      0.2 * (p === 0 ? 1 : -1),
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-    ctx.strokeStyle = "rgba(40, 25, 10, 0.5)";
-    ctx.lineWidth = 0.5;
-    ctx.beginPath();
-    ctx.moveTo(pcX - 1 * scale, pcY - 1 * scale);
-    ctx.lineTo(pcX + 1 * scale, pcY + 1 * scale);
-    ctx.stroke();
-  }
-
-  // Natural snow cap at treetop
-  ctx.fillStyle = "#ffffff";
-  ctx.beginPath();
-  ctx.arc(x, y - 33 * scale, 2 * scale, 0, Math.PI * 2);
-  ctx.fill();
 }
 
 export function drawIceCrystal(

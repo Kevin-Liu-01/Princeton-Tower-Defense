@@ -1,186 +1,24 @@
+import { drawCharredTree as treeModel } from "../../../../rendering/decorations/woodland";
 import { drawOrganicBlobAt } from "../../../../rendering/helpers";
 import type { WorldMapDrawContext } from "./drawContext";
 
 export function drawAshTree(
   dc: WorldMapDrawContext,
-  ax: number,
-  ayPct: number,
+  x: number,
+  yPct: number,
   scale: number
 ) {
-  const { ctx, getY, time, seededRandom } = dc;
-  const ay = getY(ayPct);
-  const treeSeed = ax * 7.3 + ayPct * 11.1;
-
-  // Ground shadow
-  ctx.fillStyle = "rgba(0,0,0,0.25)";
-  ctx.beginPath();
-  ctx.ellipse(
-    ax + 3 * scale,
-    ay + 4 * scale,
-    10 * scale,
-    4 * scale,
-    0.15,
-    0,
-    Math.PI * 2
+  const y = dc.getY(yPct);
+  treeModel(
+    dc.ctx,
+    x,
+    y,
+    scale * 1,
+    Math.floor(dc.seededRandom(x) * 4),
+    x,
+    yPct,
+    dc.time
   );
-  ctx.fill();
-
-  // Ash/soot ground patch
-  ctx.fillStyle = "rgba(30,20,15,0.3)";
-  ctx.beginPath();
-  ctx.ellipse(ax, ay + 2 * scale, 8 * scale, 3 * scale, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Main trunk — thick, charred, slightly twisted
-  const trunkH = (35 + seededRandom(treeSeed) * 15) * scale;
-  const trunkLean = (seededRandom(treeSeed + 1) - 0.5) * 6 * scale;
-  const trunkW = (3.5 + seededRandom(treeSeed + 2) * 1.5) * scale;
-  const trunkTopX = ax + trunkLean;
-  const trunkTopY = ay - trunkH;
-  const trunkMidX =
-    ax + trunkLean * 0.4 + (seededRandom(treeSeed + 3) - 0.5) * 4 * scale;
-  const trunkMidY = ay - trunkH * 0.55;
-
-  const trunkGrad = ctx.createLinearGradient(ax - trunkW, ay, ax + trunkW, ay);
-  trunkGrad.addColorStop(0, "#0a0808");
-  trunkGrad.addColorStop(0.3, "#1e1614");
-  trunkGrad.addColorStop(0.5, "#2a201c");
-  trunkGrad.addColorStop(0.7, "#1a1210");
-  trunkGrad.addColorStop(1, "#0a0808");
-  ctx.strokeStyle = trunkGrad;
-  ctx.lineWidth = trunkW;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(ax, ay);
-  ctx.quadraticCurveTo(trunkMidX, trunkMidY, trunkTopX, trunkTopY);
-  ctx.stroke();
-
-  // Bark cracks with faint inner glow
-  ctx.lineWidth = 0.6 * scale;
-  for (let c = 0; c < 5; c++) {
-    const ct = 0.15 + c * 0.16;
-    const cx =
-      ax +
-      (trunkTopX - ax) * ct +
-      (seededRandom(treeSeed + c * 7 + 10) - 0.5) * 2 * scale;
-    const cy = ay + (trunkTopY - ay) * ct;
-    ctx.strokeStyle = `rgba(180,60,10,${0.15 + seededRandom(treeSeed + c * 7 + 11) * 0.1})`;
-    ctx.beginPath();
-    ctx.moveTo(cx - 1.5 * scale, cy - 1 * scale);
-    ctx.lineTo(cx + 1.5 * scale, cy + 1.5 * scale);
-    ctx.stroke();
-  }
-
-  // Gnarled branches — multiple claw-like limbs reaching upward
-  const branchCount = 3 + Math.floor(seededRandom(treeSeed + 20) * 3);
-  for (let b = 0; b < branchCount; b++) {
-    const bSeed = treeSeed + b * 31 + 50;
-    const bFrac = 0.45 + seededRandom(bSeed) * 0.5;
-    const bStartX =
-      ax +
-      (trunkTopX - ax) * bFrac +
-      (seededRandom(bSeed + 1) - 0.5) * 2 * scale;
-    const bStartY = ay + (trunkTopY - ay) * bFrac;
-    const bSide = seededRandom(bSeed + 2) > 0.5 ? 1 : -1;
-    const bAngle =
-      -0.3 +
-      seededRandom(bSeed + 3) * 0.6 +
-      bSide * (0.3 + seededRandom(bSeed + 4) * 0.5);
-    const bLen = (12 + seededRandom(bSeed + 5) * 14) * scale;
-    const bEndX = bStartX + Math.cos(bAngle - Math.PI / 2) * bLen;
-    const bEndY = bStartY + Math.sin(bAngle - Math.PI / 2) * bLen;
-    const bCpX = bStartX + (bEndX - bStartX) * 0.5 + bSide * 4 * scale;
-    const bCpY = bStartY + (bEndY - bStartY) * 0.6;
-
-    // Branch stroke
-    const bWidth = (2.2 - bFrac * 1.2) * scale;
-    ctx.strokeStyle = "#1a1210";
-    ctx.lineWidth = bWidth;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(bStartX, bStartY);
-    ctx.quadraticCurveTo(bCpX, bCpY, bEndX, bEndY);
-    ctx.stroke();
-
-    // Sub-branches (smaller twigs at the end)
-    for (let sb = 0; sb < 2; sb++) {
-      const sbSeed = bSeed + sb * 17 + 100;
-      const sbLen = (4 + seededRandom(sbSeed) * 6) * scale;
-      const sbAngle =
-        bAngle - Math.PI / 2 + (seededRandom(sbSeed + 1) - 0.5) * 1.2;
-      const sbX = bEndX + Math.cos(sbAngle) * sbLen;
-      const sbY = bEndY + Math.sin(sbAngle) * sbLen;
-      ctx.strokeStyle = "#151010";
-      ctx.lineWidth = bWidth * 0.45;
-      ctx.beginPath();
-      ctx.moveTo(bEndX, bEndY);
-      ctx.lineTo(sbX, sbY);
-      ctx.stroke();
-    }
-
-    // Ember dots along branches
-    const emberCount = 1 + Math.floor(seededRandom(bSeed + 7) * 3);
-    for (let e = 0; e < emberCount; e++) {
-      const et = 0.3 + seededRandom(bSeed + e * 13 + 200) * 0.6;
-      const mt = 1 - et;
-      const eX = mt * mt * bStartX + 2 * mt * et * bCpX + et * et * bEndX;
-      const eY = mt * mt * bStartY + 2 * mt * et * bCpY + et * et * bEndY;
-      const ePulse = 0.5 + Math.sin(time * 3 + bSeed + e * 2.1) * 0.3;
-      const eSize = (1.2 + seededRandom(bSeed + e * 13 + 201) * 1.5) * scale;
-      // Glow halo
-      const eGlow = ctx.createRadialGradient(eX, eY, 0, eX, eY, eSize * 3);
-      eGlow.addColorStop(0, `rgba(255,120,30,${ePulse * 0.35})`);
-      eGlow.addColorStop(1, "rgba(255,80,10,0)");
-      ctx.fillStyle = eGlow;
-      ctx.beginPath();
-      ctx.arc(eX, eY, eSize * 3, 0, Math.PI * 2);
-      ctx.fill();
-      // Bright core
-      ctx.fillStyle = `rgba(255,160,50,${ePulse * 0.8})`;
-      ctx.beginPath();
-      ctx.arc(eX, eY, eSize, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = `rgba(255,220,120,${ePulse * 0.5})`;
-      ctx.beginPath();
-      ctx.arc(eX, eY, eSize * 0.4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  // Trunk ember dots
-  for (let e = 0; e < 4; e++) {
-    const et = 0.2 + e * 0.18;
-    const eX =
-      ax +
-      (trunkTopX - ax) * et +
-      (seededRandom(treeSeed + e * 19 + 300) - 0.5) * trunkW * 0.8;
-    const eY = ay + (trunkTopY - ay) * et;
-    const ePulse = 0.4 + Math.sin(time * 2.5 + treeSeed + e * 1.8) * 0.3;
-    const eSize = (1 + seededRandom(treeSeed + e * 19 + 301) * 1.2) * scale;
-    const eGlow = ctx.createRadialGradient(eX, eY, 0, eX, eY, eSize * 2.5);
-    eGlow.addColorStop(0, `rgba(255,100,20,${ePulse * 0.4})`);
-    eGlow.addColorStop(1, "rgba(255,60,10,0)");
-    ctx.fillStyle = eGlow;
-    ctx.beginPath();
-    ctx.arc(eX, eY, eSize * 2.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = `rgba(255,140,40,${ePulse * 0.7})`;
-    ctx.beginPath();
-    ctx.arc(eX, eY, eSize, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Smoldering base glow
-  const baseGlow = ctx.createRadialGradient(ax, ay, 0, ax, ay, 6 * scale);
-  baseGlow.addColorStop(
-    0,
-    `rgba(200,60,10,${0.12 + Math.sin(time * 1.5 + treeSeed) * 0.05})`
-  );
-  baseGlow.addColorStop(1, "rgba(150,30,5,0)");
-  ctx.fillStyle = baseGlow;
-  ctx.beginPath();
-  ctx.arc(ax, ay, 6 * scale, 0, Math.PI * 2);
-  ctx.fill();
 }
 
 export function drawVolcano(

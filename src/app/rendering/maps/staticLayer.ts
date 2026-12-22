@@ -38,6 +38,7 @@ import {
   buildStonePalettes,
   fillIsoBlob,
 } from "./pathDecorations";
+import { landscape } from "./regionInlay";
 import { domainWarpedNoise } from "./terrainNoise";
 import { renderTerrainTexture } from "./terrainTexture";
 
@@ -2292,6 +2293,13 @@ export function renderStaticMapLayer({
   }
 
   const gridRandom = createSeededRandom(mapSeed);
+  const relief = landscape(
+    ctx,
+    mapThemeKey ?? "grassland",
+    selectedMap,
+    mapSeed,
+    cameraZoom
+  );
 
   const isChallengeTopLayer = !!challengeDistanceByCell;
   ctx.strokeStyle = hexToRgba(theme.accent, isChallengeTopLayer ? 0.05 : 0.07);
@@ -2357,6 +2365,8 @@ export function renderStaticMapLayer({
         ctx.fillStyle = hexToRgba(theme.accent, 0.03 + gridRandom() * 0.03);
         ctx.fill();
       }
+      // Ground cover starts its own paths, so finish both tile fills first.
+      relief.scatter(screenPos, tileWidth);
     }
   }
 
@@ -2397,6 +2407,10 @@ export function renderStaticMapLayer({
   const themeName = LEVEL_DATA[selectedMap]?.theme || "grassland";
   if (getPerformanceSettings().showPathDecorations) {
     drawBatchedPathEdgeBlend(ctx, roads, theme);
+    const routes = roads.map((road) => road.smoothPath);
+    roads.forEach((road, index) =>
+      relief.edging(road, (point) => isInsideOtherRoad(point, index, routes))
+    );
     for (const road of roads) {
       drawPathDecorations({
         cameraZoom,

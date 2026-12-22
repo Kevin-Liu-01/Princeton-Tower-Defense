@@ -1,94 +1,7 @@
+import { ISO_Y_RATIO } from "../../constants/isometric";
+import { Iso } from "../towers/isometricSolids";
+import type { Point } from "../towers/isometricSolids";
 import type { RockPalette, RegionRockConfig } from "./rockPalettes";
-
-// ─── shared helpers ──────────────────────────────────────────────
-
-function drawRockShadow(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  rx: number,
-  ry: number,
-  s: number
-): void {
-  const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, rx);
-  grad.addColorStop(0, "rgba(0,0,0,0.28)");
-  grad.addColorStop(0.65, "rgba(0,0,0,0.10)");
-  grad.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, rx, ry, 0.1, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-function drawIsometricFace(
-  ctx: CanvasRenderingContext2D,
-  points: [number, number][],
-  colorStops: { offset: number; color: string }[],
-  gradStart: [number, number],
-  gradEnd: [number, number]
-): void {
-  const grad = ctx.createLinearGradient(...gradStart, ...gradEnd);
-  for (const stop of colorStops) {
-    grad.addColorStop(stop.offset, stop.color);
-  }
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.moveTo(points[0][0], points[0][1]);
-  for (let i = 1; i < points.length; i++) {
-    ctx.lineTo(points[i][0], points[i][1]);
-  }
-  ctx.closePath();
-  ctx.fill();
-}
-
-function drawCrackLine(
-  ctx: CanvasRenderingContext2D,
-  points: [number, number][],
-  color: string,
-  width: number
-): void {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
-  ctx.beginPath();
-  ctx.moveTo(points[0][0], points[0][1]);
-  for (let i = 1; i < points.length; i++) {
-    ctx.lineTo(points[i][0], points[i][1]);
-  }
-  ctx.stroke();
-}
-
-function drawEdgeHighlight(
-  ctx: CanvasRenderingContext2D,
-  points: [number, number][],
-  width: number
-): void {
-  ctx.strokeStyle = "rgba(255,255,255,0.22)";
-  ctx.lineWidth = width;
-  ctx.beginPath();
-  ctx.moveTo(points[0][0], points[0][1]);
-  for (let i = 1; i < points.length; i++) {
-    ctx.lineTo(points[i][0], points[i][1]);
-  }
-  ctx.stroke();
-}
-
-function drawPebble(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  rx: number,
-  ry: number,
-  rot: number,
-  color: string
-): void {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, rx, ry, rot, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-// ─── accent overlays ──────────────────────────────────────────────
-
 function drawMossPatches(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -255,431 +168,65 @@ function drawAccent(
   }
 }
 
-// ─── shape 0: chunky boulder ──────────────────────────────────────
-
-export function drawBoulderRock(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  s: number,
-  pal: RockPalette,
-  config: RegionRockConfig,
-  time: number
-): void {
-  drawRockShadow(ctx, x + 3 * s, y + 5 * s, 18 * s, 9 * s, s);
-
-  // Top face
-  drawIsometricFace(
-    ctx,
-    [
-      [x - 9 * s, y - 12 * s],
-      [x + 1 * s, y - 17 * s],
-      [x + 11 * s, y - 10 * s],
-      [x + 1 * s, y - 5 * s],
-    ],
-    [
-      { color: pal.light, offset: 0 },
-      { color: pal.mid, offset: 1 },
-    ],
-    [x - 9 * s, y - 15 * s],
-    [x + 11 * s, y - 8 * s]
+function crag(p: Iso, pal: RockPalette, h: number, w: number, lean: number) {
+  const low: Point[] = [
+    [-w, -2],
+    [-w * 0.69, w * 0.33],
+    [w * 0.18, w * ISO_Y_RATIO],
+    [w * 0.81, w * 0.26],
+    [w, 0],
+  ];
+  const cap: Point[] = low.map(([x, y], i) => [
+    x * 0.67 + lean,
+    y * 0.65 - h + (i % 2) * 2,
+  ]);
+  p.poly([...low, ...[...cap].toReversed()], pal.dark);
+  for (let i = 0; i < 4; i++) {
+    const a = low[i],
+      b = low[i + 1],
+      c = cap[i + 1],
+      d = cap[i];
+    p.poly([a, b, c, d], [pal.mid, pal.base, pal.dark, pal.base][i]);
+    p.poly([a, c, d], i > 1 ? "#120d2828" : "#fff1c72b");
+    p.line([d, c], pal.light, 1);
+  }
+  p.poly(
+    [...cap, [w * 0.4 + lean, -h - 4], [lean - w * 0.15, -h - 6]],
+    pal.light
   );
-
-  // Front-left face
-  drawIsometricFace(
-    ctx,
-    [
-      [x - 9 * s, y - 12 * s],
-      [x + 1 * s, y - 5 * s],
-      [x + 1 * s, y + 3 * s],
-      [x - 13 * s, y + 3 * s],
-    ],
-    [
-      { color: pal.mid, offset: 0 },
-      { color: pal.base, offset: 0.5 },
-      { color: pal.dark, offset: 1 },
-    ],
-    [x - 13 * s, y - 8 * s],
-    [x + 4 * s, y + 4 * s]
-  );
-
-  // Right face
-  drawIsometricFace(
-    ctx,
-    [
-      [x + 11 * s, y - 10 * s],
-      [x + 13 * s, y + 4 * s],
-      [x + 1 * s, y + 3 * s],
-      [x + 1 * s, y - 5 * s],
-    ],
-    [
-      { color: pal.base, offset: 0 },
-      { color: pal.dark, offset: 0.6 },
-      { color: pal.dark, offset: 1 },
-    ],
-    [x, y - 10 * s],
-    [x + 13 * s, y + 3 * s]
-  );
-
-  // Cracks
-  drawCrackLine(
-    ctx,
-    [
-      [x - 4 * s, y - 10 * s],
-      [x - 6 * s, y - 4 * s],
-      [x - 9 * s, y],
-    ],
+  p.line(
+    [cap[2], [cap[2][0] - 2, cap[2][1] + 4], [cap[2][0] + 1, cap[2][1] + 6]],
     pal.dark,
-    0.8 * s
+    0.9
   );
-  drawCrackLine(
-    ctx,
-    [
-      [x + 7 * s, y - 8 * s],
-      [x + 8 * s, y - 2 * s],
-    ],
-    pal.dark,
-    0.8 * s
-  );
-  drawCrackLine(
-    ctx,
-    [
-      [x - 2 * s, y - 13 * s],
-      [x + 4 * s, y - 9 * s],
-    ],
-    pal.dark,
-    0.7 * s
-  );
-
-  // Top edge highlight
-  drawEdgeHighlight(
-    ctx,
-    [
-      [x - 8 * s, y - 12 * s],
-      [x + 1 * s, y - 17 * s],
-      [x + 10 * s, y - 10 * s],
-    ],
-    1 * s
-  );
-
-  drawAccent(ctx, x, y, s, pal, config, time);
-
-  // Pebbles
-  drawPebble(ctx, x - 13 * s, y + 5 * s, 2 * s, 1.2 * s, 0.2, pal.mid);
-  drawPebble(ctx, x + 13 * s, y + 4 * s, 1.5 * s, 1 * s, -0.3, pal.dark);
 }
-
-// ─── shape 1: flat slab / slate ───────────────────────────────────
-
-export function drawSlabRock(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  s: number,
-  pal: RockPalette,
-  config: RegionRockConfig,
-  time: number
-): void {
-  drawRockShadow(ctx, x + 2 * s, y + 4 * s, 20 * s, 8 * s, s);
-
-  // Wide, low-profile layered slab
-  // Bottom layer (widest)
-  drawIsometricFace(
-    ctx,
-    [
-      [x - 14 * s, y - 2 * s],
-      [x + 2 * s, y - 6 * s],
-      [x + 16 * s, y - 1 * s],
-      [x + 2 * s, y + 4 * s],
-    ],
-    [
-      { color: pal.dark, offset: 0 },
-      { color: pal.base, offset: 0.5 },
-      { color: pal.dark, offset: 1 },
-    ],
-    [x - 14 * s, y - 4 * s],
-    [x + 16 * s, y + 2 * s]
-  );
-
-  // Middle layer edge (front)
-  drawIsometricFace(
-    ctx,
-    [
-      [x - 12 * s, y - 4 * s],
-      [x + 1 * s, y - 8 * s],
-      [x + 1 * s, y - 3 * s],
-      [x - 12 * s, y + 1 * s],
-    ],
-    [
-      { color: pal.mid, offset: 0 },
-      { color: pal.dark, offset: 1 },
-    ],
-    [x - 12 * s, y - 6 * s],
-    [x + 2 * s, y + 2 * s]
-  );
-
-  // Middle layer edge (right)
-  drawIsometricFace(
-    ctx,
-    [
-      [x + 1 * s, y - 8 * s],
-      [x + 14 * s, y - 3 * s],
-      [x + 14 * s, y + 1 * s],
-      [x + 1 * s, y - 3 * s],
-    ],
-    [
-      { color: pal.base, offset: 0 },
-      { color: pal.dark, offset: 1 },
-    ],
-    [x, y - 8 * s],
-    [x + 14 * s, y + 1 * s]
-  );
-
-  // Top slab face (large visible area)
-  drawIsometricFace(
-    ctx,
-    [
-      [x - 12 * s, y - 4 * s],
-      [x + 1 * s, y - 8 * s],
-      [x + 14 * s, y - 3 * s],
-      [x + 1 * s, y + 1 * s],
-    ],
-    [
-      { color: pal.light, offset: 0 },
-      { color: pal.mid, offset: 0.6 },
-      { color: pal.base, offset: 1 },
-    ],
-    [x - 12 * s, y - 6 * s],
-    [x + 14 * s, y]
-  );
-
-  // Upper chip (small offset slab on top)
-  drawIsometricFace(
-    ctx,
-    [
-      [x - 5 * s, y - 8 * s],
-      [x + 2 * s, y - 11 * s],
-      [x + 9 * s, y - 7 * s],
-      [x + 2 * s, y - 5 * s],
-    ],
-    [
-      { color: pal.light, offset: 0 },
-      { color: pal.mid, offset: 1 },
-    ],
-    [x - 5 * s, y - 10 * s],
-    [x + 9 * s, y - 5 * s]
-  );
-
-  // Chip front edge
-  drawIsometricFace(
-    ctx,
-    [
-      [x - 5 * s, y - 8 * s],
-      [x + 2 * s, y - 5 * s],
-      [x + 2 * s, y - 3 * s],
-      [x - 5 * s, y - 6 * s],
-    ],
-    [
-      { color: pal.base, offset: 0 },
-      { color: pal.dark, offset: 1 },
-    ],
-    [x - 5 * s, y - 8 * s],
-    [x + 2 * s, y - 3 * s]
-  );
-
-  // Chip right edge
-  drawIsometricFace(
-    ctx,
-    [
-      [x + 2 * s, y - 5 * s],
-      [x + 9 * s, y - 7 * s],
-      [x + 9 * s, y - 5 * s],
-      [x + 2 * s, y - 3 * s],
-    ],
-    [
-      { color: pal.dark, offset: 0 },
-      { color: pal.dark, offset: 1 },
-    ],
-    [x + 2 * s, y - 7 * s],
-    [x + 9 * s, y - 4 * s]
-  );
-
-  // Stratification lines across top slab
-  ctx.strokeStyle = pal.dark;
-  ctx.lineWidth = 0.6 * s;
-  ctx.globalAlpha = 0.35;
-  ctx.beginPath();
-  ctx.moveTo(x - 8 * s, y - 3 * s);
-  ctx.lineTo(x + 10 * s, y - 2 * s);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(x - 6 * s, y - 5 * s);
-  ctx.lineTo(x + 8 * s, y - 5 * s);
-  ctx.stroke();
-  ctx.globalAlpha = 1;
-
-  drawEdgeHighlight(
-    ctx,
-    [
-      [x - 11 * s, y - 4 * s],
-      [x + 1 * s, y - 8 * s],
-      [x + 13 * s, y - 3 * s],
-    ],
-    0.8 * s
-  );
-
-  drawAccent(ctx, x, y - 2 * s, s, pal, config, time);
-
-  drawPebble(ctx, x - 14 * s, y + 3 * s, 1.8 * s, 1 * s, 0.4, pal.mid);
-  drawPebble(ctx, x + 15 * s, y + 2 * s, 1.3 * s, 0.8 * s, -0.2, pal.dark);
-  drawPebble(ctx, x + 6 * s, y + 5 * s, 1 * s, 0.7 * s, 0.1, pal.base);
+function outcrop(variant: number) {
+  return (
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    s: number,
+    pal: RockPalette,
+    config: RegionRockConfig,
+    time: number
+  ) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    const p = new Iso(ctx),
+      h = [15, 9, 25][variant];
+    p.oval(3, 3, 19, 19 * ISO_Y_RATIO, "#18161b57");
+    crag(p, pal, h, variant === 2 ? 11 : 16, variant === 1 ? -2 : 3);
+    const capOffset =
+      config.accentType === "frost" ? 9 : config.accentType === "lava" ? 10 : 2;
+    drawAccent(ctx, 1, -h + capOffset, 0.82, pal, config, time);
+    ctx.translate(-11, 4);
+    crag(p, pal, 6, 6, 0);
+    ctx.translate(19, 2);
+    crag(p, pal, 4, 5, -1);
+    ctx.restore();
+  };
 }
-
-// ─── shape 2: jagged spire / standing stone ───────────────────────
-
-export function drawSpireRock(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  s: number,
-  pal: RockPalette,
-  config: RegionRockConfig,
-  time: number
-): void {
-  drawRockShadow(ctx, x + 2 * s, y + 5 * s, 14 * s, 7 * s, s);
-
-  // Tall, narrow jagged spire with asymmetric peak
-  // Front-left face
-  drawIsometricFace(
-    ctx,
-    [
-      [x - 3 * s, y - 22 * s],
-      [x - 1 * s, y - 14 * s],
-      [x - 1 * s, y + 2 * s],
-      [x - 10 * s, y + 3 * s],
-    ],
-    [
-      { color: pal.mid, offset: 0 },
-      { color: pal.base, offset: 0.4 },
-      { color: pal.dark, offset: 1 },
-    ],
-    [x - 10 * s, y - 18 * s],
-    [x + 2 * s, y + 3 * s]
-  );
-
-  // Right face
-  drawIsometricFace(
-    ctx,
-    [
-      [x - 3 * s, y - 22 * s],
-      [x + 7 * s, y - 16 * s],
-      [x + 9 * s, y + 4 * s],
-      [x - 1 * s, y + 2 * s],
-    ],
-    [
-      { color: pal.base, offset: 0 },
-      { color: pal.dark, offset: 0.5 },
-      { color: pal.dark, offset: 1 },
-    ],
-    [x - 2 * s, y - 20 * s],
-    [x + 9 * s, y + 2 * s]
-  );
-
-  // Narrow top face
-  drawIsometricFace(
-    ctx,
-    [
-      [x - 3 * s, y - 22 * s],
-      [x + 2 * s, y - 20 * s],
-      [x + 7 * s, y - 16 * s],
-      [x - 1 * s, y - 14 * s],
-    ],
-    [
-      { color: pal.light, offset: 0 },
-      { color: pal.mid, offset: 1 },
-    ],
-    [x - 3 * s, y - 22 * s],
-    [x + 7 * s, y - 14 * s]
-  );
-
-  // Secondary smaller spike beside main
-  drawIsometricFace(
-    ctx,
-    [
-      [x + 6 * s, y - 10 * s],
-      [x + 10 * s, y - 8 * s],
-      [x + 11 * s, y + 3 * s],
-      [x + 6 * s, y + 2 * s],
-    ],
-    [
-      { color: pal.base, offset: 0 },
-      { color: pal.dark, offset: 1 },
-    ],
-    [x + 6 * s, y - 10 * s],
-    [x + 11 * s, y + 3 * s]
-  );
-
-  // Secondary spike top
-  drawIsometricFace(
-    ctx,
-    [
-      [x + 6 * s, y - 10 * s],
-      [x + 8 * s, y - 11 * s],
-      [x + 10 * s, y - 8 * s],
-      [x + 8 * s, y - 7 * s],
-    ],
-    [
-      { color: pal.light, offset: 0 },
-      { color: pal.mid, offset: 1 },
-    ],
-    [x + 6 * s, y - 11 * s],
-    [x + 10 * s, y - 7 * s]
-  );
-
-  // Vertical cracks on tall face
-  drawCrackLine(
-    ctx,
-    [
-      [x - 5 * s, y - 16 * s],
-      [x - 6 * s, y - 8 * s],
-      [x - 7 * s, y - 2 * s],
-    ],
-    pal.dark,
-    0.8 * s
-  );
-  drawCrackLine(
-    ctx,
-    [
-      [x + 3 * s, y - 14 * s],
-      [x + 4 * s, y - 6 * s],
-    ],
-    pal.dark,
-    0.7 * s
-  );
-  // Horizontal fracture
-  drawCrackLine(
-    ctx,
-    [
-      [x - 7 * s, y - 6 * s],
-      [x + 6 * s, y - 5 * s],
-    ],
-    pal.dark,
-    0.6 * s
-  );
-
-  // Edge highlights
-  drawEdgeHighlight(
-    ctx,
-    [
-      [x - 3 * s, y - 22 * s],
-      [x + 2 * s, y - 20 * s],
-      [x + 7 * s, y - 16 * s],
-    ],
-    0.9 * s
-  );
-
-  drawAccent(ctx, x, y - 3 * s, s, pal, config, time);
-
-  drawPebble(ctx, x - 10 * s, y + 5 * s, 1.8 * s, 1 * s, 0.3, pal.mid);
-  drawPebble(ctx, x + 10 * s, y + 5 * s, 1.4 * s, 0.9 * s, -0.15, pal.dark);
-}
+export const drawBoulderRock = outcrop(0);
+export const drawSlabRock = outcrop(1);
+export const drawSpireRock = outcrop(2);
