@@ -15,13 +15,7 @@ import type {
   CustomLevelUpsertResult,
   GridPoint,
 } from "../customLevels/types";
-import type {
-  MapDecoration,
-  MapHazard,
-  MapTheme,
-  Tower,
-  WaveGroup,
-} from "../types";
+import type { MapDecoration, MapHazard, MapTheme, WaveGroup } from "../types";
 import { useLocalStorage } from "./useLocalStorage";
 export const CUSTOM_LEVELS_STORAGE_KEY = STORAGE_KEY_CUSTOM_LEVELS;
 export const CUSTOM_LEVEL_PREFIX = "custom_";
@@ -125,7 +119,7 @@ const normalizeCustomWaves = (
             type: group.type,
           } as WaveGroup;
         })
-        .filter((group): group is WaveGroup => Boolean(group))
+        .filter((group): group is WaveGroup => group != null)
     )
     .filter((wave) => wave.length > 0);
 
@@ -336,7 +330,7 @@ const unregisterCustomLevels = (): void => {
   registeredCustomLevelIds.clear();
 };
 
-const registerCustomLevels = (levels: CustomLevelDefinition[]): void => {
+export const registerCustomLevels = (levels: CustomLevelDefinition[]): void => {
   unregisterCustomLevels();
 
   for (const level of levels) {
@@ -392,29 +386,18 @@ const registerCustomLevels = (levels: CustomLevelDefinition[]): void => {
         : undefined,
       startingPawPoints: level.startingPawPoints,
       theme: level.theme,
-    } as any;
+    };
 
     if (level.placedTowers && level.placedTowers.length > 0) {
       const placedTowerConfigs = level.placedTowers;
-      (LEVEL_DATA[level.id] as any).prePlacedTowers = () =>
+      LEVEL_DATA[level.id].prePlacedTowers = () =>
         placedTowerConfigs.map((config, idx) => ({
-          cooldown: 0,
-          currentCooldown: 0,
-          effects: [],
-          experience: 0,
-          gridPosition: { ...config.pos },
           id: `preplaced-${idx}`,
-          isPrePlaced: true,
-          kills: 0,
-          level: 1,
-          position: { x: config.pos.x * 60 + 30, y: config.pos.y * 60 + 30 },
-          projectiles: [],
-          range: 0,
-          target: null,
-          totalDamage: 0,
-          troops: [],
           type: config.type,
-          upgrade: null,
+          pos: { ...config.pos },
+          level: 1,
+          lastAttack: 0,
+          rotation: 0,
         }));
     }
 
@@ -463,19 +446,20 @@ export function useCustomLevels() {
   const upsertCustomLevel = useCallback(
     (draft: CustomLevelDraftInput): CustomLevelUpsertResult => {
       const result = validateAndBuildLevel(draft, customLevels);
-      if (!result.ok || !result.level) {
+      const savedLevel = result.level;
+      if (!result.ok || !savedLevel) {
         return result;
       }
 
       setCustomLevels((prev) => {
         const existingIndex = prev.findIndex(
-          (level) => level.id === result.level!.id
+          (level) => level.id === savedLevel.id
         );
         if (existingIndex === -1) {
-          return [...prev, result.level!];
+          return [...prev, savedLevel];
         }
         const next = [...prev];
-        next[existingIndex] = result.level!;
+        next[existingIndex] = savedLevel;
         return next;
       });
 

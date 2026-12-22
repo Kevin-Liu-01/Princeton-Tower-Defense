@@ -41,18 +41,20 @@ export function prepareHazardData(
   hazards: MapHazard[],
   timeSeconds: number
 ): HazardData[] {
-  return hazards.map((hazard) => {
+  const prepared: HazardData[] = [];
+  for (const hazard of hazards) {
+    const pos = hazard.pos ?? hazard.gridPos;
+    if (!pos) {
+      continue;
+    }
     const data: HazardData = {
       ...hazard,
       radius: (hazard.radius || 2) * TILE_SIZE,
-      worldPos: gridToWorld(hazard.pos!),
+      worldPos: gridToWorld(pos),
     };
 
-    if (
-      (hazard.type === "ice_spikes" || hazard.type === "spikes") &&
-      hazard.pos
-    ) {
-      data.iceSpikeCycle = getIceSpikeCycleState(hazard.pos, timeSeconds);
+    if (hazard.type === "ice_spikes" || hazard.type === "spikes") {
+      data.iceSpikeCycle = getIceSpikeCycleState(pos, timeSeconds);
       data.particleBudget = data.iceSpikeCycle.burst
         ? 2
         : data.iceSpikeCycle.active
@@ -60,6 +62,7 @@ export function prepareHazardData(
           : 0;
     }
 
-    return data;
-  });
+    prepared.push(data);
+  }
+  return prepared;
 }

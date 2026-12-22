@@ -4,7 +4,9 @@ require("./register-typescript.cjs");
 const { getOGFonts } = require("../src/app/seo/og-renderer.tsx");
 const { createBattleStore } = require("../src/app/game/battleStore.ts");
 const { TowerBuffs } = require("../src/app/game/towerBuffs.ts");
+const { registerCustomLevels } = require("../src/app/hooks/useCustomLevels.ts");
 const {
+  LEVEL_DATA,
   MAP_PATHS,
   MAP_PATH_SPEED_SCALES,
   TILE_SIZE,
@@ -19,6 +21,35 @@ const {
   createPathReachability,
   getPathWaypoints,
 } = require("../src/app/game/pathReachability.ts");
+
+test("custom tower placements start fresh on every battle", (t) => {
+  const id = "custom_test_placements";
+  const pos = { x: 2, y: 3 };
+  t.after(() => registerCustomLevels([]));
+  registerCustomLevels([
+    {
+      id,
+      theme: "grassland",
+      primaryPath: [
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+      ],
+      placedTowers: [{ pos, type: "cannon" }],
+    },
+  ]);
+  const spawn = LEVEL_DATA[id].prePlacedTowers;
+  const [first] = spawn();
+  first.pos.x = 9;
+  first.lastAttack = 12;
+  first.level = 3;
+  const [next] = spawn();
+  assert.deepEqual(next.pos, { x: 2, y: 3 });
+  assert.notEqual(next.pos, pos);
+  assert.equal(next.type, "cannon");
+  assert.equal(next.level, 1);
+  assert.equal(next.lastAttack, 0);
+  assert.equal(next.rotation, 0);
+});
 
 test("targeting follows bends, shares distances and refreshes edited routes", () => {
   const id = "test_reachability";
