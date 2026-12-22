@@ -32,7 +32,7 @@
     "class-methods-use-this": "off",
     "no-alert": "off",
     "no-unused-expressions": "warn",
-    "no-duplicate-imports": "warn",
+    "no-duplicate-imports": ["warn", { "allowSeparateTypeImports": true }],
     "array-callback-return": "warn",
     "oxc/erasing-op": "warn",
     "oxc/no-barrel-file": "off",
