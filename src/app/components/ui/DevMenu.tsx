@@ -23,12 +23,12 @@ import React, {
   useCallback,
 } from "react";
 
+import { EVENT_COLORS, EVENT_LABELS } from "../../hooks/useGameEventLog";
 import type {
   GameEvent,
   GameEventType,
   EventStats,
 } from "../../hooks/useGameEventLog";
-import { EVENT_COLORS, EVENT_LABELS } from "../../hooks/useGameEventLog";
 import { GOLD, panelGradient } from "./system/theme";
 
 // =============================================================================
@@ -251,6 +251,7 @@ export const DevMenu: React.FC<DevMenuProps> = ({
         </div>
         <div className="flex items-center gap-1">
           <button
+            type="button"
             onClick={() => setShowFilters((p) => !p)}
             className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold transition-colors ${showFilters ? "text-blue-200" : "text-amber-400/60 hover:text-amber-300"}`}
             style={{
@@ -269,12 +270,14 @@ export const DevMenu: React.FC<DevMenuProps> = ({
             )}
           </button>
           <button
+            type="button"
             onClick={() => setAutoScroll((p) => !p)}
             className={`px-1.5 py-0.5 rounded text-[10px] font-semibold transition-colors ${autoScroll ? "text-green-300 bg-green-500/15 border border-green-500/25" : "text-amber-400/50 hover:text-amber-300 border border-transparent"}`}
           >
             Auto
           </button>
           <button
+            type="button"
             onClick={onClear}
             className="p-0.5 rounded hover:bg-red-500/15 text-red-400/50 hover:text-red-300 transition-colors"
             title="Clear all events"
@@ -282,6 +285,7 @@ export const DevMenu: React.FC<DevMenuProps> = ({
             <Trash2 size={11} />
           </button>
           <button
+            type="button"
             onClick={onClose}
             className="p-0.5 rounded hover:bg-white/5 text-amber-400/50 hover:text-amber-200 transition-colors"
           >
@@ -301,6 +305,7 @@ export const DevMenu: React.FC<DevMenuProps> = ({
             const someActive = group.types.some((t) => activeFilters.has(t));
             return (
               <button
+                type="button"
                 key={group.label}
                 onClick={() => toggleFilterGroup(group.types)}
                 className="px-1.5 py-0.5 rounded text-[10px] font-semibold transition-all"
@@ -326,6 +331,7 @@ export const DevMenu: React.FC<DevMenuProps> = ({
           })}
           {activeFilters.size > 0 && (
             <button
+              type="button"
               onClick={() => setActiveFilters(new Set())}
               className="px-1.5 py-0.5 rounded text-[10px] font-semibold text-red-400/60 hover:text-red-300 border border-red-500/20 hover:border-red-500/30 transition-colors"
             >

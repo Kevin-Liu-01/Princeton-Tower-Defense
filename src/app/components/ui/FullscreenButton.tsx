@@ -59,6 +59,7 @@ export const FullscreenButton: React.FC = () => {
   return (
     <div className="pointer-events-auto hidden sm:block">
       <button
+        type="button"
         onClick={toggle}
         className="flex items-center justify-center px-2.5 py-1.5 rounded-lg backdrop-blur-sm transition-all hover:scale-105 active:scale-95"
         style={{

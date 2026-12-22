@@ -9,9 +9,8 @@ import {
   TOWER_TAGS,
   TOWER_QUICK_SUMMARY,
 } from "../../constants";
-import { TOWER_STATS } from "../../constants/towerStats";
-import type { TutorialStep } from "../../constants/tutorial";
 import { TUTORIAL_STEPS } from "../../constants/tutorial";
+import type { TutorialStep } from "../../constants/tutorial";
 import {
   TowerSprite,
   SpellSprite,
@@ -418,7 +417,7 @@ const EXAMPLE_TOWER: TowerType = "cannon";
 function TutorialUpgradeTree() {
   const towerType = EXAMPLE_TOWER;
   const theme = TOWER_SPRITE_FRAME_THEME[towerType];
-  const statsDef = TOWER_STATS[towerType];
+
   const towerData = TOWER_DATA[towerType];
   const levels = [1, 2, 3] as const;
 
@@ -436,31 +435,27 @@ function TutorialUpgradeTree() {
 
       {/* Levels 1-3, then arrow to Lv4 A/B fork — all left-to-right */}
       <div className="flex items-center justify-center gap-0">
-        {levels.map((lvl, i) => {
-          const desc = statsDef.levels[lvl]?.description || `Level ${lvl}`;
-          const shortDesc = desc.split(" - ")[0] || desc;
-          return (
-            <React.Fragment key={lvl}>
-              <div className="flex flex-col items-center">
-                <div
-                  className="rounded-lg overflow-hidden"
-                  style={{ border: `1.5px solid ${theme.border}` }}
-                >
-                  <FramedSprite size={34} theme={theme}>
-                    <TowerSprite type={towerType} size={26} level={lvl} />
-                  </FramedSprite>
-                </div>
-                <span className="text-[10px] mt-0.5 text-amber-200/50 text-center leading-tight max-w-[60px]">
-                  Lv{lvl}
-                </span>
+        {levels.map((lvl) => (
+          <React.Fragment key={lvl}>
+            <div className="flex flex-col items-center">
+              <div
+                className="rounded-lg overflow-hidden"
+                style={{ border: `1.5px solid ${theme.border}` }}
+              >
+                <FramedSprite size={34} theme={theme}>
+                  <TowerSprite type={towerType} size={26} level={lvl} />
+                </FramedSprite>
               </div>
-              <ArrowRight
-                size={16}
-                className="flex-shrink-0 mx-1 text-amber-400/50"
-              />
-            </React.Fragment>
-          );
-        })}
+              <span className="text-[10px] mt-0.5 text-amber-200/50 text-center leading-tight max-w-[60px]">
+                Lv{lvl}
+              </span>
+            </div>
+            <ArrowRight
+              size={16}
+              className="flex-shrink-0 mx-1 text-amber-400/50"
+            />
+          </React.Fragment>
+        ))}
 
         {/* Level 4 A/B fork inline */}
         <div className="flex flex-col items-center gap-1">
@@ -742,7 +737,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
           <div className="min-h-0 px-3 sm:px-5 py-3 sm:py-4 max-h-[40dvh] sm:max-h-[50dvh] overflow-y-auto overscroll-contain">
             {descriptionLines.map((line, i) => (
               <p
-                key={i}
+                key={line}
                 className="text-xs sm:text-sm text-amber-100/80 leading-relaxed"
                 style={{ marginTop: i > 0 ? 6 : 0, whiteSpace: "pre-wrap" }}
               >
@@ -775,9 +770,9 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
           <div className="flex shrink-0 flex-wrap gap-2 items-center justify-between px-3 sm:px-5 py-2 sm:py-3">
             {/* Progress dots */}
             <div className="flex gap-1 sm:gap-1.5">
-              {TUTORIAL_STEPS.map((_, i) => (
+              {TUTORIAL_STEPS.map((step, i) => (
                 <div
-                  key={i}
+                  key={step.id}
                   className="rounded-full transition-all duration-200"
                   style={{
                     background:

@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import React from "react";
 
 import type { Position } from "../../types";
-import { PANEL, GOLD, dividerGradient, panelGradient } from "./system/theme";
+import { PANEL, panelGradient } from "./system/theme";
 
 export interface InspectTheme {
   ringColor: string;
@@ -272,7 +272,6 @@ export function InspectPanel({
           width: panelWidth,
           zIndex: 300,
         }}
-        onClick={(e) => e.stopPropagation()}
       >
         <div
           className="pointer-events-auto rounded-xl backdrop-blur-md relative overflow-hidden"
@@ -297,6 +296,7 @@ export function InspectPanel({
           />
 
           <button
+            type="button"
             onClick={onClose}
             className="absolute top-2.5 right-2 p-1 rounded-lg transition-all hover:scale-110 hover:brightness-125 z-20"
             style={{

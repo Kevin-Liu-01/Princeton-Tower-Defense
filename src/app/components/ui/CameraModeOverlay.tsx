@@ -94,6 +94,7 @@ export const CameraModeOverlay: React.FC<CameraModeOverlayProps> = ({
           to exit
         </span>
         <button
+          type="button"
           onClick={onExit}
           className="ml-2 p-1 rounded-md hover:bg-white/10 transition-colors"
           title="Exit photo mode"
@@ -108,6 +109,7 @@ export const CameraModeOverlay: React.FC<CameraModeOverlayProps> = ({
         style={{ zIndex: 500 }}
       >
         <button
+          type="button"
           onClick={handleCapture}
           disabled={capturing}
           className="group flex items-center gap-2 px-5 py-2.5 rounded-full transition-all hover:scale-105 active:scale-95 disabled:opacity-50"

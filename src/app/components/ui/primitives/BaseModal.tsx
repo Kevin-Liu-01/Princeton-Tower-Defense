@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
 interface BaseModalProps {
@@ -36,15 +36,6 @@ export const BaseModal: React.FC<BaseModalProps> = ({
     setMounted(true);
   }, []);
 
-  const handleBackdropClick = useCallback(
-    (event: React.MouseEvent) => {
-      if (closeOnBackdropClick && event.target === event.currentTarget) {
-        onClose();
-      }
-    },
-    [closeOnBackdropClick, onClose]
-  );
-
   useEffect(() => {
     if (!isOpen || !closeOnEscape) {
       return;
@@ -68,8 +59,15 @@ export const BaseModal: React.FC<BaseModalProps> = ({
     <div
       className={`fixed inset-0 scene-dialog ${zClass} flex items-center justify-center ${paddingClass} ${blurClass} ${className ?? ""}`}
       style={{ background: backdropBg }}
-      onClick={handleBackdropClick}
     >
+      {closeOnBackdropClick && (
+        <button
+          type="button"
+          aria-label="Close dialog"
+          className="absolute inset-0 -z-10 cursor-default"
+          onClick={onClose}
+        />
+      )}
       {children}
     </div>
   );

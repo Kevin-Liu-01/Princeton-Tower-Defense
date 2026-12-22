@@ -40,7 +40,6 @@ import React from "react";
 import {
   STATION_TROOP_RANGE,
   TOWER_DATA,
-  TROOP_DATA,
   TOWER_TAGS,
   TOWER_ROLE_STYLES,
 } from "../../constants";
@@ -225,7 +224,7 @@ function buildActionButtons(
         icon: <Crosshair size={18} className="text-orange-300" />,
         id: "retarget",
         label: "Retarget",
-        onClick: () => onRetargetMissile!(tower.id),
+        onClick: () => onRetargetMissile?.(tower.id),
       });
     }
   }
@@ -1021,7 +1020,6 @@ export const TowerUpgradePanel: React.FC<TowerUpgradePanelProps> = ({
           width: panelWidth,
           zIndex: 200,
         }}
-        onClick={(e) => e.stopPropagation()}
       >
         <div
           className="px-2 pt-2 pb-0.5 pointer-events-auto rounded-lg backdrop-blur-sm relative"
@@ -1032,7 +1030,6 @@ export const TowerUpgradePanel: React.FC<TowerUpgradePanelProps> = ({
             maxHeight: isMobile ? "min(54dvh, 31rem)" : maxPanelH,
             overflowY: "auto",
           }}
-          onClick={(e) => e.stopPropagation()}
         >
           {/* Inner ghost border */}
           <div
@@ -1089,11 +1086,13 @@ export const TowerUpgradePanel: React.FC<TowerUpgradePanelProps> = ({
                   {towerData.name}
                 </span>
                 <div className="flex">
-                  {[...Array(tower.capstone ? 5 : tower.level)].map((_, i) => (
-                    <span key={i} className="text-yellow-400 text-[9px]">
-                      ★
-                    </span>
-                  ))}
+                  {[1, 2, 3, 4, 5]
+                    .slice(0, tower.capstone ? 5 : tower.level)
+                    .map((rank) => (
+                      <span key={rank} className="text-yellow-400 text-[9px]">
+                        ★
+                      </span>
+                    ))}
                 </div>
               </div>
               {tower.level === 4 && tower.upgrade && (
@@ -1166,7 +1165,7 @@ export const TowerUpgradePanel: React.FC<TowerUpgradePanelProps> = ({
           {tower.debuffs &&
             tower.debuffs.some((d) => d.until > Date.now()) &&
             (() => {
-              const liveDebuffs = tower.debuffs!.filter(
+              const liveDebuffs = (tower.debuffs ?? []).filter(
                 (d) => d.until > Date.now()
               );
               const disableDebuff = liveDebuffs.find(
@@ -1305,7 +1304,7 @@ export const TowerUpgradePanel: React.FC<TowerUpgradePanelProps> = ({
                         </span>
                       </div>
                       <div className="flex flex-wrap justify-center gap-1">
-                        {[...consolidatedDebuffs.values()].map((debuff, i) => {
+                        {[...consolidatedDebuffs.values()].map((debuff) => {
                           const remaining = Math.ceil(
                             (debuff.until - Date.now()) / 1000
                           );
@@ -1346,7 +1345,7 @@ export const TowerUpgradePanel: React.FC<TowerUpgradePanelProps> = ({
                           }
                           return (
                             <div
-                              key={i}
+                              key={debuff.type}
                               className={`flex items-center gap-0.5 px-1.5 py-0.5 rounded border text-[8px] ${info.color}`}
                             >
                               {info.icon}

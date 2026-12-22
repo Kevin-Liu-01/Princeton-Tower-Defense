@@ -664,6 +664,7 @@ export const TopHUD: React.FC<TopHUDProps> = ({
           label={pauseLocked ? "Speed locked" : "Decrease speed (−0.5)"}
         >
           <button
+            type="button"
             onClick={() => {
               if (pauseLocked) {
                 return;
@@ -696,6 +697,7 @@ export const TopHUD: React.FC<TopHUDProps> = ({
                 label={pauseLocked ? "Speed locked" : `${speed}× speed`}
               >
                 <button
+                  type="button"
                   onClick={() => {
                     if (pauseLocked) {
                       return;
@@ -733,6 +735,7 @@ export const TopHUD: React.FC<TopHUDProps> = ({
           label={pauseLocked ? "Speed locked" : "Increase speed (+0.5)"}
         >
           <button
+            type="button"
             onClick={() => {
               if (pauseLocked) {
                 return;
@@ -801,6 +804,7 @@ export const TopHUD: React.FC<TopHUDProps> = ({
         label={`Performance mode: ${performanceMode ? "ON" : "OFF"} · ${currentFps} FPS`}
       >
         <button
+          type="button"
           onClick={togglePerformanceMode}
           className={`${CIRCLE_BTN} ${currentFps < 45 && !performanceMode ? "animate-pulse" : ""}`}
           style={{
@@ -844,6 +848,7 @@ export const TopHUD: React.FC<TopHUDProps> = ({
       </HudTooltip>
       <HudTooltip label="Game settings">
         <button
+          type="button"
           onClick={() => setShowSettings(true)}
           className={CIRCLE_BTN}
           style={{
@@ -861,6 +866,7 @@ export const TopHUD: React.FC<TopHUDProps> = ({
           label={cameraModeActive ? "Exit photo mode (F2)" : "Photo mode (F2)"}
         >
           <button
+            type="button"
             onClick={onTogglePhotoMode}
             className={CIRCLE_BTN}
             style={{
@@ -887,6 +893,7 @@ export const TopHUD: React.FC<TopHUDProps> = ({
       {onToggleDevMenu && (
         <HudTooltip label={devMenuOpen ? "Close event log" : "Event log"}>
           <button
+            type="button"
             onClick={onToggleDevMenu}
             className={CIRCLE_BTN}
             style={{
@@ -936,6 +943,7 @@ export const TopHUD: React.FC<TopHUDProps> = ({
         }
       >
         <button
+          type="button"
           onClick={() => {
             if (pauseLocked) {
               return;
@@ -966,6 +974,7 @@ export const TopHUD: React.FC<TopHUDProps> = ({
       </HudTooltip>
       <HudTooltip label="Restart level">
         <button
+          type="button"
           onClick={() => setConfirmAction("restart")}
           className={CIRCLE_BTN}
           style={{
@@ -980,6 +989,7 @@ export const TopHUD: React.FC<TopHUDProps> = ({
       </HudTooltip>
       <HudTooltip label="Quit to world map">
         <button
+          type="button"
           onClick={() => setConfirmAction("quit")}
           className={CIRCLE_BTN}
           style={{

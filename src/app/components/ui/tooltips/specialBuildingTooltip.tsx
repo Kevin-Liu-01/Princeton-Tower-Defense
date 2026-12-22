@@ -18,7 +18,7 @@ import {
 } from "../../../rendering/towers/sentinelTheme";
 import { SpecialTowerSprite } from "../../../sprites";
 import type { Position } from "../../../types";
-import { GOLD, PANEL, dividerGradient, panelGradient } from "../system/theme";
+import { PANEL, dividerGradient, panelGradient } from "../system/theme";
 import { getTooltipPosition } from "./tooltipPositioning";
 
 interface SpecialBuildingTooltipProps {

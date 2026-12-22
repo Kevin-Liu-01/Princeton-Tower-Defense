@@ -131,7 +131,11 @@ export const DevConfigMenu: React.FC<DevConfigMenuProps> = ({
   }, [levelOptions, selectedLevelId]);
 
   const levelWaves = useMemo(
-    () => LEVEL_WAVES[selectedMap] ?? [],
+    () =>
+      (LEVEL_WAVES[selectedMap] ?? []).map((groups, idx) => ({
+        groups,
+        waveNumber: idx + 1,
+      })),
     [selectedMap]
   );
 
@@ -377,12 +381,12 @@ export const DevConfigMenu: React.FC<DevConfigMenuProps> = ({
                       </button>
                       {waveBrowserOpen && (
                         <div className="max-h-48 overflow-y-auto border-t border-violet-300/15 px-1 py-1">
-                          {levelWaves.map((groups, idx) => {
+                          {levelWaves.map(({ groups, waveNumber }, idx) => {
                             const isCurrent = idx === currentWave;
                             const isPast = idx < currentWave;
                             return (
                               <div
-                                key={idx}
+                                key={waveNumber}
                                 className={`flex items-start gap-1.5 rounded px-1.5 py-1 ${
                                   isCurrent
                                     ? "bg-violet-700/30 ring-1 ring-violet-400/40"

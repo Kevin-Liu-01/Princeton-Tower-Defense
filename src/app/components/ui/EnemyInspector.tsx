@@ -5,7 +5,6 @@ import {
   Timer,
   Zap,
   Users,
-  X,
   Swords,
   Target,
   Coins,
@@ -47,13 +46,7 @@ import {
   TROOP_INSPECT_THEME,
   HERO_INSPECT_THEME,
 } from "./InspectOverlay";
-import {
-  PANEL,
-  GOLD,
-  PURPLE_CARD,
-  dividerGradient,
-  panelGradient,
-} from "./system/theme";
+import { PANEL, GOLD, PURPLE_CARD, dividerGradient } from "./system/theme";
 
 // =============================================================================
 // ENEMY INSPECTOR COMPONENT (toggle button + status)
@@ -104,6 +97,7 @@ export const EnemyInspector: React.FC<EnemyInspectorProps> = ({
   return (
     <div className="pointer-events-auto flex flex-col gap-2">
       <button
+        type="button"
         onClick={handleToggle}
         className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg shadow-lg backdrop-blur-sm transition-all relative"
         style={
@@ -664,11 +658,11 @@ export const EnemyDetailTooltip: React.FC<EnemyDetailTooltipProps> = ({
             <Info size={8} /> Traits
           </div>
           <div className="flex flex-wrap gap-1">
-            {traits.map((trait, i) => {
+            {traits.map((trait) => {
               const info = getTraitInfo(trait);
               return (
                 <div
-                  key={i}
+                  key={trait}
                   className={`flex items-center gap-0.5 px-1.5 py-0.5 bg-stone-800/60 rounded border border-stone-700/50 ${info.color}`}
                   title={info.desc}
                 >
@@ -691,11 +685,11 @@ export const EnemyDetailTooltip: React.FC<EnemyDetailTooltipProps> = ({
             <Zap size={8} /> Abilities
           </div>
           <div className="space-y-1 max-h-28 overflow-y-auto">
-            {abilities.map((ability, i) => {
+            {abilities.map((ability) => {
               const info = getAbilityInfo(ability.type);
               return (
                 <div
-                  key={i}
+                  key={ability.type}
                   className={`p-1.5 rounded-md border ${info.bgColor}`}
                 >
                   <div className="flex items-center gap-1 mb-0.5">

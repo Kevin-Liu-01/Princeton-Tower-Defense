@@ -131,8 +131,8 @@ export const TowerHoverTooltip: React.FC<TowerHoverTooltipProps> = ({
                 {towerData.name}
               </span>
               <div className="flex items-center gap-px shrink-0">
-                {[...Array(tower.level)].map((_, index) => (
-                  <span key={index} className="text-yellow-400 text-[10px]">
+                {[1, 2, 3, 4, 5].slice(0, tower.level).map((rank) => (
+                  <span key={rank} className="text-yellow-400 text-[10px]">
                     ★
                   </span>
                 ))}
@@ -277,53 +277,51 @@ export const TowerHoverTooltip: React.FC<TowerHoverTooltipProps> = ({
                       </span>
                     </div>
                     <div className="flex flex-wrap gap-1">
-                      {[...consolidatedDebuffs.values()].map(
-                        (debuff, index) => {
-                          const remaining = Math.ceil(
-                            (debuff.until - Date.now()) / 1000
-                          );
-                          const debuffInfo: Record<
-                            string,
-                            {
-                              icon: React.ReactNode;
-                              desc: string;
-                              color: string;
-                            }
-                          > = {
-                            blind: {
-                              color: "text-purple-400",
-                              desc: `-${Math.round(debuff.intensity * 100)}% Range`,
-                              icon: <EyeOff size={10} />,
-                            },
-                            slow: {
-                              color: "text-blue-400",
-                              desc: `-${Math.round(debuff.intensity * 100)}% Atk Spd`,
-                              icon: <Timer size={10} />,
-                            },
-                            weaken: {
-                              color: "text-red-400",
-                              desc: `-${Math.round(debuff.intensity * 100)}% DMG`,
-                              icon: <TrendingDown size={10} />,
-                            },
-                          };
-                          const info = debuffInfo[debuff.type];
-                          if (!info) {
-                            return null;
+                      {[...consolidatedDebuffs.values()].map((debuff) => {
+                        const remaining = Math.ceil(
+                          (debuff.until - Date.now()) / 1000
+                        );
+                        const debuffInfo: Record<
+                          string,
+                          {
+                            icon: React.ReactNode;
+                            desc: string;
+                            color: string;
                           }
-                          return (
-                            <div
-                              key={index}
-                              className={`flex items-center gap-1 text-[9px] px-1.5 py-0.5 rounded bg-black/30 ${info.color}`}
-                            >
-                              {info.icon}
-                              <span>{info.desc}</span>
-                              <span className="text-white/50">
-                                ({remaining}s)
-                              </span>
-                            </div>
-                          );
+                        > = {
+                          blind: {
+                            color: "text-purple-400",
+                            desc: `-${Math.round(debuff.intensity * 100)}% Range`,
+                            icon: <EyeOff size={10} />,
+                          },
+                          slow: {
+                            color: "text-blue-400",
+                            desc: `-${Math.round(debuff.intensity * 100)}% Atk Spd`,
+                            icon: <Timer size={10} />,
+                          },
+                          weaken: {
+                            color: "text-red-400",
+                            desc: `-${Math.round(debuff.intensity * 100)}% DMG`,
+                            icon: <TrendingDown size={10} />,
+                          },
+                        };
+                        const info = debuffInfo[debuff.type];
+                        if (!info) {
+                          return null;
                         }
-                      )}
+                        return (
+                          <div
+                            key={debuff.type}
+                            className={`flex items-center gap-1 text-[9px] px-1.5 py-0.5 rounded bg-black/30 ${info.color}`}
+                          >
+                            {info.icon}
+                            <span>{info.desc}</span>
+                            <span className="text-white/50">
+                              ({remaining}s)
+                            </span>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}

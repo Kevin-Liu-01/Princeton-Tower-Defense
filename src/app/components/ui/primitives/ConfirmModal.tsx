@@ -124,6 +124,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
 
           <div className="flex w-full items-center gap-3 pt-1">
             <button
+              type="button"
               onClick={onClose}
               className="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-semibold text-amber-300/70 transition-all hover:brightness-125 active:scale-[0.97]"
               style={{
@@ -136,6 +137,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
               {cancelLabel}
             </button>
             <button
+              type="button"
               onClick={handleConfirm}
               className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-bold transition-all hover:brightness-110 active:scale-[0.97] ${styles.confirmText}`}
               style={{

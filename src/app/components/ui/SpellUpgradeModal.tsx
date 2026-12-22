@@ -1,6 +1,5 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
 import {
   Banknote,
   Check,
@@ -31,6 +30,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import React from "react";
 
 import {
@@ -53,7 +53,7 @@ import { SpellOrbIcon, EnchantedAnvilIcon } from "../../sprites/custom-icons";
 import type { SpellType, SpellUpgradeLevels } from "../../types";
 import { BaseModal } from "./primitives/BaseModal";
 import { OrnateFrame } from "./primitives/OrnateFrame";
-import { panelGradient, GOLD, ORNAMENT } from "./system/theme";
+import { panelGradient, GOLD } from "./system/theme";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -1233,9 +1233,7 @@ export const SpellUpgradeModal: React.FC<SpellUpgradeModalProps> = ({
                         const cx =
                           colIndex * (NODE_SIZE + TILE_GAP) + NODE_SIZE / 2;
 
-                        const segments: React.ReactNode[] = [];
-
-                        segments.push(
+                        const segments: React.ReactNode[] = [
                           renderConnector(
                             cx,
                             NODE_SIZE,
@@ -1243,8 +1241,8 @@ export const SpellUpgradeModal: React.FC<SpellUpgradeModalProps> = ({
                             getNodeState(spellLevel, 1),
                             theme.connector,
                             `${spellType}-c-1`
-                          )
-                        );
+                          ),
+                        ];
 
                         for (let t = 1; t < MAX_SPELL_UPGRADE_LEVEL; t++) {
                           segments.push(
@@ -1701,10 +1699,10 @@ export const SpellUpgradeModal: React.FC<SpellUpgradeModalProps> = ({
 
                     {selectedTags.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 mb-3">
-                        {selectedTags.map((tag, i) =>
+                        {selectedTags.map((tag) =>
                           tag.special ? (
                             <div
-                              key={i}
+                              key={tag.label}
                               className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[12px] font-bold"
                               style={{
                                 background: `linear-gradient(135deg, ${tag.accent}22, ${tag.accent}08)`,
@@ -1729,7 +1727,7 @@ export const SpellUpgradeModal: React.FC<SpellUpgradeModalProps> = ({
                             </div>
                           ) : (
                             <div
-                              key={i}
+                              key={tag.label}
                               className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-[11px] font-semibold"
                               style={{
                                 background: `${tag.accent}15`,

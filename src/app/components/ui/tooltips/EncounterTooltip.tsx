@@ -35,7 +35,6 @@ import {
   PURPLE_CARD,
   RED_CARD,
   AMBER_CARD,
-  dividerGradient,
   panelGradient,
 } from "../system/theme";
 
@@ -54,14 +53,15 @@ interface CategoryStyle {
 }
 
 function getCategoryStyle(
-  category: EncounterQueueItem["category"]
+  category: EncounterQueueItem["category"],
+  iconSize = 18
 ): CategoryStyle {
   switch (category) {
     case "special_tower": {
       return {
         accentClass: "text-purple-200",
         borderColor: PURPLE_CARD.border,
-        icon: <Shield size={18} className="text-purple-300" />,
+        icon: <Shield size={iconSize} className="text-purple-300" />,
         iconBg: `linear-gradient(135deg, ${PURPLE_CARD.bgLight}, ${PURPLE_CARD.bgDark})`,
         label: "Special Structure",
       };
@@ -70,7 +70,7 @@ function getCategoryStyle(
       return {
         accentClass: "text-red-200",
         borderColor: RED_CARD.border,
-        icon: <AlertTriangle size={18} className="text-red-300" />,
+        icon: <AlertTriangle size={iconSize} className="text-red-300" />,
         iconBg: `linear-gradient(135deg, ${RED_CARD.bgLight}, ${RED_CARD.bgDark})`,
         label: "Map Hazard",
       };
@@ -79,7 +79,7 @@ function getCategoryStyle(
       return {
         accentClass: "text-amber-200",
         borderColor: AMBER_CARD.border,
-        icon: <Skull size={18} className="text-amber-300" />,
+        icon: <Skull size={iconSize} className="text-amber-300" />,
         iconBg: `linear-gradient(135deg, ${AMBER_CARD.bgBase}, ${AMBER_CARD.bgDark})`,
         label: "New Enemy",
       };
@@ -215,8 +215,8 @@ function EnemyCardList({ members }: { members: EnemyType[] }) {
                   className="space-y-0.5 pt-1 mt-0.5"
                   style={{ borderTop: "1px solid rgba(180,140,60,0.1)" }}
                 >
-                  {abilities.map((ability, index) => (
-                    <div key={index} className="flex items-start gap-1">
+                  {abilities.map((ability) => (
+                    <div key={ability.name} className="flex items-start gap-1">
                       <Zap
                         size={10}
                         className="text-yellow-400 mt-0.5 flex-shrink-0"
@@ -324,7 +324,7 @@ export const EncounterTooltip: React.FC<EncounterTooltipProps> = ({
                     .filter(Boolean)
                     .map((line, index) => (
                       <p
-                        key={index}
+                        key={line}
                         className="text-xs sm:text-sm text-amber-100/80 leading-relaxed"
                         style={{ marginTop: index > 0 ? 8 : 0 }}
                       >
@@ -348,6 +348,7 @@ export const EncounterTooltip: React.FC<EncounterTooltipProps> = ({
               <div />
             )}
             <button
+              type="button"
               onClick={handleAcknowledge}
               className="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold text-amber-100 transition-all hover:brightness-110"
               style={{
@@ -419,7 +420,7 @@ export const InlineEncounterPanel: React.FC<InlineEncounterPanelProps> = ({
     return null;
   }
 
-  const style = getCategoryStyle(encounter.category);
+  const style = getCategoryStyle(encounter.category, 15);
   const remaining = encounters.length - currentIndex - 1;
 
   const categoryGlow = style.borderColor.replace("0.5)", "0.2)");
@@ -470,7 +471,7 @@ export const InlineEncounterPanel: React.FC<InlineEncounterPanelProps> = ({
             boxShadow: `0 0 10px ${categoryGlow}`,
           }}
         >
-          {React.cloneElement(style.icon, { size: 15 })}
+          {style.icon}
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-[9px] uppercase tracking-[0.15em] text-amber-200/50 font-semibold leading-tight">
@@ -496,6 +497,7 @@ export const InlineEncounterPanel: React.FC<InlineEncounterPanelProps> = ({
             </span>
           )}
           <button
+            type="button"
             onClick={handleAcknowledge}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-amber-100 transition-all hover:brightness-125 active:scale-95"
             style={{
@@ -569,7 +571,7 @@ export const InlineEncounterPanel: React.FC<InlineEncounterPanelProps> = ({
                 .filter(Boolean)
                 .map((line, index) => (
                   <p
-                    key={index}
+                    key={line}
                     className="text-[11px] text-amber-100/80 leading-relaxed"
                     style={{ marginTop: index > 0 ? 4 : 0 }}
                   >

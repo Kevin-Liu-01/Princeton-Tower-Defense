@@ -9,7 +9,6 @@ import {
   RotateCcw,
   Gamepad2,
   ChevronUp,
-  Camera,
   X as XIcon,
 } from "lucide-react";
 import React, { useState, useCallback } from "react";
@@ -48,6 +47,7 @@ function DpadButton({
 }: DpadButtonProps) {
   return (
     <button
+      type="button"
       onClick={onClick}
       className={`group flex flex-col items-center justify-center gap-px rounded-lg transition-all
         hover:brightness-150 hover:scale-110 active:scale-90 ${className}`}
@@ -149,6 +149,7 @@ export const CameraControls: React.FC<CameraControlsProps> = ({
     return (
       <div className="pointer-events-auto hidden sm:block">
         <button
+          type="button"
           onClick={() => setExpanded(true)}
           className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg backdrop-blur-sm transition-all hover:scale-105 active:scale-95"
           style={{
@@ -193,6 +194,7 @@ export const CameraControls: React.FC<CameraControlsProps> = ({
             </span>
           </div>
           <button
+            type="button"
             onClick={() => setExpanded(false)}
             className="p-0.5 rounded-md transition-all hover:bg-amber-800/30"
             title="Collapse"
@@ -229,6 +231,7 @@ export const CameraControls: React.FC<CameraControlsProps> = ({
                     keyHint="A"
                   />
                   <button
+                    type="button"
                     onClick={resetCamera}
                     className="flex items-center justify-center rounded-lg transition-all hover:brightness-150 hover:scale-110 active:scale-90"
                     style={{
@@ -260,6 +263,7 @@ export const CameraControls: React.FC<CameraControlsProps> = ({
                 style={{ borderTop: `1px solid ${GOLD.border25}` }}
               >
                 <button
+                  type="button"
                   onClick={zoomOut}
                   className="flex-1 flex items-center justify-center py-1 rounded-md transition-all hover:brightness-150 active:scale-95"
                   style={{
@@ -274,6 +278,7 @@ export const CameraControls: React.FC<CameraControlsProps> = ({
                   scroll
                 </span>
                 <button
+                  type="button"
                   onClick={zoomIn}
                   className="flex-1 flex items-center justify-center py-1 rounded-md transition-all hover:brightness-150 active:scale-95"
                   style={{

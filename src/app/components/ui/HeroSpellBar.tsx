@@ -592,6 +592,7 @@ export const HeroSpellBar: React.FC<HeroSpellBarProps> = ({
 
                         {/* ─── Main hero portrait button ─── */}
                         <button
+                          type="button"
                           onClick={toggleHeroSelection}
                           onMouseEnter={() =>
                             !isTouchDevice && setHeroHovered(true)
@@ -778,14 +779,12 @@ export const HeroSpellBar: React.FC<HeroSpellBarProps> = ({
                     </HudTooltip>
 
                     {isAlive ? (
-                      <>
-                        <div
-                          className="text-[8px] font-bold tabular-nums mt-4"
-                          style={{ color: hpRingColor }}
-                        >
-                          {Math.floor(hero.hp)}/{hero.maxHp}
-                        </div>
-                      </>
+                      <div
+                        className="text-[8px] font-bold tabular-nums mt-4"
+                        style={{ color: hpRingColor }}
+                      >
+                        {Math.floor(hero.hp)}/{hero.maxHp}
+                      </div>
                     ) : (
                       <div className="flex items-center gap-1 mt-4">
                         <Timer size={10} className="text-red-400" />
@@ -1036,6 +1035,7 @@ export const HeroSpellBar: React.FC<HeroSpellBarProps> = ({
 
                         {/* ─── Main ability button ─── */}
                         <button
+                          type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             onUseHeroAbility();
@@ -1271,6 +1271,7 @@ export const HeroSpellBar: React.FC<HeroSpellBarProps> = ({
                   {isAimableSpell && (
                     <HudTooltip label={aimTooltip} position="top">
                       <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           if (hasUnlockedAim) {
@@ -1425,6 +1426,7 @@ export const HeroSpellBar: React.FC<HeroSpellBarProps> = ({
 
                   {/* Spell orb button */}
                   <button
+                    type="button"
                     onClick={() => castSpell(spell.type)}
                     disabled={!canCast && !isTargeting}
                     onMouseEnter={() =>
