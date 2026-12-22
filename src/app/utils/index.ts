@@ -23,7 +23,7 @@ import {
   ENEMY_DATA,
 } from "../constants";
 import { mortarMuzzle } from "../constants/masterworkGeometry";
-import { getBarracksOwnerId, isBarracksOwnerId } from "../game/movement";
+import { getBarracksOwnerId, isBarracksOwnerId } from "../game/barracksOwner";
 import type {
   Position,
   GridPosition,
@@ -115,11 +115,13 @@ export function worldToScreen(
   canvasHeight: number,
   dpr: number,
   cameraOffset?: Position,
-  cameraZoom?: number
+  zoom = 1
 ): Position {
   const width = canvasWidth / dpr;
   const height = canvasHeight / dpr;
-  const zoom = cameraZoom || 1;
+  if (!zoom) {
+    zoom = 1;
+  }
   const offset = cameraOffset || { x: 0, y: 0 };
 
   // 2:1 Isometric projection
@@ -163,11 +165,13 @@ export function screenToWorld(
   canvasHeight: number,
   dpr: number,
   cameraOffset?: Position,
-  cameraZoom?: number
+  zoom = 1
 ): Position {
   const width = canvasWidth / dpr;
   const height = canvasHeight / dpr;
-  const zoom = cameraZoom || 1;
+  if (!zoom) {
+    zoom = 1;
+  }
   const offset = cameraOffset || { x: 0, y: 0 };
 
   // Reverse the screen transformation
@@ -1335,10 +1339,8 @@ export function isValidBuildPosition(
   gridHeight: number,
   buffer: number = ROAD_EXCLUSION_BUFFER,
   blockedPositions?: Set<string>,
-  towerType?: TowerType
+  type: TowerType = "cannon"
 ): boolean {
-  const type = towerType || "cannon";
-
   if (!isWithinHardBounds(gridPos, gridWidth, gridHeight)) {
     return false;
   }
@@ -1346,10 +1348,11 @@ export function isValidBuildPosition(
   const worldPos = gridToWorld(gridPos);
 
   // Off-map cells are only buildable if they're near a path
-  if (!isInsideGrid(gridPos, gridWidth, gridHeight)) {
-    if (!isNearAnyPath(worldPos, mapKey, OFF_MAP_PATH_PROXIMITY)) {
-      return false;
-    }
+  if (
+    !isInsideGrid(gridPos, gridWidth, gridHeight) &&
+    !isNearAnyPath(worldPos, mapKey, OFF_MAP_PATH_PROXIMITY)
+  ) {
+    return false;
   }
 
   // Blocked positions (landmarks and special towers)

@@ -1,4 +1,5 @@
 import type { SpellData, SpellType, SpellUpgradeLevels } from "../types";
+import { hexToRgba } from "../utils/colorUtils";
 
 // Spell data
 export const SPELL_DATA: Record<SpellType, SpellData> = {
@@ -621,8 +622,6 @@ export interface SpellFullTheme {
   border: string;
   glow: string;
 }
-
-import { hexToRgba } from "../utils/colorUtils";
 
 function darkenHex(hex: string): string {
   const n = hex.replace("#", "");

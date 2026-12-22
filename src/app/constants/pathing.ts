@@ -35,10 +35,7 @@ const isUsablePath = (pathKey: string): boolean =>
 
 export function getLevelPathKeys(mapKey: string): string[] {
   const levelData = LEVEL_DATA[mapKey];
-  const candidates: string[] = [];
-
-  // Primary path always goes first when available.
-  candidates.push(mapKey);
+  const candidates: string[] = [mapKey];
 
   // New multi-path config.
   if (levelData?.pathKeys && levelData.pathKeys.length > 0) {
@@ -85,7 +82,7 @@ export function getLevelPaths(mapKey: string): ResolvedMapPath[] {
       }
       return { key, points };
     })
-    .filter((path): path is ResolvedMapPath => Boolean(path));
+    .filter((path): path is ResolvedMapPath => path != null);
 }
 
 export function getDefaultLevelPathKey(mapKey: string): string | null {

@@ -1,6 +1,6 @@
 import { ENEMY_DATA } from "../constants";
 import type { Enemy, Troop, Hero, Position } from "../types";
-import { getEnemyPosition, distance } from "../utils";
+import { getEnemyPosition } from "../utils";
 
 export type InspectHitType = "enemy" | "troop" | "hero";
 

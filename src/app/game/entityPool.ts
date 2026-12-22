@@ -1,3 +1,5 @@
+import type { Projectile, Enemy, EnemyType } from "../types";
+
 /**
  * Generic object pool that eliminates GC pressure from rapid create/destroy
  * cycles (e.g., projectiles that spawn every tower attack and die within 1s).
@@ -24,9 +26,9 @@ export class EntityPool<T extends { id: string }> {
   }
 
   acquire(): T {
-    if (this.freeIndices.length > 0) {
-      const idx = this.freeIndices.pop()!;
-      const obj = this.pool[idx];
+    const free = this.freeIndices.pop();
+    if (free !== undefined) {
+      const obj = this.pool[free];
       this.activeSet.add(obj);
       return obj;
     }
@@ -72,8 +74,6 @@ export class EntityPool<T extends { id: string }> {
 // ============================================================================
 // PROJECTILE POOL
 // ============================================================================
-
-import type { Projectile } from "../types";
 
 const PROJECTILE_POOL_SIZE = 256;
 let idCounter = 0;
@@ -123,8 +123,6 @@ export function acquireProjectile(
 // ============================================================================
 // ENEMY POOL
 // ============================================================================
-
-import type { Enemy, EnemyType } from "../types";
 
 const ENEMY_POOL_SIZE = 128;
 let enemyIdCounter = 0;

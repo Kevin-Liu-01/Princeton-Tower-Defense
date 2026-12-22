@@ -156,7 +156,7 @@ function scoreCandidatePositions(
 
       const nearBend = [...bendNodes].some((key) => {
         const [bx, by] = key.split(",").map(Number);
-        const bWorld: Position = { x: bx! * TILE_SIZE, y: by! * TILE_SIZE };
+        const bWorld: Position = { x: bx * TILE_SIZE, y: by * TILE_SIZE };
         const dx = worldPos.x - bWorld.x;
         const dy = worldPos.y - bWorld.y;
         return Math.sqrt(dx * dx + dy * dy) < TILE_SIZE * 5;
@@ -164,7 +164,7 @@ function scoreCandidatePositions(
 
       const nearIntersection = [...intersectionNodes].some((key) => {
         const [ix, iy] = key.split(",").map(Number);
-        const iWorld: Position = { x: ix! * TILE_SIZE, y: iy! * TILE_SIZE };
+        const iWorld: Position = { x: ix * TILE_SIZE, y: iy * TILE_SIZE };
         const dx = worldPos.x - iWorld.x;
         const dy = worldPos.y - iWorld.y;
         return Math.sqrt(dx * dx + dy * dy) < TILE_SIZE * 5;
@@ -231,7 +231,7 @@ function assignRole(
 ): TowerRole {
   const mortarCount = countRole(existingRoles, "backline_aoe");
   const labCount = countRole(existingRoles, "energy");
-  const total = existingRoles.length;
+
   const mortarTarget = Math.max(3, Math.round(targetCount * 0.18));
   const labTarget = Math.max(3, Math.round(targetCount * 0.18));
 
@@ -390,17 +390,6 @@ function isTooCloseToExisting(
   return false;
 }
 
-function filterByAllowedTowers(
-  slots: PlacementSlot[],
-  allowed: TowerType[] | null
-): PlacementSlot[] {
-  if (!allowed) {
-    return slots;
-  }
-  const allowedSet = new Set(allowed);
-  return slots.filter((s) => allowedSet.has(ROLE_TO_TYPE[s.role]));
-}
-
 function buildPhotoModePlacementsForMap(mapKey: string): Tower[] {
   const rng = createSeededRng(`photo-${mapKey}-v3`);
   const blockedPositions = getBlockedPositionsForMap(mapKey);
@@ -441,7 +430,7 @@ function buildPhotoModePlacementsForMap(mapKey: string): Tower[] {
     const j = Math.floor(rng() * (i + 1));
     const shuffleWindow = Math.min(8, i);
     if (Math.abs(i - j) <= shuffleWindow) {
-      [candidates[i], candidates[j]] = [candidates[j]!, candidates[i]!];
+      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
     }
   }
 
@@ -467,7 +456,7 @@ function buildPhotoModePlacementsForMap(mapKey: string): Tower[] {
       level: 1 as const,
       pos: p,
       rotation: 0,
-      type: ROLE_TO_TYPE[placedRoles[i]!],
+      type: ROLE_TO_TYPE[placedRoles[i]],
     }));
 
     const testType = allowedTowers?.[0] ?? "cannon";

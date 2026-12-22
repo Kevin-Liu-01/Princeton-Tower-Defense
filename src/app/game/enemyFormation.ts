@@ -136,7 +136,6 @@ export function getFormationLaneIndex(
       lane = center + dir * Math.min(maxSpread, arm);
       break;
     }
-    case "wedge":
     default: {
       if (spawnIndex === 0) {
         lane = center;
