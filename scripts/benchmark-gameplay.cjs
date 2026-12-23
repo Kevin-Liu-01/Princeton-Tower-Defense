@@ -177,6 +177,9 @@ const stats = (a) => {
   return [0.5, 0.95].map((n) => +a[Math.floor(a.length * n)].toFixed(2));
 };
 
+const work = (frame) => frame.update + frame.draw;
+const callbackDelay = (frame) => frame.end - work(frame) - frame.tick;
+
 async function measure(browser, mobile) {
   const context = await browser.newContext({
     viewport: mobile
@@ -243,6 +246,14 @@ async function measure(browser, mobile) {
     }
 
     const ticks = result.slice(1).map((f, i) => f.tick - result[i].tick);
+    const budget = 1000 / 60;
+    // Compare a gap with the work that preceded it, not the frame that
+    // resumed after it. These are timing observations, not GPU timings.
+    const beforeGap = result.filter((_, i) => ticks[i] >= 1.5 * budget);
+    const overBudget = beforeGap.filter((f) => work(f) > budget);
+    const lateStart = beforeGap.filter(
+      (f) => work(f) <= budget && f.end - f.tick > budget
+    );
     const fpsBy5s = [];
     for (let i = 0; i + 5000 <= duration; i += 5000) {
       fpsBy5s.push(
@@ -257,12 +268,20 @@ async function measure(browser, mobile) {
         duration,
         fpsBy5s,
         tickMs: stats(ticks),
+        frames: result.length,
+        workOverBudget: result.filter((f) => work(f) > budget).length,
+        gaps: {
+          afterLongWork: overBudget.length,
+          afterLateStart: lateStart.length,
+          afterOnTimeWork:
+            beforeGap.length - overBudget.length - lateStart.length,
+        },
         missedTicks: ticks.reduce(
           (sum, ms) => sum + Math.max(0, Math.round((ms * 60) / 1000) - 1),
           0
         ),
         updateMs: stats(result.map((f) => f.update)),
-        workMs: stats(result.map((f) => f.update + f.draw)),
+        workMs: stats(result.map(work)),
         meanMs:
           first.costs &&
           Object.fromEntries(
@@ -289,9 +308,7 @@ async function measure(browser, mobile) {
             ? [{ ms: Math.round(f.tick - first.tick), quality: f.quality }]
             : []
         ),
-        callbackDelayMs: stats(
-          result.map((f) => f.end - f.draw - f.update - f.tick)
-        ),
+        callbackDelayMs: stats(result.map(callbackDelay)),
         fps: +((1000 * (result.length - 1)) / (last.end - first.end)).toFixed(
           2
         ),
