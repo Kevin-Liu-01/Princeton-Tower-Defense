@@ -5,6 +5,10 @@ const { getOGFonts } = require("../src/app/seo/og-renderer.tsx");
 const { createBattleStore } = require("../src/app/game/battleStore.ts");
 const { TowerBuffs } = require("../src/app/game/towerBuffs.ts");
 const {
+  getCanvasCssSize,
+  resizeCanvases,
+} = require("../src/app/hooks/runtime/canvasResize.ts");
+const {
   findNearestTroopInRange,
   getTroopCellKey,
 } = require("../src/app/game/targeting.ts");
@@ -25,6 +29,40 @@ const {
   createPathReachability,
   getPathWaypoints,
 } = require("../src/app/game/pathReachability.ts");
+
+test("battle canvas measures before setup and reuses CSS dimensions until resize", () => {
+  let reads = 0;
+  const canvas = {
+    get clientWidth() {
+      reads++;
+      return 390;
+    },
+    get clientHeight() {
+      reads++;
+      return 800;
+    },
+    style: {},
+  };
+  assert.deepEqual(getCanvasCssSize(canvas), { width: 390, height: 800 });
+  const resize = (width, height, dpr) =>
+    resizeCanvases(
+      { current: canvas },
+      { current: null },
+      { current: null },
+      { current: { getBoundingClientRect: () => ({ width, height }) } },
+      { current: null },
+      { current: null },
+      { current: null },
+      () => dpr
+    );
+  resize(389.75, 800.25, 1.25);
+  assert.deepEqual(getCanvasCssSize(canvas), { width: 390, height: 800 });
+  resize(800, 390, 2);
+  assert.deepEqual(getCanvasCssSize(canvas), { width: 800, height: 390 });
+  assert.equal(canvas.width, 1600);
+  assert.equal(canvas.height, 780);
+  assert.equal(reads, 2);
+});
 
 test("troop queries preserve row-major ties, filters and range boundaries", () => {
   const buckets = new Map();

@@ -162,6 +162,7 @@ import { buildPathSegments, minDistanceToPath } from "../../utils/pathUtils";
 import type { PathSegment } from "../../utils/pathUtils";
 import { createSeededRandom } from "../../utils/seededRandom";
 import { getGameSettings, getSettingsVersion } from "../useSettings";
+import { getCanvasCssSize } from "./canvasResize";
 import {
   BG_OVERSCAN_X,
   BG_OVERSCAN_Y,
@@ -349,6 +350,50 @@ export interface RenderSceneParams {
   getSpecialTowerKey: (tower: Pick<SpecialTower, "type" | "pos">) => string;
 }
 
+const groundEffectTypes = new Set([
+  "fire_scorch",
+  "lightning_scorch",
+  "meteor_impact",
+]);
+const skyEffectTypes = new Set(["meteor_falling", "lightning_bolt"]);
+const overlayEffectTypes = new Set(["lightning", "beam", "chain", "zap"]);
+const directionalTowerEffects = new Set([
+  "flame_burst",
+  "cannon_shot",
+  "bullet_stream",
+  "music_notes",
+]);
+const ANIMATED_DEPTH_TYPES: ReadonlySet<string> = new Set([
+  "torch",
+  "fire",
+  "fire_pit",
+  "campfire",
+  "fountain",
+  "glowing_runes",
+  "tentacle",
+]);
+const ANIMATED_BG_TYPES: ReadonlySet<string> = new Set([
+  "deep_water",
+  "pond",
+  "lava_pool",
+  "lava_fall",
+  "poison_pool",
+  "lake",
+  "algae_pool",
+  "fishing_spot",
+  "carnegie_lake",
+]);
+const ALWAYS_DEPTH_SORTED_TYPES: ReadonlySet<string> = new Set([
+  "broken_wall",
+  "broken_bridge",
+  "ruins",
+  "hut",
+  "statue",
+  "obelisk",
+  "hanging_cage",
+  "fence",
+]);
+
 // ---------------------------------------------------------------------------
 // renderScene — the body of the render useCallback extracted verbatim
 // ---------------------------------------------------------------------------
@@ -443,8 +488,7 @@ export function renderScene(params: RenderSceneParams): void {
   // Resizing here keeps buffer + coordinate math atomic in the same rAF,
   // preventing a one-frame camera jerk from width = oldBuffer / newDpr.
   {
-    const cssW = canvas.clientWidth;
-    const cssH = canvas.clientHeight;
+    const { width: cssW, height: cssH } = getCanvasCssSize(canvas);
     const expectedW = Math.round(cssW * dpr);
     const expectedH = Math.round(cssH * dpr);
     if (canvas.width !== expectedW || canvas.height !== expectedH) {
@@ -1934,33 +1978,30 @@ export function renderScene(params: RenderSceneParams): void {
   // Merge pending death effects from the ref queue so they render immediately,
   // bypassing React state batch timing.
   const pendingDeath = pendingDeathEffectsRef.current;
-  const effectIds = new Set(effects.map((e) => e.id));
-  const mergedEffects: Effect[] = [...effects];
-  const now = performance.now();
-  const survivingPending: Effect[] = [];
-  for (const de of pendingDeath) {
-    if (effectIds.has(de.id)) {
-      continue;
+  let mergedEffects = effects;
+  if (pendingDeath.length > 0) {
+    const effectIds = new Set(effects.map((e) => e.id));
+    mergedEffects = [...effects];
+    const now = performance.now();
+    const survivingPending: Effect[] = [];
+    for (const de of pendingDeath) {
+      if (effectIds.has(de.id)) {
+        continue;
+      }
+      const spawnedAt =
+        (de as Effect & { _spawnedAt?: number })._spawnedAt || now;
+      const elapsed = now - spawnedAt;
+      de.progress = Math.min(0.99, elapsed / (de.duration || 500));
+      if (de.progress < 0.99) {
+        mergedEffects.push(de);
+        survivingPending.push(de);
+      }
     }
-    const spawnedAt =
-      (de as Effect & { _spawnedAt?: number })._spawnedAt || now;
-    const elapsed = now - spawnedAt;
-    de.progress = Math.min(0.99, elapsed / (de.duration || 500));
-    if (de.progress < 0.99) {
-      mergedEffects.push(de);
-      survivingPending.push(de);
-    }
+    pendingDeathEffectsRef.current = survivingPending;
   }
-  pendingDeathEffectsRef.current = survivingPending;
 
   // Ground-level spell effects (scorch marks, impact craters) render above roads/hazards
   // but below decorations, towers, and entities.
-  const groundEffectTypes = new Set([
-    "fire_scorch",
-    "lightning_scorch",
-    "meteor_impact",
-  ]);
-  const skyEffectTypes = new Set(["meteor_falling", "lightning_bolt"]);
   const deathEffectType = "enemy_death";
   const groundEffects: Effect[] = [];
   const skyEffects: Effect[] = [];
@@ -2162,36 +2203,6 @@ export function renderScene(params: RenderSceneParams): void {
     }, []);
 
     const DEPTH_LAYER_ROAD_DIST = TILE_SIZE * 7;
-    const ANIMATED_DEPTH_TYPES: ReadonlySet<string> = new Set([
-      "torch",
-      "fire",
-      "fire_pit",
-      "campfire",
-      "fountain",
-      "glowing_runes",
-      "tentacle",
-    ]);
-    const ANIMATED_BG_TYPES: ReadonlySet<string> = new Set([
-      "deep_water",
-      "pond",
-      "lava_pool",
-      "lava_fall",
-      "poison_pool",
-      "lake",
-      "algae_pool",
-      "fishing_spot",
-      "carnegie_lake",
-    ]);
-    const ALWAYS_DEPTH_SORTED_TYPES: ReadonlySet<string> = new Set([
-      "broken_wall",
-      "broken_bridge",
-      "ruins",
-      "hut",
-      "statue",
-      "obelisk",
-      "hanging_cage",
-      "fence",
-    ]);
     const decorPathKeys =
       activeWaveSpawnPaths.length > 0
         ? activeWaveSpawnPaths
@@ -2547,13 +2558,6 @@ export function renderScene(params: RenderSceneParams): void {
       type: "projectile",
     });
   });
-  const overlayEffectTypes = new Set(["lightning", "beam", "chain", "zap"]);
-  const directionalTowerEffects = new Set([
-    "flame_burst",
-    "cannon_shot",
-    "bullet_stream",
-    "music_notes",
-  ]);
   mergedEffects.forEach((eff) => {
     if (
       eff.labHits ||

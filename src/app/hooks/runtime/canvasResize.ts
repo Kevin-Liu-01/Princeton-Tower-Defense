@@ -9,6 +9,22 @@ import type {
 } from "./renderScene";
 import { BG_OVERSCAN_X, BG_OVERSCAN_Y } from "./runtimeConfig";
 
+// Once resizeCanvases fixes the canvas size in CSS pixels, avoid forcing
+// layout after HUD writes. Keep clientWidth/Height rounding for DPR changes.
+const cssSizes = new WeakMap<
+  HTMLCanvasElement,
+  { width: number; height: number }
+>();
+
+export function getCanvasCssSize(canvas: HTMLCanvasElement) {
+  return (
+    cssSizes.get(canvas) ?? {
+      width: canvas.clientWidth,
+      height: canvas.clientHeight,
+    }
+  );
+}
+
 export function resizeCanvases(
   canvasRef: RefObject<HTMLCanvasElement | null>,
   bgCanvasRef: RefObject<HTMLCanvasElement | null>,
@@ -40,6 +56,10 @@ export function resizeCanvases(
     canvas.height = newH;
     canvas.style.width = `${rect.width}px`;
     canvas.style.height = `${rect.height}px`;
+    cssSizes.set(canvas, {
+      width: Math.round(rect.width),
+      height: Math.round(rect.height),
+    });
     if (bgCanvas) {
       bgCanvas.width = Math.round((rect.width + BG_OVERSCAN_X) * dpr);
       bgCanvas.height = Math.round((rect.height + BG_OVERSCAN_Y) * dpr);
