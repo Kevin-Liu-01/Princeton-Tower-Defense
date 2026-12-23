@@ -276,7 +276,7 @@ export function renderTower(
         tower,
         zoom,
         gameSettings.animation.towerAnimations ? time : 0,
-        targetCtx !== ctx
+        targetCtx !== ctx || tower.type === "station"
       );
       return;
     }

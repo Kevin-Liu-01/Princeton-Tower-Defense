@@ -27,9 +27,10 @@ const cache = new Map<string, CachedTowerSprite>();
 const bases = new Map<string, HTMLCanvasElement>();
 let baseScale = 0;
 let baseResolution = 0;
+const MAX_BASE_PIXELS = 2 * 1024 * 1024;
 
-// Only the 14 masterwork variants at the current camera scale. Retain
-// at most 8 MiB; oversized close-ups fall back to the vector path.
+// Share masonry at the current camera scale. Retain at most 8 MiB;
+// oversized close-ups use the vector path.
 export function drawCachedBase(
   ctx: CanvasRenderingContext2D,
   position: { x: number; y: number },
@@ -37,12 +38,16 @@ export function drawCachedBase(
   zoom: number,
   paint: (target: CanvasRenderingContext2D) => void
 ): boolean {
+  if (typeof document === "undefined") {
+    return false;
+  }
   const resolution = ctx.getTransform().a;
   const scale = zoom * resolution;
   const x = Math.ceil(72 * scale);
   const y = Math.ceil(136 * scale);
   const height = y + Math.ceil(46 * scale);
-  if (scale <= 0 || x * 2 * height * 14 > 2 * 1024 * 1024) {
+  const pixels = x * 2 * height;
+  if (scale <= 0 || pixels * 14 > MAX_BASE_PIXELS) {
     return false;
   }
   if (scale !== baseScale || resolution !== baseResolution) {
@@ -50,24 +55,46 @@ export function drawCachedBase(
     baseScale = scale;
     baseResolution = resolution;
   }
-  let canvas = bases.get(key);
-  if (!canvas) {
-    canvas = document.createElement("canvas");
+  // Align blits to physical pixels. A fractional camera origin belongs
+  // inside the vector transform, not in a second bilinear resampling.
+  const px = position.x * resolution;
+  const py = position.y * resolution;
+  const left = Math.floor(px) - x;
+  const top = Math.floor(py) - y;
+  const dx = px - left;
+  const dy = py - top;
+  const variant = `${key}:${dx}:${dy}`;
+  let canvas = bases.get(variant);
+  if (canvas) {
+    bases.delete(variant);
+  } else {
+    // All bases at this scale have identical dimensions. Recycle stale
+    // camera positions so panning cannot permanently fill the cache.
+    if ((bases.size + 1) * pixels > MAX_BASE_PIXELS) {
+      const oldest = bases.entries().next().value;
+      if (!oldest) {
+        return false;
+      }
+      bases.delete(oldest[0]);
+      canvas = oldest[1];
+    } else {
+      canvas = document.createElement("canvas");
+      canvas.height = height;
+    }
     canvas.width = x * 2;
-    canvas.height = height;
     const target = canvas.getContext("2d");
     if (!target) {
       return false;
     }
-    target.setTransform(scale, 0, 0, scale, x, y);
+    target.setTransform(scale, 0, 0, scale, dx, dy);
     target.lineJoin = "round";
     paint(target);
-    bases.set(key, canvas);
   }
+  bases.set(variant, canvas);
   ctx.drawImage(
     canvas,
-    position.x - x / resolution,
-    position.y - y / resolution,
+    left / resolution,
+    top / resolution,
     canvas.width / resolution,
     height / resolution
   );

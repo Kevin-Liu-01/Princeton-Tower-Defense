@@ -445,15 +445,7 @@ function crystal(
   p.glow(x - r * 0.2, y - h * 0.28, r * 0.9, light);
 }
 
-function dial(
-  p: Iso,
-  x: number,
-  y: number,
-  r: number,
-  m: Material,
-  light: string,
-  t: number
-) {
+function dialFace(p: Iso, x: number, y: number, r: number, m: Material) {
   p.oval(x, y, r + 1, r + 1, m[1], m[0]);
   p.oval(x, y, r - 1, r - 1, iron[0], m[3], 1);
   for (let i = 0; i < 12; i++) {
@@ -467,16 +459,19 @@ function dial(
       0.7
     );
   }
+}
+
+function clockHands(p: Iso, x: number, y: number, r: number, t: number) {
   p.line(
     [
       [x - 3, y - 2],
       [x, y],
       [x + Math.sin(t) * (r - 3), y - Math.cos(t) * (r - 3)],
     ],
-    m[4],
+    brass[4],
     1
   );
-  p.glow(x, y, 3, light);
+  p.glow(x, y, 3, amber);
 }
 
 function bellTowerBase(p: Iso, a: boolean) {
@@ -671,7 +666,10 @@ function club(p: Iso, a: boolean, t: number) {
       );
       pennant(p, s * 19, -s * 19, 92, s, t, crimson);
     }
-    p.wall(0, 13, 64, -1, () => dial(p, 0, -11, 10, brass, amber, t * 0.5));
+    p.wall(0, 13, 64, -1, () => {
+      dialFace(p, 0, -11, 10, brass);
+      clockHands(p, 0, -11, 10, t * 0.5);
+    });
     pennant(p, 0, 0, 119, 1, t, jade);
   }
 }
@@ -687,18 +685,13 @@ function stationBase(p: Iso, a: boolean) {
     p.line([project(x, 13, 11), project(x, 31, 11)], steel[4], 1.2);
   }
   hall(p, 18, 12, 38, m, trim, light, !a);
-}
 
-function station(p: Iso, a: boolean, t: number) {
-  const m = a ? brick : indigo,
-    trim = a ? stone : steel,
-    light = a ? amber : aqua;
   if (a) {
     p.roof(0, 0, 53, 21, 21, jade, 5);
     p.box(0, 0, 67, 9, 27, brick);
     for (const side of sides) {
       p.wall(side === 1 ? 9 : 0, side === 1 ? 0 : 9, 84, side, () =>
-        dial(p, 0, 0, 7.5, brass, amber, t * 0.6)
+        dialFace(p, 0, 0, 7.5, brass)
       );
     }
     p.box(0, 0, 94, 11, 3, stone);
@@ -716,7 +709,6 @@ function station(p: Iso, a: boolean, t: number) {
     }
     p.box(0, 0, 70, 18, 4, steel);
     spire(p, -7, -7, 74, 30, 6, indigo, indigo, aqua);
-    pennant(p, -7, -7, 122, 1, t, crimson);
     for (const i of [-1, 0, 1]) {
       p.box(i * 12, 15, 74, 3, 7, stone);
       p.box(15, i * 12, 74, 3, 7, stone);
@@ -736,11 +728,6 @@ function station(p: Iso, a: boolean, t: number) {
         light
       )
     );
-    if (!a) {
-      pennant(p, side * 20, -side * 20, 96, side, t, indigo);
-    } else {
-      pennant(p, side * 20, -side * 20, 72, side, t, crimson);
-    }
   }
   for (const s of sides) {
     const x = s * 40;
@@ -773,6 +760,31 @@ function station(p: Iso, a: boolean, t: number) {
   for (const s of sides) {
     p.wall(s === 1 ? 30 : 24, s === 1 ? 24 : 30, 13, s, () =>
       lancet(p, 0, 0, 3.5, 15, trim, light)
+    );
+  }
+}
+
+// The eaves cover the upper rims of the dials. Keep the faces in the
+// masonry pass and animate only the hands, flags and steam above it.
+function station(p: Iso, a: boolean, t: number) {
+  if (a) {
+    for (const side of sides) {
+      p.wall(side === 1 ? 9 : 0, side === 1 ? 0 : 9, 84, side, () =>
+        clockHands(p, 0, 0, 7.5, t * 0.6)
+      );
+    }
+  } else {
+    pennant(p, -7, -7, 122, 1, t, crimson);
+  }
+  for (const side of sides) {
+    pennant(
+      p,
+      side * 20,
+      -side * 20,
+      a ? 72 : 96,
+      side,
+      t,
+      a ? crimson : indigo
     );
   }
   if (a) {

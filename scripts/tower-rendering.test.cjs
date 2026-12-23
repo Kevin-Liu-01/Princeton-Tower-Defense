@@ -3,6 +3,7 @@ const { test } = require("node:test");
 const { createCanvas } = require("@napi-rs/canvas");
 require("./register-typescript.cjs");
 const {
+  drawCachedBase,
   drawCachedTowerSprite,
   clearTowerSpriteCache,
   canCacheTowerSprite,
@@ -375,6 +376,109 @@ test("busy tower cache tracks pan, new attacks, and large aim changes", () => {
   } finally {
     clearTowerSpriteCache();
     global.document = original;
+  }
+});
+
+test("panning through fractional positions recycles old tower bases", (t) => {
+  const original = global.document;
+  clearTowerSpriteCache();
+  let created = 0;
+  global.document = {
+    createElement: () => {
+      created++;
+      return createCanvas(1, 1);
+    },
+  };
+  t.after(() => {
+    clearTowerSpriteCache();
+    global.document = original;
+  });
+  const ctx = createCanvas(400, 440).getContext("2d");
+  ctx.scale(1.25, 1.25);
+  let paints = 0;
+  const draw = (i) =>
+    drawCachedBase(ctx, { x: 120 + i / 128, y: 180 }, "stationA", 1.2, () => {
+      paints++;
+    });
+  for (let i = 0; i < 64; i++) {
+    assert.ok(draw(i));
+  }
+  assert.ok(created > 0 && created * 216 * 273 * 4 <= 8 * 1024 * 1024);
+  assert.ok(draw(63));
+  assert.equal(paints, 64);
+  assert.ok(draw(0));
+  assert.equal(paints, 65);
+});
+
+test("station masonry is reused while hands, flags and steam stay live", (t) => {
+  const original = global.document;
+  const buffers = [];
+  global.document = {
+    createElement: () => {
+      const buffer = createCanvas(1, 1);
+      buffers.push(buffer);
+      return buffer;
+    },
+  };
+  t.after(() => {
+    clearTowerSpriteCache();
+    global.document = original;
+  });
+  for (const upgrade of ["A", "B"]) {
+    const tower = {
+      type: "station",
+      capstone: true,
+      upgrade,
+      trainAnimProgress: 0.35,
+    };
+    for (const [zoom, dpr] of [
+      [1, 1],
+      [0.85, 1.25],
+      [1, 2],
+    ]) {
+      clearTowerSpriteCache();
+      buffers.length = 0;
+      const ctx = createCanvas(420, 440).getContext("2d");
+      ctx.scale(dpr, dpr);
+      const pos = { x: 210 / dpr, y: 330 / dpr - zoom * 8 };
+      const draw = (time, cached) => {
+        ctx.clearRect(0, 0, 420, 440);
+        drawCapstoneModel(ctx, pos, tower, zoom, time, cached);
+        return ctx.getImageData(0, 0, 420, 440).data;
+      };
+      const first = draw(0, true);
+      const second = draw(2.3, true);
+      assert.equal(buffers.length, 1);
+      const live = draw(2.3, false);
+      let alphaError = 0;
+      let motion = 0;
+      for (let i = 0; i < live.length; i += 4) {
+        alphaError += Math.abs(live[i + 3] - second[i + 3]);
+        if (first[i] !== second[i]) {
+          motion++;
+        }
+      }
+      assert.ok(motion > 30, "flags must keep moving on cache hits");
+      assert.ok(alphaError < 255 * 5, "the roof and spires must stay aligned");
+      const x = Math.round((pos.x + 9 * zoom) * dpr);
+      const y = Math.round((pos.y - 79.5 * zoom) * dpr);
+      const clock = (frame) => {
+        const pixels = [];
+        for (let row = y - 5; row <= y + 5; row++) {
+          const offset = (row * 420 + x - 5) * 4;
+          pixels.push(...frame.subarray(offset, offset + 44));
+        }
+        return pixels;
+      };
+      if (upgrade === "A") {
+        assert.notDeepEqual(clock(first), clock(second));
+      }
+      // A fractional DPR can round a composited channel by one step.
+      const reference = clock(live);
+      assert.ok(
+        clock(second).every((value, i) => Math.abs(value - reference[i]) <= 1)
+      );
+    }
   }
 });
 
