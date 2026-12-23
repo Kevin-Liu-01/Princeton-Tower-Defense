@@ -10,11 +10,11 @@ import { getFacingRightToward } from "../../game/unitMovement";
 import type { Enemy, EnemyType, Position, MapTheme } from "../../types";
 import {
   worldToScreen,
-  worldToScreenRounded,
   getEnemyPosition,
   lightenColor,
   darkenColor,
 } from "../../utils";
+import { ENEMY_SWING_MS } from "../actorPose";
 import { renderInspectIndicator } from "../effects/inspectIndicator";
 import type { InspectRenderPass } from "../effects/inspectIndicator";
 import { getScenePressure, getPerformanceSettings } from "../performance";
@@ -269,6 +269,18 @@ const ENEMY_DRAW_SCALE: Partial<Record<string, number>> = {
   brood_mother: 1.8,
 };
 
+function enemyBob(enemy: Enemy, time: number, zoom: number) {
+  return (
+    Math.sin(time * 5 + enemy.pathIndex + (enemy.progress ?? 0)) * 2 * zoom
+  );
+}
+
+export function enemyAttackPhase(now: number, started: number): number {
+  return started > 0
+    ? Math.max(0, 1 - Math.max(0, now - started) / ENEMY_SWING_MS)
+    : 0;
+}
+
 export function renderEnemy(
   ctx: CanvasRenderingContext2D,
   enemy: Enemy,
@@ -281,7 +293,7 @@ export function renderEnemy(
   cameraOffset?: Position,
   cameraZoom?: number,
   worldPos = getEnemyPosition(enemy, enemy.pathKey || selectedMap),
-  screenPos = worldToScreenRounded(
+  screenPos = worldToScreen(
     worldPos,
     canvasWidth,
     canvasHeight,
@@ -305,7 +317,7 @@ export function renderEnemy(
   const size = eData.size * zoom;
   const isFlying = eData.flying;
   const floatOffset = isFlying ? Math.sin(time * 3) * 10 * zoom : 0;
-  const bobOffset = Math.sin(time * 5 + enemy.pathIndex) * 2 * zoom;
+  const bobOffset = enemyBob(enemy, time, zoom);
   const drawY =
     screenPos.y -
     size / 2 -
@@ -330,17 +342,12 @@ export function renderEnemy(
   const damageFlashIntensity =
     enemy.damageFlash > 0 ? Math.min(1, enemy.damageFlash / 260) : 0;
 
-  const attackDuration = 450;
   const lastAttackTime = Math.max(
     enemy.lastTroopAttack || 0,
     enemy.lastHeroAttack || 0,
     enemy.lastRangedAttack || 0
   );
-  const timeSinceAttack = now - lastAttackTime;
-  const attackPhase =
-    lastAttackTime > 0 && timeSinceAttack < attackDuration
-      ? 1 - Math.max(0, timeSinceAttack) / attackDuration
-      : 0;
+  const attackPhase = enemyAttackPhase(now, lastAttackTime);
 
   const attackScalePulse =
     attackPhase > 0 ? 1 + Math.sin(attackPhase * Math.PI) * 0.12 : 1;
@@ -418,12 +425,7 @@ export function renderEnemy(
     renderEnemyAura(ctx, enemyCategory, screenPos.x, drawY, size, now, zoom);
   }
 
-  // Body poses match the 30 Hz sprite cadence across the 450 ms swing.
-  // Keep the live impact pulse out of the bitmap resolution and cache key.
   const busy = getScenePressure().skipDecorativeEffects;
-  const pose = busy
-    ? Math.ceil(attackPhase * 7) * 2
-    : Math.ceil(attackPhase * 14);
   if (!busy && damageFlashIntensity > 0) {
     drawEnemySprite(
       ctx,
@@ -461,18 +463,14 @@ export function renderEnemy(
           spriteTime,
           isFlying,
           zoom,
-          pose / 14,
+          attackPhase,
           region
         );
       },
-      pose,
+      attackPhase ? lastAttackTime : 0,
       pulse,
       dpr,
-      undefined,
-      "enemy",
-      busy && pose > 2
-        ? (lastAttackTime + attackDuration * (1 - (pose - 2) / 14)) / 1000
-        : undefined
+      "enemy"
     );
   }
 
@@ -1380,7 +1378,8 @@ export function renderEnemyInspectIndicator(
   isHovered: boolean,
   cameraOffset?: Position,
   cameraZoom?: number,
-  renderPass: InspectRenderPass = "all"
+  renderPass: InspectRenderPass = "all",
+  frameNowMs = Date.now()
 ) {
   const pathKey = enemy.pathKey || selectedMap;
   const worldPos = getEnemyPosition(enemy, pathKey);
@@ -1394,13 +1393,13 @@ export function renderEnemyInspectIndicator(
   );
   const zoom = cameraZoom || 1;
   const eData = ENEMY_DATA[enemy.type];
-  const time = Date.now() / 1000;
+  const time = frameNowMs / 1000;
 
   const { size } = eData;
   const sizeZoomed = size * zoom;
   const isFlying = eData.flying;
   const floatOffset = isFlying ? Math.sin(time * 3) * 10 * zoom : 0;
-  const bobOffset = Math.sin(time * 5 + enemy.pathIndex) * 2 * zoom;
+  const bobOffset = enemyBob(enemy, time, zoom);
   const drawY =
     screenPos.y -
     sizeZoomed / 2 -

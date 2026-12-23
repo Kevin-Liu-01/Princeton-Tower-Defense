@@ -1,6 +1,6 @@
 import { ENEMY_DATA } from "../constants/enemies";
 import { renderDecorationItem } from "./decorations/renderDecorationItem";
-import { drawEnemySprite } from "./enemies/renderEnemy";
+import { drawEnemySprite, enemyAttackPhase } from "./enemies/renderEnemy";
 import {
   interceptShadows,
   refreshShadowCache,
@@ -71,7 +71,7 @@ function paintPose(data: PoseRequest) {
       time,
       enemy.flying,
       art.zoom,
-      art.pose / 14,
+      enemyAttackPhase(time * 1000, art.attackStart),
       art.region
     );
   } else if (art.kind === "rider") {

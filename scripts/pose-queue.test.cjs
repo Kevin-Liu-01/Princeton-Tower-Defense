@@ -124,30 +124,47 @@ test("saturating unit jobs does not delay predictable desktop frames", async () 
   global.Worker = Object;
   global.OffscreenCanvas = Object;
   const workers = [];
-  const stop = startPoseQueue(() => {
-    const mock = {
-      sent: [],
-      postMessage(batch) {
-        this.sent.push(...batch);
-      },
-      addEventListener(event, handler) {
-        this[event] = handler;
-      },
-      terminate() {
-        this.stopped = true;
-      },
-    };
-    workers.push(mock);
-    return mock;
-  }, true);
+  const stop = startPoseQueue(
+    () => {
+      const mock = {
+        sent: [],
+        postMessage(batch) {
+          this.sent.push(...batch);
+        },
+        addEventListener(event, handler) {
+          this[event] = handler;
+        },
+        terminate() {
+          this.stopped = true;
+        },
+      };
+      workers.push(mock);
+      return mock;
+    },
+    true,
+    true
+  );
   try {
+    const swing = { kind: "enemy", attackStart: 1000 };
+    preparePose("starting", 1, 1.05, 100, 1, swing);
+    preparePose("finished", 1, 1.45, 100, 1, swing);
+    await Promise.resolve();
+    assert.equal(workers[2].sent.length, 1);
+    assert.equal(workers[0].sent.length, 0);
     for (let i = 0; i < 80; i++) {
       preparePose("attack" + i, 1, 0, 100, 1, { kind: "enemy" });
     }
+    assert.ok(
+      workers[0].sent.length > 0,
+      "start painting before the frame ends"
+    );
     const prop = {};
     nextPose(prop, 10, 0.6, 100, 1, { kind: "scenery" }, 2);
     await Promise.resolve();
-    assert.equal(workers[0].sent.length, 64);
+    assert.equal(workers[0].sent.length, 63);
+    workers[2].message({
+      data: [{ id: workers[2].sent[0].id, pixels: 10_000 }],
+    });
     assert.equal(workers[1].sent.length, 1);
     assert.equal(workers[1].sent[0].deadline, performance.timeOrigin + 600);
     const expired = workers[0].sent.map(({ id, side }) => ({
@@ -160,7 +177,7 @@ test("saturating unit jobs does not delay predictable desktop frames", async () 
       preparePose("attack" + i, 1, now / 1000, 100, 1, { kind: "enemy" });
     }
     await Promise.resolve();
-    assert.equal(workers[0].sent.length, 128);
+    assert.equal(workers[0].sent.length, 127);
     assert.ok(Math.abs(workers[0].sent.at(-1).deadline - now) < 1);
     const bitmap = { width: 100, height: 100, close() {} };
     workers[1].message({ data: [{ id: workers[1].sent[0].id, bitmap }] });

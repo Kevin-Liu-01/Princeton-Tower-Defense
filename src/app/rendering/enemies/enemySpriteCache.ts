@@ -1,5 +1,4 @@
 import type { EnemyType, MapTheme } from "../../types";
-import { usesMobileRenderBudget } from "../deviceProfile";
 import {
   getScenePressure,
   getEffectiveShadowBlur,
@@ -9,14 +8,11 @@ import { discardPose, nextPose, preparePose } from "../poseQueue";
 import { clearHealthBars } from "./healthBar";
 
 interface CachedSprite {
-  alternateKey?: string;
+  slots?: string[];
   canvas: HTMLCanvasElement;
   bitmap?: ImageBitmap;
   context: CanvasRenderingContext2D;
-  frame: number;
-  phase: number;
   lastUse: number;
-  action?: string;
   padding: number;
   pixels: number;
 }
@@ -39,11 +35,9 @@ export function enemySpritePadding(type: string, size: number): number {
 
 const MAX_ENTRIES = 96;
 const MAX_PIXELS = 4 * 1024 * 1024; // 16 MiB of RGBA backing stores.
-const ANIMATION_FPS = 30;
-const FIRST_SWING = 14;
-const swingPhase = (pose: number) => (pose * 0.618_034) % 1;
+const DISPLAY_HZ = 60;
+const LOOKAHEAD = 3;
 let cachedPixels = 0;
-let nextPhase = 0;
 
 /**
  * Share matching body poses. World movement, facing, shadows, attack effects,
@@ -67,12 +61,10 @@ export function drawCachedUnitBody(
     cy: number,
     spriteTime: number
   ) => void,
-  pose = 0,
+  attackStart = 0,
   pulseScale = 1,
   dpr?: number,
-  action?: string,
-  prepare?: "rider" | "enemy",
-  nextSwingTime?: number
+  prepare?: "rider" | "enemy"
 ): void {
   // Gameplay already knows the backing scale; avoid reading a DOMMatrix per unit.
   if (dpr === undefined) {
@@ -82,11 +74,8 @@ export function drawCachedUnitBody(
       1000;
   }
   const resolution = Math.min(2, Math.max(1, dpr));
-  const busy = getScenePressure().skipDecorativeEffects;
-  const fps = !busy ? ANIMATION_FPS : action === undefined ? 12 : 24;
-  const desktopEnemy = prepare === "enemy" && busy && !usesMobileRenderBudget();
-  const variant = `${type}:${size}:${zoom}:${region}:${resolution}:${getEffectiveShadowBlur(1)}:${fps}`;
-  const key = `${variant}:${pose}`;
+  // Only enemies that started a swing together can share its body.
+  const key = `${type}:${size}:${zoom}:${region}:${resolution}:${getEffectiveShadowBlur(1)}:${attackStart}`;
   let sprite = cache.get(key);
 
   if (!sprite) {
@@ -97,6 +86,7 @@ export function drawCachedUnitBody(
       drawSprite(ctx, x, y, time);
       return;
     }
+    let reusable: HTMLCanvasElement | undefined;
     while (cache.size >= MAX_ENTRIES || cachedPixels + pixels > MAX_PIXELS) {
       const oldestEntry = cache.entries().next().value;
       if (!oldestEntry) {
@@ -110,18 +100,23 @@ export function drawCachedUnitBody(
         return;
       }
       cachedPixels -= oldest.pixels;
-      discardPose(oldestKey);
-      if (oldest.alternateKey) {
-        discardPose(oldest.alternateKey);
-      }
+      oldest.slots?.forEach(discardPose);
+
       oldest.bitmap?.close();
-      oldest.canvas.width = 1;
-      oldest.canvas.height = 1;
+      // An expired swing often has exactly the backing store we need.
+      if (!reusable && oldest.canvas.width === side) {
+        reusable = oldest.canvas;
+      } else {
+        oldest.canvas.width = 1;
+        oldest.canvas.height = 1;
+      }
       cache.delete(oldestKey);
     }
-    const canvas = document.createElement("canvas");
-    canvas.width = side;
-    canvas.height = side;
+    const canvas = reusable ?? document.createElement("canvas");
+    if (!reusable) {
+      canvas.width = side;
+      canvas.height = side;
+    }
     const context = canvas.getContext("2d");
     if (!context) {
       drawSprite(ctx, x, y, time);
@@ -130,59 +125,73 @@ export function drawCachedUnitBody(
     interceptShadows(context);
     context.setTransform(resolution, 0, 0, resolution, 0, 0);
     sprite = {
-      alternateKey:
-        prepare === "rider" || (desktopEnemy && pose === FIRST_SWING)
-          ? key + ":odd"
-          : undefined,
+      slots: prepare
+        ? Array.from({ length: LOOKAHEAD }, (_, index) => key + ":" + index)
+        : undefined,
       canvas,
       context,
-      frame: -1,
       padding,
       pixels,
-      phase: prepare === "enemy" && pose ? swingPhase(pose) : nextPhase,
       lastUse: -1,
     };
-    // Spread expensive pose refreshes across display frames instead of
-    // repainting every variant in a wave on the same 12 Hz tick.
-    nextPhase = (nextPhase + 0.618_034) % 1;
     cachedPixels += pixels;
   }
 
   // Keep frequently drawn variants resident as types enter and leave the wave.
   if (sprite.lastUse !== time) {
+    const previousTime = sprite.lastUse;
     sprite.lastUse = time;
     cache.delete(key);
     cache.set(key, sprite);
-  }
-  const phase = busy ? sprite.phase : 0;
-  const frame = Math.floor(time * fps + phase);
-  if (sprite.frame !== frame || sprite.action !== action) {
-    // Separate even and odd ticks so speculative wind-ups cannot displace
-    // the current pose. Target direction and impact stay on the main canvas.
-    const ahead = sprite.alternateKey ? 2 : 1;
+
+    // The display clock only selects a worker prediction. Never hold a pose
+    // across renders, even when two frames land in the same clock slot.
     sprite.bitmap?.close();
-    sprite.bitmap =
-      prepare && getScenePressure().forceShadowsOff
-        ? nextPose(
-            sprite.alternateKey && frame % 2 ? sprite.alternateKey : key,
-            frame,
-            (frame + ahead - phase) / fps,
-            sprite.canvas.width,
-            resolution,
-            prepare === "enemy"
-              ? {
-                  kind: "enemy",
-                  type: type as EnemyType,
-                  region: region as MapTheme,
-                  size,
-                  zoom,
-                  pose,
-                  center: sprite.padding,
-                }
-              : { kind: "rider", type, size, zoom, center: sprite.padding },
-            ahead
-          )
-        : undefined;
+    sprite.bitmap = undefined;
+    if (prepare && sprite.slots && getScenePressure().forceShadowsOff) {
+      const frame = Math.round(time * DISPLAY_HZ);
+      const { slots } = sprite;
+      const art =
+        prepare === "enemy"
+          ? {
+              kind: "enemy" as const,
+              type: type as EnemyType,
+              region: region as MapTheme,
+              size,
+              zoom,
+              attackStart,
+              center: sprite.padding,
+            }
+          : {
+              kind: "rider" as const,
+              type,
+              size,
+              zoom,
+              center: sprite.padding,
+            };
+      // Fill only the missing ticks after a skip. At steady state we
+      // consume the current pose and queue just one replacement.
+      const elapsed = frame - Math.round(previousTime * DISPLAY_HZ);
+      for (let i = Math.max(1, LOOKAHEAD + 1 - elapsed); i < LOOKAHEAD; i++) {
+        preparePose(
+          slots[(frame + i) % LOOKAHEAD],
+          frame + i,
+          time + i / DISPLAY_HZ,
+          sprite.canvas.width,
+          resolution,
+          art
+        );
+      }
+      sprite.bitmap = nextPose(
+        slots[frame % LOOKAHEAD],
+        frame,
+        time + LOOKAHEAD / DISPLAY_HZ,
+        sprite.canvas.width,
+        resolution,
+        art,
+        LOOKAHEAD
+      );
+    }
     if (!sprite.bitmap) {
       sprite.context.clearRect(
         0,
@@ -191,56 +200,8 @@ export function drawCachedUnitBody(
         sprite.canvas.height / resolution
       );
       sprite.context.save();
-      drawSprite(
-        sprite.context,
-        sprite.padding,
-        sprite.padding,
-        busy ? time : frame / fps
-      );
+      drawSprite(sprite.context, sprite.padding, sprite.padding, time);
       sprite.context.restore();
-    }
-    sprite.frame = frame;
-    sprite.action = action;
-    // Idle enemies have no attack timestamp yet. Warm the opening pose for
-    // the next body tick, but only for types that have actually attacked.
-    const opening = desktopEnemy && pose === 0;
-    if (
-      prepare === "enemy" &&
-      (opening || (nextSwingTime !== undefined && pose > 2)) &&
-      getScenePressure().forceShadowsOff
-    ) {
-      const next = opening ? FIRST_SWING : pose - 2;
-      const nextKey = `${variant}:${next}`;
-      const phaseOffset = swingPhase(next);
-      // Leave at least half a body tick for speculative work. A known
-      // swing, in contrast, must land on its actual animation boundary.
-      const nextFrame =
-        nextSwingTime === undefined
-          ? Math.ceil(time * fps + phaseOffset + 0.5)
-          : Math.floor(nextSwingTime * fps + phaseOffset);
-      const nextTime = nextSwingTime ?? (nextFrame - phaseOffset) / fps;
-      const target = cache.get(nextKey);
-      if (
-        (!opening || (target && time - target.lastUse < 3)) &&
-        target?.frame !== nextFrame
-      ) {
-        preparePose(
-          target?.alternateKey && nextFrame % 2 ? target.alternateKey : nextKey,
-          nextFrame,
-          nextTime,
-          sprite.canvas.width,
-          resolution,
-          {
-            kind: "enemy",
-            type: type as EnemyType,
-            region: region as MapTheme,
-            size,
-            zoom,
-            pose: next,
-            center: sprite.padding,
-          }
-        );
-      }
     }
   }
   ctx.drawImage(
@@ -255,11 +216,8 @@ export function drawCachedUnitBody(
 export const drawCachedEnemySprite = drawCachedUnitBody;
 
 export function clearEnemySpriteCache(): void {
-  for (const [key, sprite] of cache) {
-    discardPose(key);
-    if (sprite.alternateKey) {
-      discardPose(sprite.alternateKey);
-    }
+  for (const sprite of cache.values()) {
+    sprite.slots?.forEach(discardPose);
     sprite.bitmap?.close();
     sprite.canvas.width = 1;
     sprite.canvas.height = 1;
@@ -267,5 +225,4 @@ export function clearEnemySpriteCache(): void {
   clearHealthBars();
   cache.clear();
   cachedPixels = 0;
-  nextPhase = 0;
 }

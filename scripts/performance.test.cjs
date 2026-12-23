@@ -19,6 +19,7 @@ const {
   updateScenePressure,
 } = require("../src/app/rendering/performance.ts");
 const { renderTroop } = require("../src/app/rendering/troops/index.ts");
+const { renderHero } = require("../src/app/rendering/heroes/index.ts");
 const { drawCentaurTroop } = require("../src/app/rendering/troops/centaur.ts");
 const { drawCavalryTroop } = require("../src/app/rendering/troops/cavalry.ts");
 const {
@@ -32,9 +33,10 @@ const {
 
 const {
   drawEnemySprite,
+  enemyAttackPhase,
   renderEnemy,
 } = require("../src/app/rendering/enemies/renderEnemy.ts");
-const { worldToScreenRounded } = require("../src/app/utils/index.ts");
+const { worldToScreen } = require("../src/app/utils/index.ts");
 const { startPoseQueue } = require("../src/app/rendering/poseQueue.ts");
 const { drawHealthBar } = require("../src/app/rendering/enemies/healthBar.ts");
 const { ENEMY_DATA } = require("../src/app/constants/enemies.ts");
@@ -181,7 +183,7 @@ test("enemy artwork reuses buffers, updates frames, preserves alpha, and invalid
   assert.ok(allocated.every((c) => c.width === 1 && c.height === 1));
 });
 
-test("culled enemy projections preserve attack direction and pixel alignment", () => {
+test("culled enemy projections preserve aim and subpixel motion across waypoints", () => {
   const original = global.document;
   global.document = { createElement: () => createCanvas(1, 1) };
   const world = { x: 31.25, y: 18.75 };
@@ -223,16 +225,14 @@ test("culled enemy projections preserve attack direction and pixel alignment", (
         return ctx.canvas.toBuffer("image/png");
       };
       const expected = draw();
-      const projected = worldToScreenRounded(
-        world,
-        512,
-        512,
-        dpr,
-        offset,
-        zoom
-      );
+      const projected = worldToScreen(world, 512, 512, dpr, offset, zoom);
       assert.deepEqual(draw(projected), expected);
       assert.notDeepEqual(draw({ x: 0, y: 0 }), expected);
+      enemy.progress = 1;
+      const boundary = draw();
+      enemy.pathIndex++;
+      enemy.progress = 0;
+      assert.deepEqual(draw(), boundary);
     }
   } finally {
     clearEnemySpriteCache();
@@ -283,7 +283,32 @@ test("all enemy body artwork fits inside the shared sprite bounds", () => {
   }
 });
 
-test("a busy defender reuses its buffer but immediately tracks a new target and swing", () => {
+test("heroes and troops retain fractional movement at gameplay zoom", () => {
+  for (const [render, type] of [
+    [renderHero, "mathey"],
+    [renderTroop, "centaur"],
+  ]) {
+    const ctx = createCanvas(400, 400).getContext("2d");
+    const actor = { type, pos: { x: 0, y: 0 }, hp: 100, maxHp: 100 };
+    const origins = [];
+    const ellipse = ctx.ellipse.bind(ctx);
+    ctx.ellipse = (x, ...args) => {
+      origins.push(x);
+      ellipse(x, ...args);
+    };
+    for (const x of [0, 0.2, 0.4]) {
+      actor.pos.x = x;
+      origins.length = 0;
+      render(ctx, actor, 400, 400, 1, 1000, undefined, 0.8);
+      assert.equal(
+        origins[0],
+        worldToScreen(actor.pos, 400, 400, 1, undefined, 0.8).x
+      );
+    }
+  }
+});
+
+test("a busy defender shares mounted layers but continuously tracks its target and swing", () => {
   const original = global.document;
   const buffers = [];
   global.document = {
@@ -309,17 +334,19 @@ test("a busy defender reuses its buffer but immediately tracks a new target and 
       attackAnim: 270,
     };
     const draw = (y, ms = 1000) => {
+      ctx.clearRect(0, 0, 400, 400);
       renderTroop(ctx, troop, 400, 400, 1, ms, undefined, 1, { x: -100, y });
-      return buffers[0].toBuffer("image/png");
+      return ctx.canvas.toBuffer("image/png");
     };
     const first = draw(-60);
-    assert.deepEqual(first, draw(-61, 1001));
+    assert.notDeepEqual(first, draw(-30));
+    assert.notDeepEqual(first, draw(-60, 1017));
     troop.targetEnemy = "b";
-    const retargeted = draw(50, 1002);
+    const retargeted = draw(50, 1033);
     assert.notDeepEqual(first, retargeted);
     troop.attackAnim = 0;
-    assert.notDeepEqual(retargeted, draw(50, 1003));
-    assert.equal(buffers.length, 3); // The rider pose plus shared mount and head.
+    assert.notDeepEqual(retargeted, draw(50, 1033));
+    assert.equal(buffers.length, 2); // Only the shared mount and head.
   } finally {
     clearEnemySpriteCache();
     updateScenePressure(0);
@@ -536,7 +563,46 @@ test("attack poses reuse artwork independent of the live pulse and never replace
   }
 });
 
-test("desktop wind-ups reuse prepared frames only for recently attacking types", async () => {
+test("a busy wave shares one paint per frame without holding poses between frames", () => {
+  const original = global.document;
+  global.document = { createElement: () => createCanvas(1, 1) };
+  updateScenePressure(350);
+  refreshShadowCache();
+  try {
+    const ctx = createCanvas(100, 100).getContext("2d");
+    const samples = [];
+    const paint = (_ctx, _x, _y, time) => samples.push(time);
+    for (let frame = 0; frame < 60; frame++) {
+      const time = 1 + frame / 60;
+      for (let i = 0; i < 10; i++) {
+        drawCachedEnemySprite(
+          ctx,
+          40,
+          40,
+          "frosh",
+          12,
+          1,
+          time,
+          "grassland",
+          paint
+        );
+      }
+      assert.equal(samples[frame], time);
+    }
+    assert.equal(samples.length, 60);
+    const phases = samples.map((time) => enemyAttackPhase(time * 1000, 1000));
+    assert.equal(new Set(phases.filter(Boolean)).size, 27);
+    assert.equal(phases[0], 1);
+    assert.equal(phases[27], 0);
+  } finally {
+    clearEnemySpriteCache();
+    updateScenePressure(0);
+    refreshShadowCache();
+    global.document = original;
+  }
+});
+
+test("worker predictions follow the swing clock and never replace another attack", async () => {
   const { document, Worker, OffscreenCanvas } = global;
   global.document = { createElement: () => createCanvas(1, 1) };
   global.Worker = Object;
@@ -556,7 +622,7 @@ test("desktop wind-ups reuse prepared frames only for recently attacking types",
   refreshShadowCache();
   const ctx = createCanvas(160, 160).getContext("2d");
   let paints = 0;
-  const draw = (time, pose) =>
+  const draw = (time, attackStart) =>
     drawCachedEnemySprite(
       ctx,
       80,
@@ -569,38 +635,41 @@ test("desktop wind-ups reuse prepared frames only for recently attacking types",
       () => {
         paints++;
       },
-      pose,
+      attackStart,
       1,
       1,
-      undefined,
       "enemy"
     );
   try {
     draw(1, 0);
     await Promise.resolve();
     assert.deepEqual(
-      sent.map((job) => job.art.pose),
-      [0]
+      sent.map((job) => job.art.attackStart),
+      [0, 0, 0]
     );
-    draw(1.1, 14);
-    draw(2, 0);
+    draw(1.1, 1100);
     await Promise.resolve();
     const warm = sent.at(-1);
-    assert.equal(warm.art.pose, 14);
-    assert.ok(warm.time > 2 && warm.time < 2.13);
+    assert.equal(warm.art.attackStart, 1100);
+    assert.ok(Math.abs(warm.time - 69 / 60) < 1e-9);
+    assert.ok(Math.abs(sent.at(-3).time - 67 / 60) < 1e-9);
     const bitmap = createCanvas(warm.side, warm.side);
     bitmap.close = () => {};
     worker.message({ data: [{ id: warm.id, bitmap }] });
     const before = paints;
-    draw(warm.time + 0.001, 14);
+    draw(warm.time + 0.001, 1100);
     assert.equal(paints, before);
+    await Promise.resolve();
+    assert.equal(sent.length, 9, "the skipped ticks refill both missing slots");
+    draw(warm.time + 0.001, 1120);
+    assert.equal(paints, before + 1);
     await Promise.resolve();
     sent.length = 0;
     draw(6, 0);
     await Promise.resolve();
     assert.deepEqual(
-      sent.map((job) => job.art.pose),
-      [0]
+      sent.map((job) => job.art.attackStart),
+      [0, 0, 0]
     );
   } finally {
     stop();

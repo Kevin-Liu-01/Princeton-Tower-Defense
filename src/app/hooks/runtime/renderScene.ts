@@ -265,6 +265,7 @@ export interface RenderSceneParams {
   isZoomDebouncingRef: Ref<boolean>;
 
   // Render quality & frame
+  animationTimestamp: number;
   renderQualityRef: Ref<RenderQuality>;
   renderFrameIndexRef: Ref<number>;
 
@@ -520,6 +521,11 @@ export function renderScene(params: RenderSceneParams): void {
   const height = canvas.height / dpr;
   const frameNowMs = performance.now();
   const frameEpochMs = Date.now();
+  // Sample actors at the display tick, not after variable simulation work.
+  // Attack timestamps use epoch milliseconds, unlike requestAnimationFrame.
+  const actorTime = params.animationTimestamp
+    ? performance.timeOrigin + params.animationTimestamp
+    : frameEpochMs;
   const nowSeconds = frameNowMs / 1000;
   const renderQuality = renderQualityRef.current;
   renderFrameIndexRef.current += 1;
@@ -2494,8 +2500,6 @@ export function renderScene(params: RenderSceneParams): void {
     ) {
       return;
     }
-    p.x = Math.round(p.x);
-    p.y = Math.round(p.y);
     let stableOffset = enemySortOffsetCacheRef.current.get(enemy.id);
     if (stableOffset === undefined) {
       let idHash = 0;
@@ -3424,7 +3428,8 @@ export function renderScene(params: RenderSceneParams): void {
         hoveredInspectEnemy === enemy.id,
         cameraOffset,
         cameraZoom,
-        "ground"
+        "ground",
+        actorTime
       );
     });
     troops.forEach((troop) => {
@@ -3586,7 +3591,7 @@ export function renderScene(params: RenderSceneParams): void {
           canvas.height,
           dpr,
           selectedMap,
-          frameEpochMs,
+          actorTime,
           mapTheme,
           cameraOffset,
           cameraZoom,
@@ -3613,7 +3618,7 @@ export function renderScene(params: RenderSceneParams): void {
           canvas.width,
           canvas.height,
           dpr,
-          frameEpochMs,
+          actorTime,
           cameraOffset,
           cameraZoom,
           heroTargetPos,
@@ -3665,7 +3670,7 @@ export function renderScene(params: RenderSceneParams): void {
           canvas.width,
           canvas.height,
           dpr,
-          frameEpochMs,
+          actorTime,
           cameraOffset,
           cameraZoom,
           targetPos,
@@ -3834,7 +3839,8 @@ export function renderScene(params: RenderSceneParams): void {
         hoveredInspectEnemy === enemy.id,
         cameraOffset,
         cameraZoom,
-        "overlay"
+        "overlay",
+        actorTime
       );
     });
     troops.forEach((troop) => {

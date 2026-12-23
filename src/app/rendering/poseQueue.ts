@@ -1,4 +1,5 @@
 import type { EnemyType, MapTheme } from "../types";
+import { ENEMY_SWING_MS } from "./actorPose";
 import type { DecorationRenderParams } from "./decorations/renderDecorationItem";
 
 type Artwork =
@@ -8,7 +9,7 @@ type Artwork =
       region: MapTheme;
       size: number;
       zoom: number;
-      pose: number;
+      attackStart: number;
       center: number;
     }
   | { kind: "rider"; type: string; size: number; zoom: number; center: number }
@@ -45,7 +46,7 @@ interface Painter {
 }
 let sequence = 0;
 // Scenery owns stable animation objects. Units use variant keys, including
-// speculative swings. A new wave must not evict the next frame of every prop.
+// distinct swing start times. A new wave must not evict the next frame of every prop.
 type Owner = object | string;
 const MAX_PIXELS = 2 * 1024 * 1024;
 function createLane(frames: number) {
@@ -58,6 +59,7 @@ function createLane(frames: number) {
   };
 }
 const units = createLane(1);
+let swings: Painter | undefined;
 const scenery = createLane(2);
 function lane(owner: Owner) {
   return typeof owner === "string" ? units : scenery;
@@ -66,10 +68,10 @@ const recipients = new Map<number, Owner>();
 // At most 8 MiB per prepared frame and 8 MiB in flight per painter.
 function flush(painter: Painter) {
   const jobs = painter.batch;
-  painter.batch = [];
   if (!jobs.length) {
     return;
   }
+  painter.batch = [];
   try {
     painter.worker.postMessage(jobs, []);
   } catch {
@@ -89,6 +91,11 @@ export function discardPose(owner: Owner) {
 }
 
 function stop() {
+  if (swings) {
+    swings.worker.terminate();
+    swings.batch = [];
+    swings = undefined;
+  }
   if (scenery.painter === units.painter) {
     scenery.painter = undefined;
   }
@@ -112,7 +119,11 @@ function createPainter(current: Worker): Painter {
     inFlightPixels: 0,
   };
   const onError = () => {
-    if (units.painter === painter || scenery.painter === painter) {
+    if (
+      units.painter === painter ||
+      scenery.painter === painter ||
+      swings === painter
+    ) {
       stop();
     }
   };
@@ -148,7 +159,11 @@ function createPainter(current: Worker): Painter {
   return painter;
 }
 
-export function startPoseQueue(create: () => Worker, dedicatedScenery = false) {
+export function startPoseQueue(
+  create: () => Worker,
+  dedicatedScenery = false,
+  dedicatedSwings = false
+) {
   stop();
   if (typeof OffscreenCanvas === "undefined" || typeof Worker === "undefined") {
     return stop;
@@ -158,6 +173,9 @@ export function startPoseQueue(create: () => Worker, dedicatedScenery = false) {
     scenery.painter = dedicatedScenery
       ? createPainter(create())
       : units.painter;
+    if (dedicatedSwings) {
+      swings = createPainter(create());
+    }
   } catch {
     stop();
   }
@@ -180,7 +198,7 @@ export function nextPose(
   const previous = lane(owner).pending.get(owner);
   let ready: ImageBitmap | undefined;
   if (previous) {
-    // A different enemy may have warmed this swing for the following tick.
+    // The following tick may already be queued on a fast display.
     // Draw the current pose locally without throwing away that prediction.
     if (previous.frame > frame && previous.frame <= frame + lookahead) {
       return;
@@ -204,16 +222,30 @@ export function preparePose(
   art: Artwork
 ) {
   const queue = lane(owner);
-  const { pending, painter } = queue;
+  const { pending } = queue;
+  // Swing bursts may use a second painter, but share the same queue and
+  // in-flight budget as the predictable walk and rider layers.
+  const attack = art.kind === "enemy" && art.attackStart;
+  if (attack && time * 1000 >= attack + ENEMY_SWING_MS) {
+    return;
+  }
+  const painter = attack && swings ? swings : queue.painter;
   if (!painter || (pending.get(owner)?.frame ?? -Infinity) >= frame) {
     return;
   }
   discardPose(owner);
   // Expired requests still count until the worker actually replies.
+  const other =
+    painter === swings
+      ? units.painter
+      : painter === units.painter
+        ? swings
+        : undefined;
   if (
     side * side > MAX_PIXELS / 4 ||
-    painter.inFlight >= 64 ||
-    painter.inFlightPixels + side * side > MAX_PIXELS
+    painter.inFlight + (other?.inFlight ?? 0) >= 64 ||
+    painter.inFlightPixels + (other?.inFlightPixels ?? 0) + side * side >
+      MAX_PIXELS
   ) {
     return;
   }
@@ -241,4 +273,9 @@ export function preparePose(
   painter.batch.push({ id, side, resolution, time, art, deadline });
   painter.inFlight++;
   painter.inFlightPixels += side * side;
+  // Start painting during scene traversal rather than waiting for the end
+  // of a costly frame. The microtask still drains any partial batch.
+  if (queue === units && painter.batch.length >= 5) {
+    flush(painter);
+  }
 }

@@ -1397,6 +1397,7 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
       setPublishedMousePos(mousePosRef.current);
     }
     renderScene({
+      animationTimestamp: lastTimeRef.current,
       activeSentinelTargetKey,
       activeWaveSpawnPaths,
       backdropCanvasRef,
@@ -1498,7 +1499,8 @@ export function usePrincetonTowerDefenseRuntime(onReady: () => void) {
         new Worker(new URL("../rendering/pose.worker.ts", import.meta.url), {
           type: "module",
         }),
-      !usesMobileRenderBudget()
+      !usesMobileRenderBudget(),
+      navigator.hardwareConcurrency >= 6
     );
     const stopLoop = startGameLoop(
       loopRefs,

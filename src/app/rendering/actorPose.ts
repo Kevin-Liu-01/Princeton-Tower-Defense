@@ -1,10 +1,22 @@
 import { getFacingRightToward } from "../game/unitMovement";
 import type { Position } from "../types";
 
+export const ENEMY_SWING_MS = 450;
+
 interface Actor {
   pos: Position;
   facingRight?: boolean;
   rotation?: number;
+}
+
+// Attack timers count down. Ease into the hit over the first sixth of
+// the swing rather than growing the entire sprite in one frame.
+export function attackPulse(phase: number): number {
+  if (phase <= 0) {
+    return 0;
+  }
+  const t = phase > 5 / 6 ? (1 - Math.min(1, phase)) * 6 : phase * 1.2;
+  return t * t * (3 - 2 * t);
 }
 
 // Lock a swing to its actual hit, even if pathing picks another target

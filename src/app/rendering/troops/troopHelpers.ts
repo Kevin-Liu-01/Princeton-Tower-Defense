@@ -46,7 +46,6 @@ export function drawRiderLayer(
     0,
     1,
     dpr,
-    "gallop",
     "rider"
   );
 }

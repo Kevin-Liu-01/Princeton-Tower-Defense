@@ -4,6 +4,7 @@ const { createCanvas } = require("@napi-rs/canvas");
 const { drawActor, groups, poses } = require("./audit-actors.cjs");
 const {
   attackFacing,
+  attackPulse,
   heroFacingScale,
   localAim,
   unleanAim,
@@ -19,6 +20,14 @@ const { drawTurretTroop } = require("../src/app/rendering/troops/turret.ts");
 const {
   setPerformanceSettings,
 } = require("../src/app/rendering/performance.ts");
+
+test("attack scale eases from rest through the full hit and back", () => {
+  assert.equal(attackPulse(1), 0);
+  assert.equal(attackPulse(5 / 6), 1);
+  assert.equal(attackPulse(0), 0);
+  assert.ok(attackPulse(0.95) > 0 && attackPulse(0.95) < attackPulse(0.9));
+  assert.ok(attackPulse(0.5) > attackPulse(0.25));
+});
 
 test("a strike overrides movement on the projected axis and stays stable at a vertical tie", () => {
   const actor = { pos: { x: 2, y: 1 }, facingRight: false };

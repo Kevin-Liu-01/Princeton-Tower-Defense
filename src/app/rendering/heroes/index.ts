@@ -3,13 +3,13 @@
 
 import { HERO_DATA, ISO_Y_RATIO } from "../../constants";
 import type { Hero, Position } from "../../types";
+import { lightenColor, darkenColor, worldToScreen } from "../../utils";
 import {
-  worldToScreenRounded,
-  lightenColor,
-  darkenColor,
-  worldToScreen,
-} from "../../utils";
-import { attackFacing, heroFacingScale, localAim } from "../actorPose";
+  attackFacing,
+  attackPulse,
+  heroFacingScale,
+  localAim,
+} from "../actorPose";
 import { getPerformanceSettings } from "../performance";
 import { drawCaptainHero } from "./captain";
 import { drawEngineerHero } from "./engineer";
@@ -51,7 +51,7 @@ export function renderHero(
   targetPos?: Position,
   mapTheme?: string
 ) {
-  const screenPos = worldToScreenRounded(
+  const screenPos = worldToScreen(
     hero.pos,
     canvasWidth,
     canvasHeight,
@@ -116,7 +116,7 @@ export function renderHero(
   const size = 32 * zoom * heroScale;
   const attackPhase = hero.attackAnim > 0 ? hero.attackAnim / 300 : 0;
   const atkScaleMult = hero.type === "nassau" ? 0.08 : 0.2;
-  const attackScale = attackPhase > 0 ? 1 + attackPhase * atkScaleMult : 1;
+  const attackScale = 1 + attackPulse(attackPhase) * atkScaleMult;
   const aim = attackPhase > 0 ? (hero.attackTargetPos ?? targetPos) : targetPos;
   const facingRight = attackFacing(hero, attackPhase > 0, aim);
   const scaleX = heroFacingScale(hero.type, facingRight) * attackScale;

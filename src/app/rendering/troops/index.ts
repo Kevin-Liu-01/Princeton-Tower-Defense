@@ -1,8 +1,8 @@
 import { TROOP_DATA, ISO_Y_RATIO } from "../../constants";
 import type { MapTheme } from "../../constants/maps";
 import type { Troop, Position, TroopOwnerType } from "../../types";
-import { worldToScreen, worldToScreenRounded } from "../../utils";
-import { attackFacing, localAim } from "../actorPose";
+import { worldToScreen } from "../../utils";
+import { attackFacing, attackPulse, localAim } from "../actorPose";
 import { drawCachedUnitBody } from "../enemies/enemySpriteCache";
 import { getPerformanceSettings, getScenePressure } from "../performance";
 import { drawArmoredTroop } from "./armored";
@@ -37,7 +37,7 @@ export function renderTroop(
   targetPos?: Position,
   mapTheme?: MapTheme
 ) {
-  const screenPos = worldToScreenRounded(
+  const screenPos = worldToScreen(
     troop.pos,
     canvasWidth,
     canvasHeight,
@@ -149,7 +149,7 @@ export function renderTroop(
     0,
     Math.min(1, (troop.attackAnim ?? 0) / duration)
   );
-  const attackScale = attackPhase > 0 ? 1 + attackPhase * 0.15 : 1;
+  const attackScale = 1 + attackPulse(attackPhase) * 0.15;
   const aim =
     attackPhase > 0 ? (troop.attackTargetPos ?? targetPos) : targetPos;
   const facingRight = attackFacing(troop, attackPhase > 0, aim);
@@ -255,24 +255,22 @@ export function renderTroop(
       lowDetail ? dpr : undefined
     );
   };
-  // Idle mounts share a pose. Aiming defenders own a single reusable slot;
-  // retargeting and the start/end of a swing invalidate it immediately.
+  // Aim is unique to a defender. Share only the mount and armor layers
+  // during combat, never a rasterized weapon or target.
   if (
     lowDetail &&
+    !attackPhase &&
+    !localTargetPos &&
     ((troopType === "knight" && troop.visualTier === 5) ||
       troopType === "campus_golem" ||
       troopType === "centaur" ||
       troopType === "cavalry")
   ) {
-    const active = !!attackPhase || !!localTargetPos;
-    const action = active
-      ? `${troop.targetEnemy}:${!!attackPhase}:${effectiveFacingRight}:${!!localTargetPos}`
-      : undefined;
     drawCachedUnitBody(
       ctx,
       0,
       0,
-      `defender:${troopType}:${troop.visualTier ?? 0}:${troop.moving ?? false}:${active ? troop.id : "idle"}`,
+      `defender:${troopType}:${troop.visualTier ?? 0}:${troop.moving ?? false}:idle`,
       size * 1.6,
       zoom,
       time,
@@ -280,8 +278,7 @@ export function renderTroop(
       paintBody,
       0,
       attackScale,
-      dpr,
-      action
+      dpr
     );
   } else {
     paintBody(ctx, 0, 0, time);
