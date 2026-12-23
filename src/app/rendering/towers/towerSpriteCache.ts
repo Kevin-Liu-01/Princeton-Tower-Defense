@@ -44,7 +44,8 @@ export function drawCachedBase(
   const resolution = ctx.getTransform().a;
   const scale = zoom * resolution;
   const x = Math.ceil(72 * scale);
-  const y = Math.ceil(136 * scale);
+  // The static Tesla crystal and its halo reach 149 units above the tile.
+  const y = Math.ceil(152 * scale);
   const height = y + Math.ceil(46 * scale);
   const pixels = x * 2 * height;
   if (scale <= 0 || pixels * 14 > MAX_BASE_PIXELS) {

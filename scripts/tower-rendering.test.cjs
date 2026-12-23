@@ -382,11 +382,12 @@ test("busy tower cache tracks pan, new attacks, and large aim changes", () => {
 test("panning through fractional positions recycles old tower bases", (t) => {
   const original = global.document;
   clearTowerSpriteCache();
-  let created = 0;
+  const created = [];
   global.document = {
     createElement: () => {
-      created++;
-      return createCanvas(1, 1);
+      const canvas = createCanvas(1, 1);
+      created.push(canvas);
+      return canvas;
     },
   };
   t.after(() => {
@@ -403,7 +404,8 @@ test("panning through fractional positions recycles old tower bases", (t) => {
   for (let i = 0; i < 64; i++) {
     assert.ok(draw(i));
   }
-  assert.ok(created > 0 && created * 216 * 273 * 4 <= 8 * 1024 * 1024);
+  const pixels = created.reduce((n, c) => n + c.width * c.height, 0);
+  assert.ok(pixels > 0 && pixels * 4 <= 8 * 1024 * 1024);
   assert.ok(draw(63));
   assert.equal(paints, 64);
   assert.ok(draw(0));
@@ -533,6 +535,33 @@ test("matching masterworks share artwork but not world anchors or gun poses", ()
     clearTowerSpriteCache();
     global.document = original;
   }
+});
+
+test("cached Tesla crystal keeps its halo and the arcs move independently", (t) => {
+  const original = global.document;
+  global.document = { createElement: () => createCanvas(1, 1) };
+  t.after(() => {
+    clearTowerSpriteCache();
+    global.document = original;
+  });
+  const ctx = createCanvas(320, 420).getContext("2d");
+  const tower = { type: "lab", capstone: true, upgrade: "B" };
+  const draw = (time, cached) => {
+    ctx.clearRect(0, 0, 320, 420);
+    drawCapstoneModel(ctx, { x: 160, y: 320 }, tower, 2, time, cached);
+    return {
+      halo: ctx.getImageData(140, 22, 40, 24).data,
+      arcs: ctx.getImageData(80, 80, 160, 55).data,
+    };
+  };
+  const reference = draw(1, false);
+  const first = draw(1, true);
+  const next = draw(1.05, true);
+  assert.ok(reference.halo.some((channel) => channel > 0));
+  assert.deepEqual(first.halo, reference.halo);
+  assert.deepEqual(next.halo, reference.halo);
+  assert.notDeepEqual(first.arcs, next.arcs);
+  assert.equal(tower._orbScreenY, 82);
 });
 
 test("compact masterwork cache keeps full rotating models and recoil in bounds", () => {

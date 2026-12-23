@@ -620,6 +620,12 @@ function clubBase(p: Iso, a: boolean) {
     hall(p, 18, 8, 48, brick, stone, amber, true);
     hall(p, 13, 59, 32, brick, brass, amber);
     p.roof(0, 0, 94, 16, 25, jade);
+    for (const s of sides) {
+      besideHall(p, s, 13, 18, 59, () =>
+        spire(p, s * 19, -s * 19, 8, 64, 6, brick, jade, amber)
+      );
+    }
+    p.wall(0, 13, 64, -1, () => dialFace(p, 0, -11, 10, brass));
   }
 }
 
@@ -661,15 +667,9 @@ function club(p: Iso, a: boolean, t: number) {
     orbitCoins(p, t, false);
   } else {
     for (const s of sides) {
-      besideHall(p, s, 13, 18, 59, () =>
-        spire(p, s * 19, -s * 19, 8, 64, 6, brick, jade, amber)
-      );
       pennant(p, s * 19, -s * 19, 92, s, t, crimson);
     }
-    p.wall(0, 13, 64, -1, () => {
-      dialFace(p, 0, -11, 10, brass);
-      clockHands(p, 0, -11, 10, t * 0.5);
-    });
+    p.wall(0, 13, 64, -1, () => clockHands(p, 0, -11, 10, t * 0.5));
     pennant(p, 0, 0, 119, 1, t, jade);
   }
 }
@@ -883,16 +883,7 @@ function libraryBase(p: Iso, a: boolean) {
   hall(p, 20, 8, 43, a ? stone : indigo, a ? brass : steel, light, true);
   p.box(0, 0, 54, 22, 5, a ? brick : indigo, 3);
   p.box(0, 0, 59, 22, 2, a ? brass : ice, 3);
-}
-
-function library(p: Iso, a: boolean, t: number) {
-  if (a) {
-    guardian(p, t);
-    for (let i = -2; i <= 2; i++) {
-      p.box(i * 8, 19, 61, 2.7, 5, stone);
-      p.box(19, i * 8, 61, 2.7, 5, stone);
-    }
-  } else {
+  if (!a) {
     for (const s of sides) {
       besideHall(p, s, 15, 20, 61, () =>
         spire(p, s * 21, -s * 21, 8, 71, 6, indigo, ice, aqua)
@@ -906,6 +897,17 @@ function library(p: Iso, a: boolean, t: number) {
     p.drum(0, -61, 18, 7, steel, 13);
     p.drum(0, -68, 15, 4, ice);
     p.oval(0, -72, 12, 6, indigo[0], ice[4], 1);
+  }
+}
+
+function library(p: Iso, a: boolean, t: number) {
+  if (a) {
+    guardian(p, t);
+    for (let i = -2; i <= 2; i++) {
+      p.box(i * 8, 19, 61, 2.7, 5, stone);
+      p.box(19, i * 8, 61, 2.7, 5, stone);
+    }
+  } else {
     for (let i = 0; i < 8; i++) {
       const angle = (i * TAU) / 8 + t;
       p.line(
@@ -994,6 +996,10 @@ function chassis(
   p.box(0, 0, h + 13, r + 1, 1.5, m, 4);
 }
 
+function coilTip(rings: number) {
+  return -28 - rings * 8;
+}
+
 function labBase(p: Iso, a: boolean) {
   const light = a ? "#ff63ac" : "#8adfff";
   chassis(p, 19, 26, indigo, brass, light);
@@ -1001,6 +1007,25 @@ function labBase(p: Iso, a: boolean) {
   for (let i = 0; i < 4; i++) {
     p.drum(0, -54 - i * 7, 14, 5, amethyst);
     p.drum(0, -59 - i * 7, 19 - i, 2, brass);
+  }
+  if (!a) {
+    const y = -MASTERWORK_ORB_HEIGHT.B;
+    p.drum(0, -82, 10, 13, steel, 5);
+    p.glow(0, y, 30, lilac);
+    crystal(p, 0, y, 13, 26, amethyst, lilac);
+  }
+  const n = a ? 3 : 8;
+  for (const s of sides) {
+    const x = s * 34;
+    p.drum(x, 0, 9, 9, iron);
+    p.drum(x, -9, 7, 19, steel);
+    for (let i = 0; i < n; i++) {
+      p.drum(x, -28 - i * 8, 5, 5, indigo);
+      p.drum(x, -33 - i * 8, 10, 3, copper);
+    }
+    const tip = coilTip(n);
+    p.drum(x, tip, 7, 5, brass, 4);
+    p.glow(x, tip - 5, 8, light);
   }
 }
 
@@ -1064,23 +1089,10 @@ function lab(p: Iso, a: boolean, t: number) {
     }
     p.glow(0, y, 14, light);
     orbit(false);
-  } else {
-    p.drum(0, -82, 10, 13, steel, 5);
-    p.glow(0, y, 30, lilac);
-    crystal(p, 0, y, 13, 26, amethyst, lilac);
   }
+  const tip = coilTip(a ? 3 : 8);
   for (const s of sides) {
     const x = s * 34;
-    const n = a ? 3 : 8;
-    p.drum(x, 0, 9, 9, iron);
-    p.drum(x, -9, 7, 19, steel);
-    for (let i = 0; i < n; i++) {
-      p.drum(x, -28 - i * 8, 5, 5, indigo);
-      p.drum(x, -33 - i * 8, 10, 3, copper);
-    }
-    const tip = -28 - n * 8;
-    p.drum(x, tip, 7, 5, brass, 4);
-    p.glow(x, tip - 5, 8, light);
     if (a) {
       const bend = 4 * Math.sin(t * 5);
       const arc: Point[] = [
@@ -1208,10 +1220,6 @@ function launcher(p: Iso, tower: Tower, t: number) {
 
 function mortarBase(p: Iso, a: boolean) {
   chassis(p, 21, 22, a ? jade : iron, a ? steel : copper, a ? mint : ruby);
-}
-
-function mortar(p: Iso, a: boolean, t: number, tower: Tower) {
-  const z = PYRE_HEIGHT;
   if (a) {
     p.drum(0, -36, 32, 9, iron);
     p.drum(0, -45, 34, 3, steel);
@@ -1221,25 +1229,7 @@ function mortar(p: Iso, a: boolean, t: number, tower: Tower) {
       p.drum(x, -7, 5, 40, jade);
       p.drum(x, -47, 7, 5, steel);
       p.drum(x, -52, 4, 4, crimson);
-      p.glow(x, -56, 5 + 2 * Math.sin(t * 4), ruby);
     }
-    p.drum(0, -48, 32, 10, jade);
-    for (let i = -4; i <= 4; i++) {
-      const angle = i * 0.31;
-      const x = 32 * Math.sin(angle),
-        y = 16 * Math.cos(angle) - 53;
-      p.line(
-        [
-          [x - 2, y + 3],
-          [x + 2, y - 3],
-        ],
-        i % 2 ? iron[0] : brass[3],
-        3
-      );
-    }
-    p.drum(0, -58, 34, 4, steel);
-    p.oval(0, -62, 31, 15.5, iron[1]);
-    launcher(p, tower, t);
   } else {
     for (const s of sides) {
       const x = s * 32;
@@ -1270,9 +1260,39 @@ function mortar(p: Iso, a: boolean, t: number, tower: Tower) {
       p.drum(x, -57, 8, 10, copper, 7);
       p.drum(x, -67, 9, 8, steel);
       p.oval(x, -75, 6, 3, ruby);
-      flames(p, x, -75, 6, t + s);
     }
     p.drum(0, -36, 21, 7, brass);
+  }
+}
+
+function mortar(p: Iso, a: boolean, t: number, tower: Tower) {
+  const z = PYRE_HEIGHT;
+  if (a) {
+    for (const s of sides) {
+      p.glow(s * 39, -56, 5 + 2 * Math.sin(t * 4), ruby);
+    }
+    // The near rim occludes the inner edge of each pulsing light.
+    p.drum(0, -48, 32, 10, jade);
+    for (let i = -4; i <= 4; i++) {
+      const angle = i * 0.31;
+      const x = 32 * Math.sin(angle),
+        y = 16 * Math.cos(angle) - 53;
+      p.line(
+        [
+          [x - 2, y + 3],
+          [x + 2, y - 3],
+        ],
+        i % 2 ? iron[0] : brass[3],
+        3
+      );
+    }
+    p.drum(0, -58, 34, 4, steel);
+    p.oval(0, -62, 31, 15.5, iron[1]);
+    launcher(p, tower, t);
+  } else {
+    for (const s of sides) {
+      flames(p, s * 32, -75, 6, t + s);
+    }
     const age = tower.mortarCycleMs ?? Infinity;
     const kick = Math.max(0, 1 - age / 360);
     p.ctx.save();
