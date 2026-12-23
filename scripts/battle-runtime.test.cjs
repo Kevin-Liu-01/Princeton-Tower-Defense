@@ -4,6 +4,10 @@ require("./register-typescript.cjs");
 const { getOGFonts } = require("../src/app/seo/og-renderer.tsx");
 const { createBattleStore } = require("../src/app/game/battleStore.ts");
 const { TowerBuffs } = require("../src/app/game/towerBuffs.ts");
+const {
+  findNearestTroopInRange,
+  getTroopCellKey,
+} = require("../src/app/game/targeting.ts");
 const { registerCustomLevels } = require("../src/app/hooks/useCustomLevels.ts");
 const {
   LEVEL_DATA,
@@ -21,6 +25,50 @@ const {
   createPathReachability,
   getPathWaypoints,
 } = require("../src/app/game/pathReachability.ts");
+
+test("troop queries preserve row-major ties, filters and range boundaries", () => {
+  const buckets = new Map();
+  const troops = [];
+  const size = 120;
+  for (const y of [-240, -60, 0, 60, 120, 240]) {
+    for (const x of [-240, -60, 0, 60, 120, 240]) {
+      const troop = { pos: { x, y } };
+      troops.push(troop);
+      const key = getTroopCellKey(x, y, size);
+      if (!buckets.has(key)) {
+        buckets.set(key, []);
+      }
+      buckets.get(key).push(troop);
+    }
+  }
+  // Match the cell traversal order without changing ties within each bucket.
+  troops.sort(
+    (a, b) =>
+      Math.floor(a.pos.y / size) - Math.floor(b.pos.y / size) ||
+      Math.floor(a.pos.x / size) - Math.floor(b.pos.x / size)
+  );
+  for (const x of [-121, -120, -60, -30, 0, 30, 59.5, 120, 300]) {
+    for (const y of [-120, -30, 0, 60, 180]) {
+      for (const range of [0, 30, 60, 119, 120, 260]) {
+        for (const accept of [() => true, (t) => t.pos.x < 0]) {
+          let best = null;
+          let limit = range * range;
+          for (const t of troops) {
+            const d = (t.pos.x - x) ** 2 + (t.pos.y - y) ** 2;
+            if (accept(t) && d <= limit) {
+              limit = d;
+              best = t;
+            }
+          }
+          assert.equal(
+            findNearestTroopInRange({ x, y }, range, buckets, size, accept),
+            best
+          );
+        }
+      }
+    }
+  }
+});
 
 test("custom tower placements start fresh on every battle", (t) => {
   const id = "custom_test_placements";

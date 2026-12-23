@@ -609,7 +609,7 @@ export function updateGameTick(
   const enemyHash = buildEnemySpatialHash(enemies, getEnemyPosCached);
 
   const troopCellSize = 120;
-  const troopBuckets = new Map<string, Troop[]>();
+  const troopBuckets = new Map<number, Troop[]>();
   const troopsByOwner = new Map<string, Troop[]>();
   for (const troop of troops) {
     const cellKey = getTroopCellKey(troop.pos.x, troop.pos.y, troopCellSize);
@@ -2605,8 +2605,8 @@ export function updateGameTick(
 
     interface LaneEntry {
       index: number;
-      pathKey: string;
-      isFlying: boolean;
+      bucket: LaneEntry[];
+      preferredLane: number;
       progressMetric: number;
       laneOffset: number;
       formationOffset: number;
@@ -2625,23 +2625,23 @@ export function updateGameTick(
           ? enemy.formationLane
           : ENEMY_CENTER_LANE_INDEX
       );
+      const layerKey = `${pathKey}:${isFlying ? "f" : "g"}`;
+      let bucket = layerBuckets.get(layerKey);
+      if (!bucket) {
+        bucket = [];
+        layerBuckets.set(layerKey, bucket);
+      }
       const entry: LaneEntry = {
+        bucket,
         bucketPos: 0,
         formationOffset: ENEMY_LANE_OFFSETS[preferredLane] ?? 0,
         index: i,
-        isFlying,
         laneOffset: enemy.laneOffset,
-        pathKey,
+        preferredLane,
         progressMetric: enemy.pathIndex + enemy.progress,
       };
       entries[i] = entry;
-      const layerKey = `${pathKey}:${isFlying ? "f" : "g"}`;
-      const bucket = layerBuckets.get(layerKey);
-      if (bucket) {
-        bucket.push(entry);
-      } else {
-        layerBuckets.set(layerKey, [entry]);
-      }
+      bucket.push(entry);
     }
 
     layerBuckets.forEach((bucket) => {
@@ -2663,9 +2663,8 @@ export function updateGameTick(
         return enemy;
       }
 
-      const layerKey = `${entry.pathKey}:${entry.isFlying ? "f" : "g"}`;
-      const bucket = layerBuckets.get(layerKey);
-      if (!bucket || bucket.length <= 1) {
+      const { bucket, preferredLane } = entry;
+      if (bucket.length <= 1) {
         return enemy;
       }
 
@@ -2727,12 +2726,6 @@ export function updateGameTick(
       const laneBlend = Math.min(1, deltaTime / ENEMY_LANE_SHIFT_MS);
       const nextLaneOffset = clampLaneOffset(
         entry.laneOffset + totalForce * laneBlend
-      );
-
-      const preferredLane = clampLaneIndex(
-        typeof enemy.formationLane === "number"
-          ? enemy.formationLane
-          : ENEMY_CENTER_LANE_INDEX
       );
 
       if (

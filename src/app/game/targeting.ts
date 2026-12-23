@@ -1,5 +1,6 @@
 import type { Position, Enemy, Troop } from "../types";
 import { distanceSq } from "../utils";
+import { cellKey } from "./enemySpatialHash";
 
 /**
  * Returns enemies within `range` of `origin`, ordered by path progress (furthest first).
@@ -102,8 +103,8 @@ export function getTroopCellKey(
   x: number,
   y: number,
   cellSize: number
-): string {
-  return `${Math.floor(x / cellSize)}:${Math.floor(y / cellSize)}`;
+): number {
+  return cellKey(Math.floor(x / cellSize), Math.floor(y / cellSize));
 }
 
 /**
@@ -112,19 +113,24 @@ export function getTroopCellKey(
 export function findNearestTroopInRange(
   origin: Position,
   range: number,
-  troopBuckets: Map<string, Troop[]>,
+  troopBuckets: Map<number, Troop[]>,
   cellSize: number,
   predicate?: (troop: Troop) => boolean
 ): Troop | null {
-  const baseX = Math.floor(origin.x / cellSize);
-  const baseY = Math.floor(origin.y / cellSize);
-  const cellRadius = Math.ceil(range / cellSize);
+  if (!troopBuckets.size) {
+    return null;
+  }
+  const minX = Math.floor((origin.x - range) / cellSize);
+  const maxX = Math.floor((origin.x + range) / cellSize);
+  const minY = Math.floor((origin.y - range) / cellSize);
+  const maxY = Math.floor((origin.y + range) / cellSize);
   let closest: Troop | null = null;
   let closestDistSq = range * range;
 
-  for (let cy = baseY - cellRadius; cy <= baseY + cellRadius; cy++) {
-    for (let cx = baseX - cellRadius; cx <= baseX + cellRadius; cx++) {
-      const bucket = troopBuckets.get(`${cx}:${cy}`);
+  // Preserve row-major traversal: on equal distances the last candidate wins.
+  for (let cy = minY; cy <= maxY; cy++) {
+    for (let cx = minX; cx <= maxX; cx++) {
+      const bucket = troopBuckets.get(cellKey(cx, cy));
       if (!bucket) {
         continue;
       }

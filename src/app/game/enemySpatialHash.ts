@@ -16,7 +16,7 @@ export interface EnemySpatialHash {
   ) => Enemy | null;
 }
 
-function cellKey(cx: number, cy: number): number {
+export function cellKey(cx: number, cy: number): number {
   return cx * 100_003 + cy;
 }
 
