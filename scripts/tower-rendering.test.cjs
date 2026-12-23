@@ -11,7 +11,15 @@ const {
 const {
   drawCapstoneModel,
 } = require("../src/app/rendering/towers/capstoneModels.ts");
-const { drawTowerSprite } = require("../src/app/rendering/towers/index.ts");
+const {
+  drawTowerSprite,
+  renderTower,
+} = require("../src/app/rendering/towers/index.ts");
+const {
+  cannonMuzzle,
+  cannonRecoil,
+  gatlingSpin,
+} = require("../src/app/constants/masterworkGeometry.ts");
 const { renderEffect } = require("../src/app/rendering/index.ts");
 const {
   gridToWorld,
@@ -23,6 +31,8 @@ const { TOWER_COLORS } = require("../src/app/constants/index.ts");
 const {
   setPerformanceSettings,
   refreshShadowCache,
+  updateScenePressure,
+  getScenePressure,
 } = require("../src/app/rendering/performance.ts");
 setPerformanceSettings({ disableShadows: true });
 refreshShadowCache();
@@ -178,7 +188,7 @@ function bounds(canvas) {
   return { minX, minY, maxX, maxY };
 }
 
-test("tower cache preserves exact zoom, animates at 30Hz, retains Retina resolution and bounds memory", () => {
+test("tower cache preserves exact zoom, retains Retina resolution and bounds memory", () => {
   const original = global.document;
   const canvases = [];
   global.document = {
@@ -306,7 +316,81 @@ test("cached tower envelopes contain full-size upgrade artwork including roofs a
   }
 });
 
-test("busy tower cache tracks pan, new attacks, and large aim changes", () => {
+test("tower animation advances once per rendered frame even under pressure", (t) => {
+  const original = global.document;
+  const pressure = getScenePressure().total;
+  global.document = { createElement: () => createCanvas(1, 1) };
+  t.after(() => {
+    clearTowerSpriteCache();
+    updateScenePressure(pressure);
+    global.document = original;
+  });
+  const ctx = createCanvas(400, 480).getContext("2d");
+  for (const count of [10, 240]) {
+    updateScenePressure(count);
+    for (const type of types) {
+      const tower = {
+        id: type,
+        type,
+        level: 4,
+        upgrade: "A",
+        capstone: true,
+        pos: { x: 0, y: 0 },
+        rotation: 0,
+        lastAttack: 1000,
+      };
+      const paint = t.mock.fn();
+      for (let i = 0; i < 60; i++) {
+        const elapsed = Math.round((i * 1000) / 60);
+        const time = 1 + elapsed / 1000;
+        if (type === "mortar") {
+          tower.mortarCycleMs = elapsed;
+        }
+        for (let copy = 0; copy < 2; copy++) {
+          drawCachedTowerSprite(
+            ctx,
+            200,
+            220,
+            type,
+            4,
+            "A",
+            0,
+            1,
+            time,
+            paint,
+            "cadence",
+            tower
+          );
+        }
+        assert.equal(paint.mock.callCount(), i + 1, type);
+      }
+    }
+  }
+  const gun = {
+    id: "gatling",
+    type: "cannon",
+    level: 4,
+    upgrade: "A",
+    capstone: true,
+    pos: { x: 0, y: 0 },
+    lastAttack: 1000,
+  };
+  for (const age of [0, 16, 33, 50, 66, 83, 100, 116]) {
+    const now = gun.lastAttack + age;
+    gun.rotation = age * 0.0001;
+    renderTower(ctx, gun, 400, 480, 1, null, null, [], "sandbox", now);
+    const muzzle = cannonMuzzle(
+      gun.rotation,
+      false,
+      cannonRecoil(gun.lastAttack, now)
+    );
+    assert.equal(gun._cannonPose.angle, gun.rotation);
+    assert.ok(Math.abs(gun._cannonPose.x - muzzle.x) < 1e-8);
+    assert.equal(gun._cannonPose.spin, gatlingSpin(now / 1000, gun.lastAttack));
+  }
+});
+
+test("busy tower cache tracks pan, new attacks, and small aim changes", () => {
   const original = global.document;
   global.document = { createElement: () => createCanvas(1, 1) };
   const ctx = createCanvas(400, 400).getContext("2d");
@@ -360,7 +444,7 @@ test("busy tower cache tracks pan, new attacks, and large aim changes", () => {
         tower.rotation = Math.PI * 2;
         draw(260);
         assert.equal(draws, 2);
-        tower.rotation = 1;
+        tower.rotation = 0.001;
         draw(260);
         assert.equal(draws, 3);
       }
@@ -368,7 +452,7 @@ test("busy tower cache tracks pan, new attacks, and large aim changes", () => {
         tower.mortarCycleMs = 150;
         draw(260);
         assert.equal(draws, 4);
-        tower.mortarCycleMs = 300;
+        tower.mortarCycleMs = 151;
         draw(260);
         assert.equal(draws, 5);
       }

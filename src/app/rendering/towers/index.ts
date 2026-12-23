@@ -198,6 +198,9 @@ export function renderTower(
   const isSelected = selectedTower === tower.id;
   const colors = TOWER_COLORS[tower.type];
   const gameSettings = getGameSettings();
+  const animated = gameSettings.animation.towerAnimations;
+  const liveWeapon =
+    animated && (tower.type === "cannon" || tower.type === "mortar");
 
   drawTowerPassiveEffects(ctx, screenPos, tower, zoom, time, colors);
 
@@ -275,8 +278,8 @@ export function renderTower(
         targetPosition,
         tower,
         zoom,
-        gameSettings.animation.towerAnimations ? time : 0,
-        targetCtx !== ctx || tower.type === "station"
+        animated ? time : 0,
+        true
       );
       return;
     }
@@ -361,8 +364,9 @@ export function renderTower(
     !(tower.spawnEffect && tower.spawnEffect > 0) &&
     !isSelected &&
     !tower.selected;
-  if (busy || canCacheTowerSprite(tower, frameNowMs)) {
-    const cacheTime = !gameSettings.animation.towerAnimations ? 0 : time;
+  // Aim, recoil and reload belong to one gun. Paint them over the cached
+  // base directly rather than round-tripping a fresh sprite every frame.
+  if (!liveWeapon && (busy || canCacheTowerSprite(tower, frameNowMs))) {
     drawCachedTowerSprite(
       ctx,
       screenPos.x,
@@ -372,7 +376,7 @@ export function renderTower(
       tower.upgrade,
       tower.rotation ?? 0,
       zoom,
-      cacheTime,
+      animated ? time : 0,
       drawTowerBody,
       `${tower.capstone ?? false}:${tower.mortarAutoAim !== false}`,
       busy || tower.type === "mortar" ? tower : undefined

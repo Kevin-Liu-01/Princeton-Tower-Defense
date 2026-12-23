@@ -1,4 +1,3 @@
-import { POD_STAGGER_MS } from "../../constants/masterworkGeometry";
 import type { Tower } from "../../types";
 import {
   getEffectiveShadowBlur,
@@ -14,8 +13,8 @@ interface CachedTowerSprite {
   orbOffset?: number;
   cannonPose?: Tower["_cannonPose"];
   lastAttack?: number;
+  mortarCycleMs?: number;
   lastRotation?: number;
-  lastUse?: number;
   cx: number;
   cy: number;
   width: number;
@@ -111,7 +110,6 @@ function clearBases() {
 }
 const MAX_ENTRIES = 64;
 const MAX_PIXELS = 8 * 1024 * 1024; // 32 MiB of retained RGBA artwork.
-const ANIMATION_FPS = 30;
 let cachedPixels = 0;
 const CACHEABLE_TYPES = new Set(["library", "club", "station", "mortar"]);
 
@@ -160,8 +158,7 @@ export function drawCachedTowerSprite(
       Math.hypot(transform.c, transform.d)
     )
   );
-  // One slot per active gun, not one bitmap for each aim angle. Sample
-  // recoil on the opening frame and spread idle animation across frames.
+  // One slot per active gun, not one bitmap for each aim angle.
   const aimed = type === "cannon" || type === "mortar";
   // Non-weapon masterworks depend only on branch and time. Their beam
   // origins are restored in camera space below, including on shared hits.
@@ -174,21 +171,9 @@ export function drawCachedTowerSprite(
   const lastAttack = shared ? undefined : activeTower?.lastAttack;
   const pressure = getScenePressure().skipDecorativeEffects;
   const key = `${type}:${level}:${upgrade ?? ""}:${identity}:${zoom}:${resolution}:${getEffectiveShadowBlur(1)}:${pressure}:${visualVariant}`;
-  const slice = Math.floor(time * 60);
+  // renderScene supplies one timestamp for the entire frame. Share artwork
+  // within it, never across animation frames, even in crowded battles.
   const cycle = activeTower?.mortarCycleMs;
-  const frame =
-    cycle != null
-      ? -2 - Math.floor(cycle / (POD_STAGGER_MS / (pressure ? 2 : 5)))
-      : activeTower && pressure
-        ? Math.floor(
-            time * (aimed ? 12 : 7) +
-              (shared
-                ? ((type.codePointAt(1) ?? 0) * 0.37 +
-                    (upgrade === "A" ? 0 : 0.5)) %
-                  1
-                : (activeTower.pos.x * 0.37 + activeTower.pos.y * 0.71) % 1)
-          )
-        : Math.floor(time * ANIMATION_FPS);
   let sprite = cache.get(key);
   if (!sprite) {
     // Masterworks don't draw the old ground effects or tall smoke plumes.
@@ -210,7 +195,7 @@ export function drawCachedTowerSprite(
       if (!oldest) {
         break;
       }
-      if (activeTower && oldest[1].lastUse === slice) {
+      if (activeTower && oldest[1].frame === time) {
         drawTower(ctx, x, y);
         return;
       }
@@ -239,16 +224,13 @@ export function drawCachedTowerSprite(
     };
     cachedPixels += pixels;
   }
-  sprite.lastUse = slice;
   cache.delete(key);
   cache.set(key, sprite);
   const delta = Math.abs(rotation - (sprite.lastRotation ?? 0)) % (2 * Math.PI);
-  const changedAim =
-    activeTower &&
-    aimed &&
-    Math.min(delta, 2 * Math.PI - delta) > (pressure ? 0.065 : 0.025);
+  const changedAim = activeTower && aimed && delta !== 0;
   if (
-    sprite.frame !== frame ||
+    sprite.frame !== time ||
+    sprite.mortarCycleMs !== cycle ||
     sprite.lastAttack !== lastAttack ||
     changedAim
   ) {
@@ -257,7 +239,8 @@ export function drawCachedTowerSprite(
     sprite.context.save();
     drawTower(sprite.context, sprite.cx, sprite.cy);
     sprite.context.restore();
-    sprite.frame = frame;
+    sprite.frame = time;
+    sprite.mortarCycleMs = cycle;
     if (activeTower) {
       sprite.lastAttack = lastAttack;
       sprite.cannonPose = activeTower._cannonPose;
